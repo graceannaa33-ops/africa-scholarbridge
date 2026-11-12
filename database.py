@@ -78,9 +78,10 @@ def _init_db():
     # Admin changes them from /visa-admin/settings. Environment variables
     # MPESA_PHONE_NUMBER / VISA_APPLICATION_FEE set the first-run values.
     cur.execute(
-        "INSERT OR IGNORE INTO app_settings(key, value) VALUES ('mpesa_receiving_number', ?), ('visa_application_fee', ?)",
+        "INSERT OR IGNORE INTO app_settings(key, value) VALUES ('mpesa_receiving_number', ?), ('visa_application_fee', ?), ('education_application_fee', ?)",
         (os.environ.get("MPESA_PHONE_NUMBER") or os.environ.get("ASB_MPESA_RECEIVING_NUMBER") or "0181785792",
-         os.environ.get("VISA_APPLICATION_FEE") or os.environ.get("ASB_VISA_APPLICATION_FEE") or "1500"),
+         os.environ.get("VISA_APPLICATION_FEE") or os.environ.get("ASB_VISA_APPLICATION_FEE") or "1500",
+         os.environ.get("EDUCATION_APPLICATION_FEE") or os.environ.get("ASB_EDUCATION_APPLICATION_FEE") or "1500"),
     )
 
     # ---------------------------------------------------------------
@@ -912,6 +913,47 @@ def _init_db():
             updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(referral_id)
         )
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS application_payments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            application_id INTEGER REFERENCES funding_applications(id) ON DELETE SET NULL,
+            student_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+            amount REAL NOT NULL,
+            currency TEXT NOT NULL DEFAULT 'KES',
+            payment_method TEXT NOT NULL DEFAULT 'M-Pesa / Bank Transfer (Manual)',
+            transaction_reference TEXT,
+            payment_date TEXT DEFAULT CURRENT_TIMESTAMP,
+            proof_filename TEXT,
+            proof_status TEXT NOT NULL DEFAULT 'Pending Verification'
+                CHECK (proof_status IN ('Pending Verification', 'Approved', 'Rejected')),
+            proof_notes TEXT,
+            verified_by INTEGER REFERENCES admins(id) ON DELETE SET NULL,
+            verified_at TEXT,
+            payment_status TEXT NOT NULL DEFAULT 'PAYMENT_PENDING'
+                CHECK (payment_status IN ('PAYMENT_PENDING', 'PAYMENT_VERIFIED', 'PAYMENT_REJECTED')),
+            student_name TEXT,
+            raw_sms TEXT,
+            mpesa_transaction_code TEXT,
+            validation_flags TEXT,
+            gateway TEXT NOT NULL DEFAULT 'manual',
+            gateway_status TEXT,
+            paystack_reference TEXT,
+            submitted_at TEXT,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cur.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_app_payments_mpesa_code
+        ON application_payments(mpesa_transaction_code)
+        WHERE mpesa_transaction_code IS NOT NULL AND payment_status != 'PAYMENT_REJECTED'
+    """)
+    cur.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_app_payments_paystack_ref
+        ON application_payments(paystack_reference)
+        WHERE paystack_reference IS NOT NULL
     """)
 
     # Backward-compatible migrations for existing SQLite databases.

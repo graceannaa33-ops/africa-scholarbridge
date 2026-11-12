@@ -144,14 +144,8 @@ def deletion_impact(db, student_id, email=None):
     """How many records/files a deletion would remove (all parameterized)."""
     def count(sql, n_params=1):
         return db.execute(sql, (student_id,) * n_params).fetchone()[0]
-    payments_of_student = ("(student_id = ? OR request_id IN "
-                           "(SELECT id FROM visa_requests WHERE student_id = ?))")
     return {
         "applications": count("SELECT COUNT(*) FROM funding_applications WHERE student_id = ?"),
-        "visa_requests": count("SELECT COUNT(*) FROM visa_requests WHERE student_id = ?"),
-        "mpesa_payments": count(f"SELECT COUNT(*) FROM visa_payments WHERE {payments_of_student}", 2),
-        "verified_payments": count("SELECT COUNT(*) FROM visa_payments WHERE payment_status = 'PAYMENT_VERIFIED' "
-                                   f"AND {payments_of_student}", 2),
         "disbursements": count("SELECT COUNT(*) FROM funding_disbursements WHERE student_id = ?"),
         "notifications": count("SELECT COUNT(*) FROM notifications WHERE student_id = ?"),
         "stored_files": len(_stored_files(db, student_id)),
@@ -166,18 +160,11 @@ def _stored_files(db, student_id):
     """(directory key, stored name) for every personal file on disk that
     belongs to this student."""
     files = []
-    for (name,) in db.execute("SELECT visa_document_path FROM funding_applications "
-                              "WHERE student_id = ? AND visa_document_path IS NOT NULL", (student_id,)):
-        files.append(("visa_documents", name))
-    for (name,) in db.execute(
-            "SELECT proof_file FROM visa_payments WHERE proof_file IS NOT NULL AND "
-            "(student_id = ? OR request_id IN (SELECT id FROM visa_requests WHERE student_id = ?))",
-            (student_id, student_id)):
-        files.append(("payment_proofs", name))
-    for (name,) in db.execute(
-            "SELECT d.stored_file FROM visa_documents d JOIN visa_requests v ON v.id = d.request_id "
-            "WHERE v.student_id = ? AND d.stored_file IS NOT NULL", (student_id,)):
-        files.append(("visa_application_documents", name))
+    for (path,) in db.execute(
+            "SELECT file_path FROM documents WHERE file_path IS NOT NULL AND application_id IN "
+            "(SELECT id FROM funding_applications WHERE student_id = ?)", (student_id,)):
+        if path:
+            files.append(("", os.path.basename(path)))
     return files
 
 

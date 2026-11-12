@@ -29,7 +29,6 @@
         <li class="nav-item"><a class="nav-link" href="{{ url_for('calendar_page') }}">Calendar</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ url_for('guides') }}">Guides</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ url_for('scam_alerts') }}">Scam Alerts</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('student_visa_landing') }}">🇺🇸 Student Visa</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
       </ul>
@@ -37,7 +36,6 @@
         {% if logged_in_student %}
           <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2"></i> My Dashboard</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('student_applications') }}">My Applications</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('student_visa_dashboard') }}">My Visa Request</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Logout</a></li>
         {% elif logged_in_admin %}
           <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-shield-lock"></i> Admin Dashboard</a></li>

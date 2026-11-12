@@ -592,9 +592,9 @@ def test_dashboard_explains_unreadable_limits_instead_of_inventing(db, cfg):
     assert mem["value"] is None and mem["display"] == "unavailable"
 
 
-def test_slow_visa_uploads_do_not_distort_site_response_time():
+def test_slow_uploads_do_not_distort_site_response_time():
     cm._take_interval()
-    tok = cm.request_started("/application/visa-document/upload", "student:1")
+    tok = cm.request_started("/documents", "student:1")
     time.sleep(0.05)
     cm.request_finished(tok, 302)
     cm.request_finished(cm.request_started("/", None), 200)

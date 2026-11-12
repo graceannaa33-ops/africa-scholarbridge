@@ -62,12 +62,7 @@ LATENCY_BUCKETS_MS = (25, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000,
                       4000, 6000, 8000, 12000, 20000, 30000, 60000, math.inf)
 
 EXCLUDED_PATH_PREFIXES = ("/static/", "/favicon")
-# Requests that are slow by design (a visa photo is read for several
-# seconds). They still count as requests/errors/concurrency, but are kept
-# out of the response-time figures - otherwise one upload on a quiet day
-# would look like the whole site is slow. Their timing is reported by the
-# visa reader metrics instead.
-HEAVY_PATHS = ("/application/visa-document/upload",)
+HEAVY_PATHS = ("/documents",)
 
 
 # =====================================================================
@@ -974,8 +969,6 @@ def init_app(app):
     def _user_key():
         if session.get("role") in ("student", "admin") and session.get("user_id"):
             return f"{session['role']}:{session['user_id']}"
-        if session.get("visa_admin_user_id"):
-            return f"visa_admin:{session['visa_admin_user_id']}"
         return None
 
     def _before():
@@ -1026,8 +1019,6 @@ def infrastructure_warnings():
     if upload_root and not upload_root.startswith(("s3://", "gs://", "https://")):
         warnings.append("Local file storage detected — object storage recommended before large-scale "
                         "horizontal scaling.")
-    warnings.append("The visa document reader (OCR) runs inside the web service, one document at a time. "
-                    "A separate background worker service with a job queue is recommended for high upload volumes.")
     return warnings
 
 
