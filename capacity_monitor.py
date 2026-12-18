@@ -25,14 +25,14 @@ What is measured and where it comes from
   CPU %            container cgroup CPU usage vs. its CPU limit (v2 or v1).
                    Fallback limit: CAPACITY_CPU_LIMIT_CORES, else machine cores.
   Memory %         container cgroup working set (excl. reclaimable file cache)
-                   vs. its memory limit. Includes the visa reader process.
+                   vs. its memory limit. Includes background document processing when enabled.
                    Fallback limit: CAPACITY_MEMORY_LIMIT_MB; else unavailable.
   Storage %        disk holding the database and the uploads folder.
   Requests         per-worker counters: volume, 5xx errors, unhandled
                    exceptions, latency histogram (avg / p95), concurrent
                    (in-flight) requests.
   Database         SELECT round trip + sample write time, database errors.
-  Visa reader      queue (waiting), running, processing time, and "reader
+  Document processor      queue (waiting), running, processing time, and "reader
                    unavailable" failures (busy / timeout / crash).
   Network          container network bytes if /proc/net/dev is readable -
                    informational only; Render's metrics are authoritative.
@@ -62,12 +62,7 @@ LATENCY_BUCKETS_MS = (25, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000,
                       4000, 6000, 8000, 12000, 20000, 30000, 60000, math.inf)
 
 EXCLUDED_PATH_PREFIXES = ("/static/", "/favicon")
-# Requests that are slow by design (a visa photo is read for several
-# seconds). They still count as requests/errors/concurrency, but are kept
-# out of the response-time figures - otherwise one upload on a quiet day
-# would look like the whole site is slow. Their timing is reported by the
-# visa reader metrics instead.
-HEAVY_PATHS = ("/application/visa-document/upload",)
+HEAVY_PATHS = ("/documents",)
 
 
 # =====================================================================
@@ -100,8 +95,8 @@ METRICS = {
     "error_rate_percent":   ("HTTP error rate (5xx)", "%", "CAPACITY_ERROR_RATE_WARN", 2, "CAPACITY_ERROR_RATE_CRIT", 5, 2, "application"),
     "latency_p95_ms":       ("Response time p95", "ms", "CAPACITY_LATENCY_P95_WARN_MS", 1500, "CAPACITY_LATENCY_P95_CRIT_MS", 4000, 3, "application"),
     "concurrent_requests":  ("Concurrent requests", "", "CAPACITY_CONCURRENT_WARN", 6, "CAPACITY_CONCURRENT_CRIT", 8, 2, "application"),
-    "ocr_queue":            ("Visa reader queue", "", "CAPACITY_OCR_QUEUE_WARN", 3, "CAPACITY_OCR_QUEUE_CRIT", 6, 2, "ocr"),
-    "ocr_unavailable":      ("Visa checks failed: reader busy/timeout", "", "CAPACITY_OCR_UNAVAILABLE_WARN", 1, "CAPACITY_OCR_UNAVAILABLE_CRIT", 3, 1, "ocr"),
+    "ocr_queue":            ("Document processor queue", "", "CAPACITY_OCR_QUEUE_WARN", 3, "CAPACITY_OCR_QUEUE_CRIT", 6, 2, "ocr"),
+    "ocr_unavailable":      ("Document processing failed: reader busy/timeout", "", "CAPACITY_OCR_UNAVAILABLE_WARN", 1, "CAPACITY_OCR_UNAVAILABLE_CRIT", 3, 1, "ocr"),
     "db_latency_ms":        ("Database response time", "ms", "CAPACITY_DB_LATENCY_WARN_MS", 250, "CAPACITY_DB_LATENCY_CRIT_MS", 1000, 2, "database"),
     "db_errors":            ("Database errors", "", "CAPACITY_DB_ERRORS_WARN", 1, "CAPACITY_DB_ERRORS_CRIT", 5, 1, "database"),
     "active_users":         ("Recently Active Users", "", "CAPACITY_ACTIVE_USERS_WARN", 0, "CAPACITY_ACTIVE_USERS_CRIT", 0, 1, "application"),
@@ -111,14 +106,14 @@ METRICS = {
 BOTTLENECK_ADVICE = {
     "cpu": "CPU bottleneck: move to an instance type with more CPU (vertical), or add instances "
            "(horizontal - requires PostgreSQL and object storage first). More storage will NOT help.",
-    "memory": "RAM bottleneck: move to an instance type with more memory. The visa reader uses ~300 MB "
+    "memory": "RAM bottleneck: move to an instance type with more memory. Document processing may use additional memory "
               "while it works; running it as a separate background worker service removes that from "
               "the web service. More storage will NOT help.",
     "storage": "Disk/storage bottleneck: increase the Render persistent disk, and plan to move uploaded "
                "documents to object storage. Storage fixes space only - it does NOT fix traffic or speed problems.",
     "application": "Application/server bottleneck: requests are waiting for free workers or erroring. Check "
                    "Render logs for errors first; then add gunicorn threads/workers (needs RAM) or instances.",
-    "ocr": "Visa reader (OCR) bottleneck: uploads are queuing or failing because the single reader is busy. "
+    "ocr": "Document processing bottleneck (OCR): uploads are queuing or failing because the single reader is busy. "
            "Add CPU, or move OCR to a separate background worker service with its own queue.",
     "database": "Database bottleneck: SQLite allows one writer at a time. Migrate to PostgreSQL (Render "
                 "Postgres) before large-scale concurrent use.",
@@ -259,7 +254,7 @@ def record_exception(exc):
             c.db_errors += 1
 
 
-# ---- visa reader (OCR) hooks: called from visa_verification.py -------
+# ---- optional background document-processing metrics -------
 @_safe
 def ocr_waiting_started():
     c = _counters
@@ -858,7 +853,7 @@ def build_alert_email(level, metrics, levels, triggered, cfg):
         f"  Concurrent requests (peak, last {int(cfg['sample_seconds'])} s): {_fmt(metrics.get('concurrent_requests'), '')}",
         f"  HTTP error rate: {_fmt(metrics.get('error_rate_percent'), '%')}",
         f"  Response time p95: {_fmt(metrics.get('latency_p95_ms'), 'ms')}",
-        f"  Visa reader queue: {_fmt(metrics.get('ocr_queue'), '')}",
+        f"  Document processor queue: {_fmt(metrics.get('ocr_queue'), '')}",
         "", "All monitored metrics:", *_metric_lines(metrics, levels, cfg),
         "", "Recommended action:",
     ]
@@ -974,8 +969,6 @@ def init_app(app):
     def _user_key():
         if session.get("role") in ("student", "admin") and session.get("user_id"):
             return f"{session['role']}:{session['user_id']}"
-        if session.get("visa_admin_user_id"):
-            return f"visa_admin:{session['visa_admin_user_id']}"
         return None
 
     def _before():
@@ -1026,8 +1019,6 @@ def infrastructure_warnings():
     if upload_root and not upload_root.startswith(("s3://", "gs://", "https://")):
         warnings.append("Local file storage detected — object storage recommended before large-scale "
                         "horizontal scaling.")
-    warnings.append("The visa document reader (OCR) runs inside the web service, one document at a time. "
-                    "A separate background worker service with a job queue is recommended for high upload volumes.")
     return warnings
 
 

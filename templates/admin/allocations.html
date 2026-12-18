@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Funding Allocations — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Funding Allocations</h1>
+  {% include 'admin/_nav.html' %}
+  <p class="small text-muted">Allocations are created from an approved application's review page. An allocation is not a payment.</p>
+  <div class="table-responsive card asb-card"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Application</th><th>Student</th><th>Pool</th><th class="text-end">Allocated</th><th class="text-end">Disbursed</th><th>Status</th><th>Date</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td><a href="{{ url_for('admin_application_detail', application_id=r.application_id) }}">{{ r.reference }}</a></td><td>{{ r.full_name }}</td><td class="small">{{ r.pool_name }}</td>
+      <td class="text-end">{{ format_amount(r.amount_cents, r.currency) }}</td><td class="text-end">{{ format_amount(r.disbursed_cents, r.currency) }}</td>
+      <td>{{ r.status }}{% if r.cancelled_reason %}<div class="small text-muted">{{ r.cancelled_reason }}</div>{% endif %}</td><td class="small">{{ r.created_at }}</td></tr>
+    {% else %}<tr><td colspan="7" class="text-center text-muted">No allocations yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

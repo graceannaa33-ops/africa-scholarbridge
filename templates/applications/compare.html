@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ info.title }}: What You Need — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 900px" data-compare="{{ slug }}">
+  <h1 class="h3 fw-bold mb-1">What each application needs</h1>
+  <p class="text-muted">Open each one and compare. Nothing starts or changes until you press the button.</p>
+  {% if application %}<p class="small"><i class="bi bi-bookmark-check text-primary" aria-hidden="true"></i> Your {{ 'draft' if is_draft else 'application' }}: <strong>{{ current_title }}</strong> ({{ application.reference }}){% if is_draft %}. Your answers and files are kept if you change the type.{% endif %}</p>{% endif %}
+  <nav class="asb-compare-tabs mb-3" aria-label="Applications">{% for s, title in titles.items() %}<a class="btn {{ 'btn-primary' if s == slug else 'btn-outline-primary' }}" href="{{ url_for('compare_applications', slug=s) }}" {% if s == slug %}aria-current="page"{% endif %}>{{ {'admission': 'University Admission', 'funding': 'Education Funding', 'both': 'Both'}[s] }}</a>{% endfor %}</nav>
+
+  <section class="card asb-card mb-3"><div class="card-body p-4">
+    <h2 class="h4 fw-bold">{{ info.title }}</h2>
+    <p>{{ info.description }}</p>
+    <div class="alert alert-info mb-4" data-travel-need><strong>{{ travel_labels|join(' and ')|capitalize }} needed before you submit.</strong> {{ why_travel }}{% if not info.admission %} A visa is not needed.{% endif %} Without {{ 'it' if travel_labels|length == 1 else 'them' }}, your draft stays saved. A private assistance record from Global Travel Documentation Centre (GTDC) (a paid private service) can be uploaded for review instead. It is not a passport or visa.{% if info.funding %} You can request up to KES {{ '{:,}'.format(max_kes) }}, or the same value in your currency.{% endif %}</div>
+    <h3 class="h5 fw-bold">Documents to prepare</h3>
+    <ul class="list-unstyled mb-4">{% for d in documents %}<li class="d-flex gap-2 py-2 border-top" data-need="{{ d.key }}">
+      <i class="bi {{ 'bi-check-circle-fill text-success' if d.have else 'bi-circle text-muted' }}" aria-hidden="true"></i>
+      <div><strong>{{ d.label }}</strong> <span class="badge {{ 'text-bg-dark' if d.required else 'text-bg-light border' }}">{{ 'Required' if d.required else 'University part' if d.placement else 'If it applies to you' }}</span>{% if d.have %} <span class="small text-success">Uploaded</span>{% endif %}</div></li>{% endfor %}</ul>
+    <h3 class="h5 fw-bold">The {{ stages|length }} stages</h3>
+    <ol class="mb-0">{% for title, text in stages %}<li class="mb-2"><strong>{{ title }}</strong><br><span class="text-muted">{{ text }}</span></li>{% endfor %}</ol>
+  </div></section>
+
+  <section class="card asb-card border-primary mb-3"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    {% if application and not is_draft %}<span>You already have an application.</span><a class="btn btn-primary" href="{{ url_for('dashboard') }}">View My Application</a>
+    {% elif is_current %}<span>This is the application you are working on.</span><a class="btn btn-primary" href="{{ resume_url }}">Continue Application</a>
+    {% else %}<span>{{ 'Want this one instead? Your answers are kept.' if application else 'Ready? Applying is free.' }}</span>
+    <form method="post" action="{{ url_for('apply_pathway') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="keep_university" value="yes">
+      <button class="btn btn-primary" name="pathway" value="{{ slug }}">{{ 'Change to This Application' if application else 'Start This Application' }}</button></form>{% endif %}
+  </div></section>
+  <div class="d-flex justify-content-between gap-2">
+    {% if previous %}<a class="btn btn-outline-secondary" href="{{ url_for('compare_applications', slug=previous) }}"><span aria-hidden="true">&larr;</span> {{ titles[previous] }}</a>{% else %}<span></span>{% endif %}
+    {% if next %}<a class="btn btn-outline-secondary" href="{{ url_for('compare_applications', slug=next) }}">{{ titles[next] }} <span aria-hidden="true">&rarr;</span></a>{% endif %}
+  </div>
+</div>
+{% endblock %}

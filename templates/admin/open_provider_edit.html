@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ org.name }} — Open Providers{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <nav class="small mb-3" aria-label="Breadcrumb"><a href="{{ url_for('admin_open_providers') }}">Open Providers</a></nav>
+  <h1 class="h3 fw-bold mb-3">{{ org.name }}</h1>
+  {% include 'admin/_nav.html' %}
+  {% if row.scholarships %}<p class="alert alert-info">This provider shows OPEN because of: {{ row.scholarships|map(attribute='title')|join('; ') }}. Change those in <a href="{{ url_for('admin_opportunities') }}">Scholarships</a>.</p>{% endif %}
+  <form method="POST" class="card asb-card" style="max-width:680px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="card-body">
+    <fieldset class="mb-3"><legend class="form-label fs-6 fw-semibold">Is this provider accepting applications today?</legend>
+      <div class="form-check"><input class="form-check-input" type="radio" name="state" value="open" id="so" {{ 'checked' if form.open }}><label class="form-check-label" for="so">Yes, show OPEN</label></div>
+      <div class="form-check"><input class="form-check-input" type="radio" name="state" value="not" id="sn" {{ 'checked' if not form.open }}><label class="form-check-label" for="sn">No</label></div></fieldset>
+    <fieldset class="mb-3"><legend class="form-label fs-6 fw-semibold">Study levels</legend><div class="row g-1">{% for x in levels %}<div class="col-6 col-sm-4"><div class="form-check"><input class="form-check-input" type="checkbox" name="levels" value="{{ x }}" id="l{{ loop.index }}" {{ 'checked' if x in form.levels }}><label class="form-check-label" for="l{{ loop.index }}">{{ x }}</label></div></div>{% endfor %}</div></fieldset>
+    <div class="mb-3"><label class="form-label fw-semibold" for="su">Provider's page where you checked</label><input id="su" class="form-control" type="url" name="source" value="{{ form.source }}" maxlength="500" placeholder="https://"><div class="form-text">Needed for OPEN. Students do not see it.</div></div>
+    <div class="mb-3"><label class="form-label fw-semibold" for="sd">Closing date, if known</label><input id="sd" class="form-control" type="date" name="until" value="{{ form.until }}" min="{{ today }}"><div class="form-text">Students do not see it. OPEN goes off after this date, or after {{ days }} days if you do not check again.</div></div>
+    <button class="btn btn-primary">Save</button> <a class="btn btn-outline-secondary" href="{{ url_for('admin_open_providers') }}">Cancel</a>
+  </div></form>
+  <p class="small mt-3"><a href="{{ url_for('admin_organization_edit', org_id=org.id) }}">Change the name, type or country</a></p>
+</div>
+{% endblock %}

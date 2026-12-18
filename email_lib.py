@@ -1,146 +1,141 @@
+"""Small SMTP adapter for account, application and capacity-monitor e-mails.
+
+The application remains fully usable when mail is not configured; callers get
+(False, "not_configured") rather than an exception. Configure MAIL_* values
+through the environment (never commit credentials).
 """
-email_lib.py
-------------
-Outgoing transactional email for Africa ScholarBridge (currently just the
-"your application was submitted" confirmation), sent over plain SMTP
-using Python's standard library - no third-party email service required,
-but any real SMTP provider (Gmail SMTP, SendGrid's SMTP relay, Mailgun,
-Amazon SES SMTP, your own mail server, etc.) works by setting the
-environment variables below.
-
-This project ships with NO real mail credentials (there are none to ship
-safely) - `is_configured()` returns False out of the box, mirroring the
-same honest pattern mpesa.py uses for M-Pesa. When unconfigured, sending
-an email fails the same way a real network error would: the caller in
-app.py records that failure as `confirmation_email_status = 'FAILED'`
-and tells the student their APPLICATION still submitted successfully,
-never that anything about the application itself failed.
-
-Required environment variables (never hard-code these, never send them
-to the browser/frontend, never commit them to source control):
-
-    MAIL_SERVER            e.g. smtp.gmail.com
-    MAIL_PORT              e.g. 587
-    MAIL_USERNAME           the SMTP account username
-    MAIL_PASSWORD           the SMTP account password / app password
-    MAIL_DEFAULT_SENDER     the "From" address, e.g. "Africa ScholarBridge <no-reply@africascholarbridge.org>"
-
-Optional:
-    MAIL_USE_TLS = "1" (default) or "0"   - STARTTLS on the SMTP connection
-"""
-
+from email.message import EmailMessage
+from email.utils import formataddr, formatdate, make_msgid, parseaddr
+import logging
 import os
-import re
 import smtplib
 import ssl
-import logging
-from email.message import EmailMessage
+from concurrent.futures import ThreadPoolExecutor
 
-logger = logging.getLogger("africa_scholarbridge.email")
+SENDER_NAME = "Africa ScholarBridge"
+VARIABLES = ("MAIL_SERVER", "MAIL_PORT", "MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_DEFAULT_SENDER", "MAIL_USE_TLS")
+# What each result means, for the administrators' Email page. No server text is shown or stored.
+ERRORS = {
+    "not_configured": "Email is not set up. Add MAIL_SERVER and MAIL_DEFAULT_SENDER.",
+    "invalid_configuration": "MAIL_PORT is not a number, or MAIL_DEFAULT_SENDER is not an email address.",
+    "invalid_recipient": "The address is not a valid email address.",
+    "login_failed": "The mail server refused MAIL_USERNAME or MAIL_PASSWORD.",
+    "insecure": "The mail server's security certificate or TLS could not be used, so nothing was sent.",
+    "recipient_refused": "The mail server refused this address.",
+    "connection_failed": "The mail server could not be reached. Check MAIL_SERVER and MAIL_PORT.",
+    "send_failed": "The mail server did not accept the message.",
+    "withdrawn": "Not sent: the letter is no longer available to the student.",
+    "uncertain": "Not certain: the connection broke while the message was handed over. It may have arrived.",
+    "interrupted": "Not certain: the website stopped while the message was handed over. It may have arrived.",
+}
+_log = logging.getLogger(__name__)
+_queue = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mail")
 
-_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+def _env(name):
+    return (os.environ.get(name) or "").strip()
 
 
-def _env(name, default=""):
-    return os.environ.get(name, default).strip()
+def _tls():
+    return (_env("MAIL_USE_TLS") or "1").lower() in ("1", "true", "yes", "on")
 
 
 def is_configured():
-    """True only when every credential needed to actually send mail is
-    present. The platform never pretends to be configured when it isn't -
-    an unconfigured mail service simply means every send fails honestly
-    (recorded as confirmation_email_status = 'FAILED'), the same way a
-    real SMTP outage would.
-    """
-    return all([_env("MAIL_SERVER"), _env("MAIL_PORT"), _env("MAIL_USERNAME"),
-                _env("MAIL_PASSWORD"), _env("MAIL_DEFAULT_SENDER")])
+    """True when a mail server and a sender address are set."""
+    return bool(_env("MAIL_SERVER") and (_env("MAIL_DEFAULT_SENDER") or _env("MAIL_USERNAME")))
 
 
-_EMAIL_IN_TEXT = re.compile(r"([A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]*@([A-Za-z0-9.\-]+\.[A-Za-z]{2,})")
+def settings_view():
+    """[(variable, is set)] for staff. Values are never returned."""
+    return [(name, bool(_env(name))) for name in VARIABLES]
 
 
-def mask_emails_in_text(value):
-    """'Refused: amina.yusuf@example.com' -> 'Refused: a***@example.com' (for logs)."""
-    return _EMAIL_IN_TEXT.sub(lambda m: f"{m.group(1)}***@{m.group(2)}", str(value))
+def send_email(to, subject, body, html=None, message_key=None, on_handover=None):
+    """Send one message to one person. (True, None), or (False, a key of ERRORS). Never raises.
+
+    ``message_key`` gives every try of the same message the same Message-ID. ``on_handover`` is called just before the
+    message is handed to the mail server: after that moment a broken connection means that the result is uncertain."""
+    ok, error = _send(to, subject, body, html, message_key, on_handover)
+    if not ok and error != "not_configured":
+        _log.warning("An email could not be sent (%s).", error)  # no address, subject or server text
+    return ok, error
 
 
-def is_valid_email(address):
-    """A light sanity check before we ever attempt to send - not a full
-    RFC 5322 validator, just enough to reject obviously-broken addresses
-    before spending an SMTP round trip on them."""
-    return bool(address) and bool(_EMAIL_RE.match(address.strip()))
-
-
-def application_confirmation_email(student_name, reference_number, cycle_name, submitted_date):
-    """Builds the (subject, plain-text body) for the post-submission
-    confirmation email. Deliberately says ONLY that the application was
-    received - never that funding was approved, awarded, or guaranteed
-    (see the DO NOT CLAIM FUNDING APPROVAL requirement). A real funding
-    decision is always a separate, later notification.
-    """
-    subject = "Africa ScholarBridge — Application Submitted Successfully"
-    body = f"""Hello {student_name},
-
-Your Africa ScholarBridge annual funding application has been successfully submitted.
-
-Application Reference: {reference_number}
-Application Cycle: {cycle_name}
-Submission Date: {submitted_date}
-
-You can log in to your Africa ScholarBridge account to view your application status and any future updates.
-
-Please keep your application reference for your records.
-
-Africa ScholarBridge
-Helping students discover education funding opportunities.
-"""
-    return subject, body
-
-
-def send_email(to_address, subject, body):
-    """Sends one plain-text email. Returns (True, None) on success, or
-    (False, error_message) on any failure - including "not configured".
-    Never raises: a mail problem must never take down the request that
-    called it (see how app.py uses this - the application stays
-    submitted either way). The technical error is logged server-side
-    only, never shown to the student and never containing credentials.
-    """
-    if not is_valid_email(to_address):
-        logger.warning("Refusing to send email: invalid address format.")
+def _send(to, subject, body, html, message_key=None, on_handover=None):
+    recipient = (to or "").strip()
+    if not recipient or parseaddr(recipient)[1] != recipient or "@" not in recipient or any(c in recipient for c in "\r\n,;"):
         return False, "invalid_recipient"
-
-    if not is_configured():
-        logger.info("Email not sent: MAIL_* environment variables are not configured.")
+    server, username, password = _env("MAIL_SERVER"), _env("MAIL_USERNAME"), os.environ.get("MAIL_PASSWORD") or ""
+    name, sender = parseaddr(_env("MAIL_DEFAULT_SENDER") or username)
+    if not server or not (_env("MAIL_DEFAULT_SENDER") or username):
         return False, "not_configured"
-
-    server_host = _env("MAIL_SERVER")
+    use_tls = _tls()
     try:
-        port = int(_env("MAIL_PORT"))
+        port = int(_env("MAIL_PORT") or (587 if use_tls else 25))
     except ValueError:
-        logger.error("Email not sent: MAIL_PORT is not a valid number.")
-        return False, "bad_port"
-    username = _env("MAIL_USERNAME")
-    password = _env("MAIL_PASSWORD")
-    sender = _env("MAIL_DEFAULT_SENDER")
-    use_tls = _env("MAIL_USE_TLS", "1") != "0"
+        return False, "invalid_configuration"
+    if "@" not in sender:
+        return False, "invalid_configuration"
 
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = sender
-    msg["To"] = to_address
-    msg.set_content(body)
-
+    message = EmailMessage()
+    message["Subject"] = " ".join(str(subject or "").split())
+    message["From"] = formataddr((name or SENDER_NAME, sender))
+    message["To"] = recipient
+    message["Date"] = formatdate()
+    domain = sender.rsplit("@", 1)[1]
+    message["Message-ID"] = f"<asb-{message_key}@{domain}>" if message_key else make_msgid(domain=domain)
+    message.set_content(str(body or ""))
+    if html:
+        message.add_alternative(html, subtype="html")
+    handed_over = accepted = False
     try:
-        with smtplib.SMTP(server_host, port, timeout=15) as smtp:
-            if use_tls:
-                smtp.starttls(context=ssl.create_default_context())
-            smtp.login(username, password)
-            smtp.send_message(msg)
+        # Port 465 is encrypted from the start; every other port is encrypted with STARTTLS when MAIL_USE_TLS is on.
+        secure = ssl.create_default_context()
+        with (smtplib.SMTP_SSL(server, port, timeout=15, context=secure) if port == 465 else smtplib.SMTP(server, port, timeout=15)) as smtp:
+            smtp.ehlo()
+            if use_tls and port != 465:
+                smtp.starttls(context=secure)
+                smtp.ehlo()
+            if username:
+                smtp.login(username, password)
+            if on_handover:
+                on_handover()
+            handed_over = True
+            smtp.send_message(message)
+            accepted = True
         return True, None
-    except Exception as exc:  # noqa: BLE001 - we deliberately want to catch and log any SMTP failure
-        # Log the technical detail server-side only - never expose SMTP
-        # errors (which can include hostnames/usernames) to the student.
-        # SMTP errors can echo recipient addresses (e.g. SMTPRecipientsRefused):
-        # mask every e-mail address so no full address reaches the logs.
-        logger.error("Failed to send email via SMTP: %s: %s", type(exc).__name__, mask_emails_in_text(exc))
-        return False, "send_failed"
+    except smtplib.SMTPAuthenticationError:
+        return False, "login_failed"
+    except smtplib.SMTPRecipientsRefused:
+        return False, "recipient_refused"
+    except smtplib.SMTPNotSupportedError:
+        return False, "insecure"
+    except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError):
+        broken = "connection_failed"
+    except smtplib.SMTPException:  # a clear "no" from the server
+        return (True, None) if accepted else (False, "send_failed")
+    except ssl.SSLError:
+        broken = "insecure"
+    except OSError:
+        broken = "connection_failed"
+    # The connection broke. Once the server accepted the message, only the goodbye failed. While it was being handed
+    # over, nobody can tell whether the server kept it.
+    return (True, None) if accepted else (False, "uncertain" if handed_over else broken)
+
+
+def send_later(to, subject, body, direct=False):
+    """Send without making the visitor wait for the mail server. ``direct`` sends at once (used by the tests)."""
+    if not is_configured() and not direct:
+        return
+    if direct:
+        send_email(to, subject, body)
+    else:
+        _queue.submit(send_email, to, subject, body)
+
+
+def run_later(task, *args, direct=False):
+    """Run an email task after the page was answered, in the same single queue."""
+    if direct:
+        task(*args)
+    else:
+        _queue.submit(task, *args)

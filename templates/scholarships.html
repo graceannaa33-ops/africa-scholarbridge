@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Open Scholarships — Africa ScholarBridge{% endblock %}
+{% block content %}
+<section class="asb-network-hero"><div class="container"><h1>Scholarship opportunities</h1><p class="mb-0">Browse individual scholarship programmes and their application details. The organisations that offer or administer them are listed separately in the Providers directory.</p></div></section>
+<section class="container py-4">
+  <ul class="nav nav-pills mb-3 gap-2"><li class="nav-item"><a class="nav-link active" aria-current="page" href="{{ url_for('scholarships') }}">Scholarships</a></li><li class="nav-item"><a class="nav-link" href="{{ url_for('scholarship_providers') }}">Providers</a></li>{% if logged_in_student %}<li class="nav-item"><a class="nav-link" href="{{ url_for('my_scholarships') }}">My Scholarships</a></li>{% endif %}</ul>
+  <div class="row g-3 mb-4" aria-label="Separate directory totals">
+    <div class="col-md-6"><div class="card asb-card h-100"><div class="card-body"><div class="small text-muted">Individual scholarship opportunities</div><div class="h3 fw-bold mb-1">{{ scholarships|length }}</div><p class="small mb-0">Scholarship programmes currently shown below. Each listing is a funding opportunity.</p></div></div></div>
+    <div class="col-md-6"><div class="card asb-card h-100"><div class="card-body"><div class="small text-muted">Funding providers</div><div class="h3 fw-bold mb-1">{{ provider_count }}</div><p class="small mb-0">Organisations that may offer or administer one or more opportunities. <a href="{{ url_for('scholarship_providers') }}">Browse the provider directory</a>.</p></div></div></div>
+  </div>
+  <form method="GET" class="mb-4" role="search" data-scholarship-filters>
+    <div class="d-flex gap-2"><label class="visually-hidden" for="sq">Search scholarships</label><input id="sq" class="form-control form-control-lg" type="search" name="q" value="{{ f.q }}" placeholder="Name, country or subject"><button class="btn btn-primary px-3 px-sm-4">Search</button></div>
+    <details class="mt-2" {{ 'open' if active_filters and not logged_in_student }}><summary class="fw-semibold text-primary py-2">Filter{% if active_filters %} ({{ active_filters }} on){% endif %}</summary>
+      <div class="row g-3 pt-1">
+        <div class="col-sm-4"><label class="form-label" for="sc">Your nationality</label><select id="sc" class="form-select" name="country"><option value="">Any</option><optgroup label="Africa">{% for c in countries %}<option {{ 'selected' if f.country == c }}>{{ c }}</option>{% endfor %}</optgroup><optgroup label="Other countries">{% for c in all_countries if c not in countries %}<option {{ 'selected' if f.country == c }}>{{ c }}</option>{% endfor %}</optgroup></select></div>
+        <div class="col-sm-4"><label class="form-label" for="sl">Degree level</label><select id="sl" class="form-select" name="level"><option value="">Any</option>{% for x in levels %}<option {{ 'selected' if f.level == x }}>{{ x }}</option>{% endfor %}</select></div>
+        <div class="col-sm-4"><label class="form-label" for="sr">Where to study</label><select id="sr" class="form-select" name="region"><option value="">Anywhere</option>{% for x in regions %}<option value="{{ x }}" {{ 'selected' if f.region == x }}>{{ 'Several countries' if x == 'International' else x }}</option>{% endfor %}</select></div>
+        <div class="col-12 d-flex flex-wrap gap-2"><button class="btn btn-primary">Show results</button><a class="btn btn-outline-secondary" href="{{ url_for('scholarships', country='') }}">Clear</a></div>
+      </div></details>
+  </form>
+  <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3"><h2 class="h5 fw-bold mb-0" data-scholarship-count>{{ scholarships|length }} scholarship{{ 's' if scholarships|length != 1 }}{% if f.country %} for students from {{ f.country }}{% endif %}</h2>{% if f.country %}<a href="{{ url_for('scholarships', country='') }}">Show all</a>{% endif %}</div>
+  <div class="row g-3">
+    {% for s in scholarships %}<div class="col-md-6 col-lg-4">{% include '_scholarship_card.html' %}</div>
+    {% else %}<div class="col-12"><div class="card asb-card"><div class="card-body text-center py-5"><h3 class="h5">No open scholarships found</h3><p class="text-muted mb-3">Try a different search, or come back soon.</p><a class="btn btn-outline-primary" href="{{ url_for('scholarships', country='') }}">See all open scholarships</a></div></div></div>{% endfor %}
+  </div>
+  <p class="text-center mt-4 mb-0"><a class="btn btn-outline-primary" href="{{ url_for('scholarship_providers') }}">See all {{ provider_count }} providers</a></p>
+</section>
+{% endblock %}

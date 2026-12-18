@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Disbursement Details — Africa ScholarBridge{% endblock %}
+{% block content %}
+{% macro err(name) %}{% if errors.get(name) %}<div class="invalid-feedback d-block">{{ errors[name] }}</div>{% endif %}{% endmacro %}
+<div class="container py-4" style="max-width:1040px">
+  {% include 'applications/_header.html' %}
+  <div class="alert alert-info">
+    <strong>Why we ask:</strong> these details are used only to send approved education funding to you.
+    Africa ScholarBridge will <strong>never</strong> ask for a PIN, ATM PIN, card number or CVV, online-banking password, M-PESA PIN or one-time code (OTP), and applying is free.
+  </div>
+  {% if bank and bank.review_status == 'Verification Required' %}<div class="alert alert-warning"><strong>Correction requested:</strong> {{ bank.review_reason }}</div>{% endif %}
+  {% if bank and bank.review_status == 'Verified' %}<div class="alert alert-success"><i class="bi bi-patch-check"></i> Your disbursement details have been verified.</div>{% endif %}
+
+  {% if editable %}
+  <form method="post" class="card asb-card shadow-sm" id="bank-form" novalidate autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-body p-4">
+      <fieldset class="mb-4">
+        <legend class="form-label fw-semibold fs-6">Preferred funding disbursement method <span class="text-danger">*</span></legend>
+        <div class="asb-choice-grid">
+          {% for m, icon in [('Bank Account','bi-bank'), ('Mobile Money','bi-phone')] %}
+          <input class="btn-check" type="radio" name="disbursement_method" id="method-{{ loop.index }}" value="{{ m }}" {{ 'checked' if values.get('disbursement_method') == m }} data-method>
+          <label class="btn btn-outline-primary asb-choice-card" for="method-{{ loop.index }}"><i class="bi {{ icon }}"></i> {{ m }}</label>
+          {% endfor %}
+        </div>{{ err('disbursement_method') }}
+      </fieldset>
+
+      <div class="row g-3" data-method-panel="Bank Account" {% if values.get('disbursement_method') == 'Mobile Money' %}hidden{% endif %}>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="account_holder_name">Account holder's full name *</label>
+          <input class="form-control" id="account_holder_name" name="account_holder_name" maxlength="160" value="{{ values.get('account_holder_name','') }}">{{ err('account_holder_name') }}</div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="bank_country">Bank country *</label>
+          <select class="form-select" id="bank_country" name="bank_country" data-searchable><option value="">Select country…</option>
+            {% for c in countries %}<option {{ 'selected' if values.get('bank_country') == c }}>{{ c }}</option>{% endfor %}</select>{{ err('bank_country') }}
+          <div class="form-text" id="bank-note">{{ requirements.note }}</div></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="bank_id">Bank name *</label>
+          <select class="form-select" id="bank_id" name="bank_id" data-searchable><option value="">Select bank…</option>
+            {% for b in bank_options %}<option value="{{ b.id }}" {{ 'selected' if values.get('bank_id') == b.id|string }}>{{ b.bank_name }}</option>{% endfor %}
+            <option value="manual" {{ 'selected' if values.get('bank_id') == 'manual' }}>My bank is not listed</option></select>{{ err('bank_id') }}</div>
+        <div class="col-md-6" id="manual-bank-wrap"><label class="form-label fw-semibold" for="bank_name_manual">Bank name (if not listed)</label>
+          <input class="form-control" id="bank_name_manual" name="bank_name_manual" maxlength="160" value="{{ values.get('bank_name_manual','') }}">
+          <div class="form-text">Banks entered by hand are checked by our team before any funds are sent.</div>{{ err('bank_name_manual') }}</div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="account_number" id="account-label">{{ requirements.account_label }} *</label>
+          <input class="form-control" id="account_number" name="account_number" maxlength="40" autocomplete="off" spellcheck="false" placeholder="{{ 'Leave blank to keep ' ~ masked_number if bank and bank.disbursement_method == 'Bank Account' else '' }}">{{ err('account_number') }}
+          {% if bank and bank.disbursement_method == 'Bank Account' %}<div class="form-text">Saved account: {{ masked_number }}. Enter a new number only to change it.</div>{% endif %}</div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="account_type">Account type *</label>
+          <select class="form-select" id="account_type" name="account_type"><option value="">Select…</option>
+            {% for value, label in account_types.items() %}<option value="{{ value }}" {{ 'selected' if values.get('account_type') == value }}>{{ label }}</option>{% endfor %}</select>{{ err('account_type') }}</div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="currency">Account currency *</label>
+          <select class="form-select" id="currency" name="currency" data-searchable><option value="">Select…</option>
+            {% for c in currencies %}<option {{ 'selected' if values.get('currency') == c }}>{{ c }}</option>{% endfor %}</select>{{ err('currency') }}</div>
+        <div class="col-md-6" data-field="swift_bic"><label class="form-label fw-semibold" for="swift_bic">SWIFT/BIC code <span data-req="swift_bic">{{ '*' if requirements.swift_bic == 'required' else '(if applicable)' }}</span></label>
+          <input class="form-control" id="swift_bic" name="swift_bic" maxlength="11" value="{{ values.get('swift_bic','') }}" style="text-transform:uppercase">{{ err('swift_bic') }}</div>
+        <div class="col-md-6" data-field="routing_number" {% if requirements.routing_number == 'hidden' %}hidden{% endif %}><label class="form-label fw-semibold" for="routing_number"><span id="routing-label">{{ requirements.routing_label }}</span> <span data-req="routing_number">{{ '*' if requirements.routing_number == 'required' else '' }}</span></label>
+          <input class="form-control" id="routing_number" name="routing_number" maxlength="20" value="{{ values.get('routing_number','') }}">{{ err('routing_number') }}</div>
+        <div class="col-md-6" data-field="branch_code" {% if requirements.branch_code == 'hidden' %}hidden{% endif %}><label class="form-label fw-semibold" for="branch_code">Bank branch code <span data-req="branch_code">{{ '*' if requirements.branch_code == 'required' else '(if applicable)' }}</span></label>
+          <input class="form-control" id="branch_code" name="branch_code" maxlength="15" value="{{ values.get('branch_code','') }}">{{ err('branch_code') }}</div>
+      </div>
+
+      <div class="row g-3" data-method-panel="Mobile Money" {% if values.get('disbursement_method') != 'Mobile Money' %}hidden{% endif %}>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="mobile_provider">Mobile money provider *</label>
+          <select class="form-select" id="mobile_provider" name="mobile_provider"><option value="">Select…</option>
+            {% for value, label in mobile_providers.items() %}<option value="{{ value }}" {{ 'selected' if values.get('mobile_provider') == value }}>{{ label }}</option>{% endfor %}</select>{{ err('mobile_provider') }}
+          <input class="form-control mt-2" name="mobile_provider_other" maxlength="80" placeholder="Provider name" aria-label="Provider name" value="{{ values.get('mobile_provider_other','') }}" data-provider-other {% if values.get('mobile_provider') != 'Other' %}hidden{% endif %}>{{ err('mobile_provider_other') }}</div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="mobile_holder_name">Registered account holder name *</label>
+          <input class="form-control" id="mobile_holder_name" name="mobile_holder_name" maxlength="160" value="{{ values.get('mobile_holder_name','') }}">{{ err('mobile_holder_name') }}</div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="mobile_country">Country *</label>
+          <select class="form-select" id="mobile_country" name="mobile_country" data-searchable><option value="">Select…</option>
+            {% for c in countries %}<option {{ 'selected' if values.get('mobile_country') == c }}>{{ c }}</option>{% endfor %}</select>{{ err('mobile_country') }}</div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="mobile_number">Mobile money number *</label>
+          <input class="form-control" type="tel" id="mobile_number" name="mobile_number" maxlength="20" autocomplete="off" placeholder="{{ 'Re-enter to change ' ~ masked_number if bank and bank.disbursement_method == 'Mobile Money' else 'e.g. 0712 345 678' }}">{{ err('mobile_number') }}
+          {% if bank and bank.disbursement_method == 'Mobile Money' %}<div class="form-text">Saved number: {{ masked_number }}. Enter the number again when saving changes.</div>{% endif %}</div>
+        <fieldset class="col-12"><legend class="form-label fw-semibold fs-6">Account ownership *</legend>
+          {% for o in ownership_options %}<div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="account_ownership" id="own-{{ loop.index }}" value="{{ o }}" {{ 'checked' if values.get('account_ownership') == o }}><label class="form-check-label" for="own-{{ loop.index }}">{{ o }}</label></div>{% endfor %}{{ err('account_ownership') }}</fieldset>
+      </div>
+
+      <div data-ownership-box class="form-check p-3 border rounded-3 bg-light ps-5 mt-4 {{ 'border-danger' if errors.get('ownership_confirmed') }}">
+        <input class="form-check-input" type="checkbox" id="ownership_confirmed" name="ownership_confirmed" value="yes">
+        <label class="form-check-label" for="ownership_confirmed"><span data-method-panel="Bank Account" {% if values.get('disbursement_method') == 'Mobile Money' %}hidden{% endif %}>{{ ownership_text }}</span><span data-method-panel="Mobile Money" {% if values.get('disbursement_method') != 'Mobile Money' %}hidden{% endif %}>{{ mobile_ownership_text }}</span></label>
+      </div>
+    </div>
+    <div class="card-footer bg-white d-flex flex-wrap gap-2 justify-content-between p-3">
+      <a class="btn btn-outline-secondary" href="{{ url_for('application_form', step=prev_step) }}">Back</a>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" name="action" value="save">Save details</button>
+        <button class="btn btn-primary" name="action" value="continue">Save and Continue</button>
+      </div>
+    </div>
+  </form>
+  {% elif bank %}
+  <div class="card asb-card"><div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-4">Method</dt><dd class="col-sm-8">{{ bank.disbursement_method }}</dd>
+      <dt class="col-sm-4">Account holder</dt><dd class="col-sm-8">{{ bank.account_holder_name }}</dd>
+      <dt class="col-sm-4">{{ 'Provider' if bank.disbursement_method == 'Mobile Money' else 'Bank' }}</dt><dd class="col-sm-8">{{ bank.bank_name }} ({{ bank.country }})</dd>
+      <dt class="col-sm-4">{{ 'Number' if bank.disbursement_method == 'Mobile Money' else 'Account' }}</dt><dd class="col-sm-8">{{ masked_number }}{% if bank.disbursement_method != 'Mobile Money' %} · {{ account_types.get(bank.account_type, bank.account_type) }} · {{ bank.currency }}{% endif %}</dd>
+      <dt class="col-sm-4">Verification</dt><dd class="col-sm-8">{{ bank.review_status }}</dd>
+    </dl>
+    <p class="small text-muted mt-3 mb-0">These details are locked at this stage. Contact support if they need to change.</p>
+  </div></div>
+  <div class="mt-3"><a class="btn btn-primary" href="{{ url_for('application_review') }}">Continue</a></div>
+  {% else %}<p class="text-muted">Disbursement details cannot be added in the application's current status.</p>{% endif %}
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var form = document.getElementById('bank-form');
+  if (!form) return;
+  function showMethod() {
+    var m = form.querySelector('input[name="disbursement_method"]:checked');
+    form.querySelectorAll('[data-method-panel]').forEach(function (p) { p.hidden = !m || p.getAttribute('data-method-panel') !== m.value; });
+    form.querySelector('[data-ownership-box]').hidden = !m;
+  }
+  form.querySelectorAll('[data-method]').forEach(function (r) { r.addEventListener('change', showMethod); });
+  form.querySelector('[data-ownership-box]').hidden = !form.querySelector('input[name="disbursement_method"]:checked');
+  var prov = document.getElementById('mobile_provider'), provOther = form.querySelector('[data-provider-other]');
+  prov.addEventListener('change', function () { provOther.hidden = prov.value !== 'Other'; });
+  var rules = {{ all_requirements|tojson }};
+  var country = document.getElementById('bank_country'), bankSel = document.getElementById('bank_id'), manual = document.getElementById('manual-bank-wrap');
+  function toggleManual() { manual.hidden = bankSel.value !== 'manual'; }
+  function applyRules() {
+    var r = rules[country.value]; if (!r) return;
+    ['swift_bic','routing_number','branch_code'].forEach(function (f) {
+      var wrap = form.querySelector('[data-field="' + f + '"]'); if (wrap) wrap.hidden = r[f] === 'hidden';
+      var marker = form.querySelector('[data-req="' + f + '"]'); if (marker) marker.textContent = r[f] === 'required' ? '*' : '(if applicable)';
+    });
+    document.getElementById('routing-label').textContent = r.routing_label;
+    document.getElementById('account-label').textContent = r.account_label + ' *';
+    document.getElementById('bank-note').textContent = r.note;
+  }
+  country.addEventListener('change', function () {
+    applyRules();
+    fetch('{{ url_for("api_banks") }}?country=' + encodeURIComponent(country.value), {credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        bankSel.innerHTML = '<option value="">Select bank…</option>';
+        data.banks.forEach(function (b) { var o = document.createElement('option'); o.value = b.id; o.textContent = b.name; bankSel.appendChild(o); });
+        var m = document.createElement('option'); m.value = 'manual'; m.textContent = 'My bank is not listed'; bankSel.appendChild(m);
+        if (!data.banks.length) bankSel.value = 'manual';
+        var cur = document.getElementById('currency'); if (data.currency && !cur.value) cur.value = data.currency;
+        bankSel.dispatchEvent(new Event('asb:options-changed'));
+        toggleManual();
+      });
+  });
+  bankSel.addEventListener('change', toggleManual);
+  toggleManual(); showMethod();
+})();
+</script>
+{% endblock %}

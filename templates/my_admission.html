@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}My University Admission — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 900px">
+  <h1 class="h3 fw-bold">My University Admission</h1>
+  {% if not record %}
+    <div class="alert alert-light border">You do not have a university admission application. <a href="{{ url_for('dashboard') }}">Back to dashboard</a></div>
+  {% else %}
+  <section class="card asb-card mb-4 {{ 'border-success' if letters }}" aria-labelledby="adm-title" data-admission><div class="card-body">
+    <h2 class="h5 fw-bold" id="adm-title">{{ 'Admission Letter Received' if letters else 'Your university application' }}</h2>
+    <dl class="row mb-0">
+      <dt class="col-sm-4">University</dt><dd class="col-sm-8">{{ record.university_name or data.get('University Selection') or '—' }}</dd>
+      <dt class="col-sm-4">Programme</dt><dd class="col-sm-8">{{ data.get('Course/Programme') or '—' }}</dd>
+      <dt class="col-sm-4">Qualification</dt><dd class="col-sm-8">{{ data.get('Intended Study Level') or '—' }}</dd>
+      <dt class="col-sm-4">Reference</dt><dd class="col-sm-8">{{ record.reference }}</dd>
+      <dt class="col-sm-4">Admission status</dt><dd class="col-sm-8"><span class="badge text-bg-{{ 'success' if letters else 'primary' }}" data-admission-label>{{ 'Admission Letter Received' if letters else (record.admission_status or 'Submitted')|student_status }}</span>{% if record.admission_note and record.admission_status == 'Additional Information Required' %}<div class="small mt-1">{{ record.admission_note }}</div>{% endif %}</dd>
+      {% if decision %}<dt class="col-sm-4">{{ 'Admission date' if letters else 'University decision' }}</dt><dd class="col-sm-8">{% if not letters %}{{ decision.decision|student_status }} on {% endif %}{{ decision.decision_date }}{% if decision.programme_start_date %} · programme starts {{ decision.programme_start_date }}{% endif %}{% if decision.conditions %}<div class="small">Conditions: {{ decision.conditions }}</div>{% endif %}</dd>{% endif %}
+    </dl>
+    {% if letters %}{% set l = letters[0] %}<div class="d-flex flex-wrap gap-2 mt-3" data-university-letter>
+      <a class="btn btn-primary" href="{{ url_for('my_university_letter', letter_id=l.id, view=1) }}" target="_blank" rel="noopener">View admission letter<span class="visually-hidden"> (opens in a new tab)</span></a>
+      <a class="btn btn-outline-primary" href="{{ url_for('my_university_letter', letter_id=l.id) }}">Download admission letter</a></div>
+    <p class="small text-muted mt-2 mb-0">This is the original letter from {{ l.university_name }}, exactly as we received it. Check your name, programme, dates and conditions.</p>
+    {% if receipt and receipt.acknowledged_at %}<p class="small mt-2 mb-0" data-acknowledged><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i> You confirmed on {{ receipt.acknowledged_at[:10] }} that you have this letter.</p>
+    {% else %}<form method="post" action="{{ url_for('my_admission_acknowledge') }}" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary">Confirm that I have my letter</button></form>{% endif %}{% endif %}
+    <p class="small text-muted mt-3 mb-0">Admission decisions are made only by the university. Africa ScholarBridge helps you prepare and track your application.</p>
+  </div></section>
+  {% if letters %}<section class="card asb-card mb-4 border-primary" aria-labelledby="next-title"><div class="card-body">
+    <h2 class="h5 fw-bold" id="next-title">Your next step</h2><p data-visa-next-step>{{ visa_next_step }}</p>
+    <a class="btn btn-primary" href="{{ url_for('visa_guidance') }}">Proceed to Visa Application Guidance</a></div></section>{% endif %}
+  {% if visa %}{% with visa_form = True %}{% include '_visa_progress.html' %}{% endwith %}{% endif %}
+  <h2 class="h5 fw-bold">{{ 'Other documents' if letters else 'Documents' }}</h2>
+  {% for d in documents %}
+  <div class="card asb-card mb-2"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div><strong>{{ d.document_type }}</strong> <span class="text-muted small">· {{ d.reference }} · issued {{ (d.issued_at or '')[:10] }}</span>
+      {% if d.status != 'Issued' %}<div class="small text-danger">{{ 'Withdrawn' if d.status == 'Revoked' else 'Replaced by a newer version' }}{% if d.status_reason %}: {{ d.status_reason }}{% endif %}</div>{% endif %}</div>
+    {% if d.status == 'Issued' %}<a class="btn btn-sm btn-primary" href="{{ url_for('my_admission_document', document_id=d.id) }}">Download PDF</a>{% endif %}
+  </div></div>
+  {% else %}
+  <p class="text-muted small">No {{ 'other ' if letters }}document has been issued yet.{% if draft_pending %} A document is being prepared and reviewed.{% endif %}</p>
+  {% endfor %}
+  {% endif %}
+  {% if notifications %}<h2 class="h5 fw-bold mt-4">Latest notifications</h2>
+  <div class="card asb-card mb-3"><div class="card-body py-2">{% for n in notifications %}<div class="small py-2 {{ 'border-top' if not loop.first }}">{{ n.message }}<div class="text-muted">{{ (n.created_at or '')[:16] }}</div></div>{% endfor %}</div></div>{% endif %}
+  <a class="btn btn-link px-0" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+</div>
+{% endblock %}

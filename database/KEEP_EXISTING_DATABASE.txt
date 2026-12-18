@@ -1,0 +1,12 @@
+IMPORTANT — EXISTING DATABASE PRESERVATION
+
+This source archive intentionally does not contain scholarbridge.db
+or any secret key. It is a source-code update, not a database replacement.
+
+When applying this update to your existing Windows project folder,
+extract the ZIP into that folder and do not delete or replace:
+  database\scholarbridge.db
+  database\scholarbridge_backup.db
+  database\.flask_secret_key
+
+Do not run seed_data.py or delete/recreate the database.

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Homepage and About — Admin{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:820px">
+  <h1 class="h3 fw-bold">Website Content</h1><p class="text-muted">Homepage and About information, and the photographs on the website.</p>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <section class="card asb-card mb-3"><div class="card-body row g-3">
+      <div class="col-sm-4"><label class="form-label" for="fy">Established (year)</label><input id="fy" class="form-control" name="founded_year" inputmode="numeric" maxlength="4" value="{{ c.founded_year }}" required></div>
+      <div class="col-12"><label class="form-label" for="st">Introduction</label><textarea id="st" class="form-control" name="statement" rows="3" maxlength="400" required>{{ c.statement }}</textarea></div></div></section>
+    <section class="card asb-card mb-3"><div class="card-body row g-3">
+      <div class="col-12"><h2 class="h5 fw-bold mb-1">Beneficiary figure <span class="badge text-bg-{{ 'success' if c.beneficiaries_published else 'secondary' }}" data-figure-state>{{ 'Shown on the site' if c.beneficiaries_published else 'Not shown' }}</span></h2>
+        <p class="small text-muted mb-0">Shown only when you record which documents support it. The site says it comes from your own records, not from an audit.</p></div>
+      <div class="col-sm-4"><label class="form-label" for="bn">Number</label><input id="bn" class="form-control" name="beneficiaries" inputmode="numeric" value="{{ c.beneficiaries }}" required></div>
+      <div class="col-sm-8"><label class="form-label" for="bl">Label</label><input id="bl" class="form-control" name="beneficiaries_label" maxlength="80" value="{{ c.beneficiaries_label }}" required></div>
+      <div class="col-12"><label class="form-label" for="ev">Supporting records (not public)</label><textarea id="ev" class="form-control" name="evidence" rows="2" maxlength="1000" placeholder="For example: beneficiary register 2023–2026, kept by the finance office">{{ c.evidence }}</textarea></div>
+      <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="publish" value="yes" id="pb" {{ 'checked' if c.beneficiaries_published }}><label class="form-check-label" for="pb">Show the figure on the homepage and About page</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="confirm_evidence" value="yes" id="ce" {{ 'checked' if c.beneficiaries_published }}><label class="form-check-label" for="ce">I confirm that these records exist and support this number.</label></div>
+        {% if c.confirmed_by %}<p class="small text-muted mt-2 mb-0">Confirmed by {{ c.confirmed_by }} on {{ c.confirmed_at }}.</p>{% endif %}</div></div></section>
+    <button class="btn btn-primary">Save</button></form>
+  <section class="mt-5" id="pictures"><h2 class="h4 fw-bold">Photographs</h2><p class="text-muted">Use clear photographs that you took or have the right to publish, with the permission of the people in them. No watermarks. Landscape pictures of at least 1,200 pixels look best.</p>
+    {% for slot, place in picture_slots.items() %}{% set pic = site_pictures.get(slot) %}<div class="card asb-card mb-3" data-picture="{{ slot }}"><div class="card-body"><div class="row g-3 align-items-center">
+      <div class="col-md-4">{% if pic %}<img class="rounded-3 w-100" src="{{ media_url(pic.path) }}" alt="{{ pic.alt }}">{% elif slot == 'hero' %}<img class="rounded-3 w-100" src="{{ url_for('static', filename='images/students-campus-640.webp') }}" alt="The picture that comes with the website">{% else %}<p class="text-muted small mb-0">No picture. This place stays hidden on the website.</p>{% endif %}</div>
+      <div class="col-md-8"><h3 class="h6 fw-bold">{{ place }}</h3>
+        <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="picture"><input type="hidden" name="slot" value="{{ slot }}">
+          <label class="visually-hidden" for="pf-{{ slot }}">Photograph</label><input class="form-control form-control-sm mb-2" id="pf-{{ slot }}" type="file" name="picture" accept=".png,.jpg,.jpeg,.webp" required>
+          <label class="form-label small mb-1" for="pa-{{ slot }}">What the picture shows (read out to blind visitors)</label><input class="form-control form-control-sm mb-2" id="pa-{{ slot }}" name="alt" maxlength="200" value="{{ pic.alt if pic else '' }}" required>
+          <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="rights" value="yes" id="pr-{{ slot }}" required><label class="form-check-label" for="pr-{{ slot }}">We may publish this photograph.</label></div>
+          <button class="btn btn-sm btn-primary">{{ 'Replace' if pic else 'Add' }} photograph</button></form>
+        {% if pic %}<form method="post" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="picture"><input type="hidden" name="slot" value="{{ slot }}"><input type="hidden" name="remove" value="yes"><button class="btn btn-sm btn-link text-danger p-0" data-confirm="Remove this photograph from the website?">Remove</button></form>{% endif %}</div>
+    </div></div></div>{% endfor %}</section>
+</div>
+{% endblock %}

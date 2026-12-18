@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Notifications — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:860px">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h2 fw-bold mb-0">Notifications</h1>
+    {% if notifications %}<form method="POST" action="{{ url_for('notifications_mark_all_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary">Mark all as read</button></form>{% endif %}
+  </div>
+  <div class="list-group">
+    {% for n in notifications %}
+    <div class="list-group-item {{ 'list-group-item-warning' if not n.is_read }}"><div class="d-flex justify-content-between gap-3"><span>{{ n.message }}</span><small class="text-muted text-nowrap">{{ n.created_at }}</small></div></div>
+    {% else %}<p class="text-muted">You have no notifications yet.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

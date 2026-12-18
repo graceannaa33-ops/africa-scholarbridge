@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ meta.title }} — Review{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 1100px">
+  <div class="asb-page-head">
+    <div><a class="small" href="{{ url_for('admin_review_queues') }}">‹ All queues</a>
+      <h1 class="h4 fw-bold mb-0">{{ meta.title }}</h1></div>
+    {% if item %}<span class="badge text-bg-primary fs-6" data-review-position>Reviewing {{ position }} of {{ total }}</span>{% endif %}
+  </div>
+
+  {% if not item %}
+  <div class="card asb-card"><div class="card-body text-center py-5">
+    <p class="h5 fw-semibold mb-2" data-queue-empty>All items in this review queue have been processed.</p>
+    {% if done %}<p class="text-muted">You reviewed {{ done }} item{{ '' if done == 1 else 's' }} in this session.</p>{% endif %}
+    <a class="btn btn-primary" href="{{ url_for('admin_dashboard') }}">Back to dashboard</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin_review_queues') }}">Other queues</a>
+  </div></div>
+  {% else %}
+  <div class="card asb-card mb-3"><div class="card-body py-2">
+    <div class="row g-2 small">
+      <div class="col-6 col-md"><span class="text-muted d-block">Applicant</span><strong>{{ item.full_name }}</strong></div>
+      <div class="col-6 col-md"><span class="text-muted d-block">Reference</span>{{ item.reference }}</div>
+      <div class="col-6 col-md"><span class="text-muted d-block">Type</span>{{ item.type }}</div>
+      <div class="col-6 col-md"><span class="text-muted d-block">Submitted</span>{{ (item.submitted or '')[:16] }}</div>
+      <div class="col-6 col-md"><span class="text-muted d-block">Status</span><span class="badge text-bg-warning">{{ item.status_label }}</span></div>
+    </div>
+  </div></div>
+
+  <div class="asb-review-grid">
+    <div class="asb-review-doc">
+      {% if doc %}
+      <div class="card asb-card"><div class="card-body">
+        {% set src = url_for('admin_application_document', application_id=record.id, document_id=doc.id, view=1) %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <span class="small">{{ doc.original_name }} · {{ (doc.size_bytes / 1024)|round|int }} KB</span>
+          <span class="d-flex gap-1">
+            {% if doc.mime_type != 'application/pdf' %}
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-zoom="-1" aria-label="Zoom out">−</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-zoom="0">Fit</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-zoom="1" aria-label="Zoom in">+</button>
+            {% endif %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ src }}" target="_blank" rel="noopener">Open full size</a>
+          </span>
+        </div>
+        {% include 'admin/_document_kind.html' %}
+        <div class="asb-doc-preview border rounded-3 bg-light">
+          {% if doc.mime_type == 'application/pdf' %}
+          <iframe src="{{ src }}" title="{{ item.type }}" class="w-100" style="height: 70vh; border: 0"></iframe>
+          {% else %}
+          <img src="{{ src }}" alt="{{ item.type }} uploaded by {{ item.full_name }}" id="docImage" style="max-width: 100%; transform-origin: top left">
+          {% endif %}
+        </div>
+        {% if history %}
+        <details class="mt-2 small"><summary>Earlier uploads ({{ history|length }})</summary>
+          {% for h in history %}<div class="border-bottom py-1"><a href="{{ url_for('admin_application_document_history', application_id=record.id, history_id=h.id, view=1) }}" target="_blank" rel="noopener">{{ h.original_name }}</a>
+            · {{ (h.uploaded_at or '')[:10] }} · {{ doc_labels.get(h.status, h.status) }}{% if h.rejection_reason %} ({{ h.rejection_reason }}){% endif %} · {{ h.archived_reason }}</div>{% endfor %}
+        </details>
+        {% endif %}
+      </div></div>
+      {% endif %}
+    </div>
+    <div class="asb-review-info">
+      {% for key, title, rows in groups %}
+      <div class="card asb-card {{ 'mt-3' if not loop.first }}"><div class="card-body">
+        <h2 class="h6 fw-bold">{{ title }}</h2>
+        <dl class="row small mb-0">{% for label, value in rows %}<dt class="col-sm-5">{{ label }}</dt><dd class="col-sm-7">{{ value }}</dd>{% endfor %}</dl>
+      </div></div>
+      {% endfor %}
+    </div>
+
+    <div class="asb-review-side">
+      <div class="card asb-card border-primary mb-3"><div class="card-body">
+        <h2 class="h6 fw-bold">Your decision</h2>
+        {% if error %}<div class="alert alert-danger small py-2" role="alert">{{ error }}</div>{% endif %}
+        <form method="post" id="acceptForm" class="mb-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ item.id }}"><input type="hidden" name="decision" value="accept">
+          {% if queue == 'funding' %}
+            <label class="form-label small asb-req" for="amt">Approved amount</label>
+            <div class="input-group input-group-sm mb-2"><input id="amt" class="form-control" name="approved_amount" inputmode="decimal" required
+              value="{{ form.get('approved_amount') or ('%.2f'|format(record.funding_requested_cents/100) if record.funding_requested_cents else '') }}">
+              <input class="form-control" style="max-width: 5rem" name="approved_currency" maxlength="3" value="{{ form.get('approved_currency') or record.funding_currency or 'KES' }}" aria-label="Currency"></div>
+            {% if record.funding_requested_cents %}<p class="small text-muted mb-2">Requested {{ format_amount(record.funding_requested_cents, record.funding_currency) }} (maximum).</p>{% endif %}
+            <label class="form-label small asb-req" for="note">Reason for approval</label>
+            <input id="note" class="form-control form-control-sm mb-2" name="note" required maxlength="1000" value="{{ form.get('note', '') }}" placeholder="e.g. Verified; meets funding criteria">
+          {% elif queue in ('personal', 'admission') %}
+            <input class="form-control form-control-sm mb-2" name="note" maxlength="1000" value="{{ form.get('note', '') }}" placeholder="Note (optional)" aria-label="Note">
+          {% endif %}
+          {% with confirm_id = 'gtdc-confirm' %}{% include 'admin/_gtdc_confirm.html' %}{% endwith %}
+          <button class="btn btn-success w-100" {% if queue == 'funding' %}data-confirm="Approve this funding request?"{% endif %}>{{ meta.accept }}</button>
+        </form>
+        <details {{ 'open' if form.get('decision') == 'reject' }}><summary class="btn btn-outline-danger w-100">{{ meta.reject }}…</summary>
+          <form method="post" class="mt-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ item.id }}"><input type="hidden" name="decision" value="reject">
+            <label class="form-label small asb-req" for="reason">{{ meta.reject_hint }}</label>
+            <textarea id="reason" class="form-control form-control-sm mb-2" name="reason" rows="3" required maxlength="1000">{{ form.get('reason', '') }}</textarea>
+            <button class="btn btn-danger w-100">Confirm: {{ meta.reject|lower }}</button>
+          </form>
+        </details>
+        <form method="post" class="mt-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ item.id }}"><input type="hidden" name="decision" value="later">
+          <button class="btn btn-link btn-sm px-0">Leave for later</button></form>
+        <p class="small text-muted mb-0">Saving a decision opens the next pending item. Nothing is accepted or rejected automatically.</p>
+      </div></div>
+      <div class="card asb-card"><div class="card-body small">
+        <h2 class="h6 fw-bold">Documents</h2>
+        {% for d in documents %}<div class="d-flex justify-content-between border-bottom py-1"><a href="{{ url_for('admin_application_document', application_id=record.id, document_id=d.id, view=1) }}" target="_blank" rel="noopener">{{ labels.get(d.document_key, d.document_key) }}</a><span class="text-muted">{{ doc_labels.get(d.status, d.status) }}</span></div>
+        {% else %}<p class="text-muted mb-0">No documents uploaded.</p>{% endfor %}
+        <a class="d-block mt-2" href="{{ url_for('admin_application_detail', application_id=record.id) }}" target="_blank" rel="noopener">Open full application</a>
+      </div></div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

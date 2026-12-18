@@ -3,116 +3,132 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Africa ScholarBridge{% endblock %}</title>
-    <meta name="description" content="One Application. Multiple Funding Opportunities. One Annual Cycle.">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
+    {% set seo_own_title %}{% block title %}Africa ScholarBridge{% endblock %}{% endset %}
+    {% set seo_head = seo_meta(page_meta) %}
+    {% if seo_head.public %}<title>{{ seo_head.title }}</title>
+    <meta name="description" content="{{ seo_head.description }}">
+    <link rel="canonical" href="{{ seo_head.canonical }}">
+    <meta property="og:site_name" content="Africa ScholarBridge">
+    <meta property="og:type" content="{{ seo_head.type }}">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:title" content="{{ seo_head.title }}">
+    <meta property="og:description" content="{{ seo_head.description }}">
+    <meta property="og:url" content="{{ seo_head.canonical }}">
+    <meta property="og:image" content="{{ seo_head.image }}">{% if not seo_head.own_image %}
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Africa ScholarBridge: your gateway to global education opportunities">{% endif %}
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ seo_head.title }}">
+    <meta name="twitter:description" content="{{ seo_head.description }}">
+    <meta name="twitter:image" content="{{ seo_head.image }}">
+    {% for name, token in site_verification %}<meta name="{{ name }}" content="{{ token }}">
+    {% endfor %}<script type="application/ld+json" nonce="{{ csp_nonce() }}">{{ structured_data(seo_head, site_content.founded_year)|tojson }}</script>
+    {% else %}<title>{{ seo_own_title }}</title>
+    <meta name="robots" content="noindex">{% endif %}
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/logo-180.png') }}">
+    <meta name="theme-color" content="#0F2747">
     <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css', v='27') }}" rel="stylesheet">
     {% block extra_head %}{% endblock %}
 </head>
 <body>
 
-<nav class="navbar navbar-expand-lg navbar-dark asb-navbar sticky-top">
-  <div class="container">
-    <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">
-      <span class="asb-logo">🎓</span> Africa <span class="text-warning">ScholarBridge</span>
-    </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navMain">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">Home</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('opportunities') }}">Find Funding</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('providers') }}">Providers</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('calendar_page') }}">Calendar</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('guides') }}">Guides</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('scam_alerts') }}">Scam Alerts</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('student_visa_landing') }}">🇺🇸 Student Visa</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
-      </ul>
-      <ul class="navbar-nav">
-        {% if logged_in_student %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2"></i> My Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('student_applications') }}">My Applications</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('student_visa_dashboard') }}">My Visa Request</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Logout</a></li>
-        {% elif logged_in_admin %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-shield-lock"></i> Admin Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_logout') }}">Logout</a></li>
-        {% elif logged_in_visa_admin %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('visa_admin_dashboard') }}"><i class="bi bi-shield-lock"></i> 🇺🇸 Visa Admin Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('visa_admin_logout') }}">Logout</a></li>
-        {% else %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Log In</a></li>
-          <li class="nav-item">
-            <a class="btn btn-warning btn-sm ms-lg-2 fw-semibold" href="{{ url_for('register') }}">Start My Application</a>
-          </li>
-        {% endif %}
-      </ul>
+<a class="visually-hidden-focusable asb-skip" href="#main">Skip to main content</a>
+{% set admin_shell = logged_in_admin and (request.endpoint or '').startswith('admin_') and request.endpoint not in ('admin_login',) %}
+{% set ep = request.endpoint or '' %}
+{% set on_funding = ep.startswith('opportunit') or ep == 'funding' or ep.startswith('provider') or ep == 'apply_education_funding' %}
+{% set links = [('Home', url_for('index'), ep == 'index'), ('Universities', url_for('universities'), ep.startswith('universit')), ('Funding', url_for('opportunities'), on_funding),
+                ('Scholarships', url_for('scholarships'), ep.startswith('scholarship')), ('How It Works', url_for('how_it_works'), ep == 'how_it_works'),
+                ('About Us', url_for('about'), ep == 'about'), ('Contact', url_for('contact'), ep == 'contact')] %}
+<nav class="navbar navbar-expand-xl navbar-dark asb-navbar sticky-top" aria-label="Main navigation">
+  <div class="{{ 'container-fluid px-3 px-lg-4' if admin_shell else 'container' }}">
+    <a class="navbar-brand" href="{{ url_for('my_dashboard') if logged_in_student else url_for('admin_dashboard') if admin_shell else url_for('index') }}"><img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="36" height="36">Africa ScholarBridge</a>
+    {% if admin_shell %}
+    <div class="d-flex align-items-center gap-2 ms-auto">
+      <span class="small text-white-50 d-none d-md-inline">{{ admin_role }}</span>
+      <a class="btn btn-sm btn-outline-light d-none d-sm-inline-block" href="{{ url_for('index') }}">Public site</a>
+      <a class="btn btn-sm btn-outline-light" href="{{ url_for('admin_my_account') }}">My account</a>
+      <form method="POST" action="{{ url_for('admin_logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-warning btn-sm">Logout</button></form>
     </div>
+    {% else %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain" aria-controls="navMain" aria-expanded="false" aria-label="Open the menu"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="navMain">
+      <ul class="navbar-nav me-auto mb-2 mb-xl-0">
+        {% for label, href, on in links %}<li class="nav-item"><a class="nav-link {{ 'active' if on }}" href="{{ href }}" {% if on %}aria-current="page"{% endif %}>{{ label }}</a></li>{% endfor %}
+      </ul>
+      {% if logged_in_student %}
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-warning btn-sm" href="{{ url_for('my_dashboard') }}" data-nav-my-dashboard>My Dashboard</a>
+        <div class="dropdown">
+          <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">My account{% if unread_notifications or unread_messages %} <span class="badge text-bg-warning">{{ unread_notifications + unread_messages }}</span>{% endif %}</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{{ url_for('dashboard') }}">My Applications</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('apply_pathway') }}">Apply</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('my_scholarships') }}">My Scholarships</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('notifications_page') }}">Notifications{% if unread_notifications %} ({{ unread_notifications }}){% endif %}</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('messages_page') }}">Messages{% if unread_messages %} ({{ unread_messages }}){% endif %}</a></li>
+            {% if show_travel %}<li><a class="dropdown-item" href="{{ url_for('travel_documents') }}">{{ show_travel }}</a></li>{% endif %}
+            <li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><form method="POST" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="dropdown-item">Logout</button></form></li>
+          </ul>
+        </div>
+      </div>
+      {% elif logged_in_admin %}
+      <div class="d-flex flex-wrap gap-2"><a class="btn btn-warning btn-sm" href="{{ url_for('admin_dashboard') }}">Administration</a>
+        <form method="POST" action="{{ url_for('admin_logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-outline-light btn-sm">Logout</button></form></div>
+      {% else %}
+      <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-light btn-sm" href="{{ url_for('login') }}">Login</a><a class="btn btn-warning btn-sm" href="{{ url_for('register') }}">Create Account</a></div>
+      {% endif %}
+    </div>
+    {% endif %}
   </div>
 </nav>
 
-<div class="container mt-3">
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      {% for category, message in messages %}
-        <div class="alert alert-{{ 'danger' if category == 'danger' else category }} alert-dismissible fade show" role="alert">
-          {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-      {% endfor %}
-    {% endif %}
-  {% endwith %}
-</div>
+{% macro flashes(flash_class) %}{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="{{ flash_class }}">
+  {% for category, message in messages %}
+  <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+  {% endfor %}</div>{% endif %}{% endwith %}{% endmacro %}
+{% if not admin_shell %}{{ flashes('container mt-3') }}{% endif %}
 
-<main>
-  {% block content %}{% endblock %}
+<main id="main">
+{% if admin_shell %}
+  <div class="asb-admin-shell">
+    <aside class="asb-sidebar" aria-label="Administration">
+      <button class="btn btn-outline-secondary btn-sm w-100 d-lg-none my-2" type="button" data-bs-toggle="collapse" data-bs-target="#adminSidebar" aria-expanded="false" aria-controls="adminSidebar">Menu</button>
+      <div class="collapse d-lg-block" id="adminSidebar">{% include 'admin/_sidebar.html' %}</div>
+    </aside>
+    <div class="asb-admin-main">
+      {{ flashes('container mt-3') }}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+{% else %}
+  {{ self.content() }}
+{% endif %}
 </main>
 
+{% if admin_shell %}
+{% else %}
 <footer class="asb-footer mt-5">
-  <div class="container py-5">
+  <div class="container pt-5 pb-4">
     <div class="row g-4">
-      <div class="col-md-4">
-        <h5 class="fw-bold"><span class="asb-logo">🎓</span> Africa ScholarBridge</h5>
-        <p class="text-light-emphasis">One Application. Multiple Funding Opportunities. One Annual Cycle.</p>
-      </div>
-      <div class="col-md-4">
-        <h6 class="fw-bold text-warning">Explore</h6>
-        <ul class="list-unstyled">
-          <li><a href="{{ url_for('about') }}">About</a></li>
-          <li><a href="{{ url_for('index') }}#how-it-works">How It Works</a></li>
-          <li><a href="{{ url_for('opportunities') }}">Funding</a></li>
-          <li><a href="{{ url_for('guides') }}">Guides</a></li>
-          <li><a href="{{ url_for('scam_alerts') }}">Scam Alerts</a></li>
-        </ul>
-      </div>
-      <div class="col-md-4">
-        <h6 class="fw-bold text-warning">Company</h6>
-        <ul class="list-unstyled">
-          <li><a href="{{ url_for('contact') }}">Contact</a></li>
-          <li><a href="{{ url_for('privacy') }}">Privacy Policy</a></li>
-          <li><a href="{{ url_for('terms') }}">Terms of Use</a></li>
-        </ul>
-        <div class="mt-2">
-          <a href="#" class="text-light me-3"><i class="bi bi-facebook"></i></a>
-          <a href="#" class="text-light me-3"><i class="bi bi-twitter-x"></i></a>
-          <a href="#" class="text-light me-3"><i class="bi bi-instagram"></i></a>
-          <a href="#" class="text-light"><i class="bi bi-linkedin"></i></a>
-        </div>
-      </div>
+      <div class="col-lg-4"><div class="asb-footer-brand"><img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="38" height="38">Africa ScholarBridge</div>
+        <p class="mb-2">Connecting African students with universities, scholarships and education funding worldwide. Established in {{ site_content.founded_year }}.</p><p class="mb-0">Applying is free.</p></div>
+      <nav class="col-6 col-lg-2" aria-label="Explore"><h2>Explore</h2><ul class="list-unstyled mb-0"><li><a href="{{ url_for('universities') }}">Universities</a></li><li><a href="{{ url_for('scholarships') }}">Scholarships</a></li><li><a href="{{ url_for('scholarship_providers') }}">Providers</a></li><li><a href="{{ url_for('opportunities') }}">Education Funding</a></li></ul></nav>
+      <nav class="col-6 col-lg-2" aria-label="Apply"><h2>Apply</h2><ul class="list-unstyled mb-0"><li><a href="{{ url_for('apply_pathway') }}">Apply Now</a></li><li><a href="{{ url_for('compare_applications') }}">What you need</a></li><li><a href="{{ url_for('how_it_works') }}">How It Works</a></li><li><a href="{{ url_for('dashboard') }}">My Applications</a></li></ul></nav>
+      <nav class="col-6 col-lg-2" aria-label="Help"><h2>Help</h2><ul class="list-unstyled mb-0"><li><a href="{{ url_for('guides') }}">Guides</a></li><li><a href="{{ url_for('contact') }}">Contact</a></li><li><a href="{{ url_for('scam_alerts') }}">Security and scam alerts</a></li></ul></nav>
+      <nav class="col-6 col-lg-2" aria-label="Organisation"><h2>Organisation</h2><ul class="list-unstyled mb-0"><li><a href="{{ url_for('about') }}">About Us</a></li><li><a href="{{ url_for('privacy') }}">Privacy Policy</a></li><li><a href="{{ url_for('terms') }}">Terms of Use</a></li><li><a href="{{ url_for('admin_login') }}">Staff Login</a></li></ul></nav>
     </div>
-    <hr class="border-secondary">
-    <p class="text-center text-light-emphasis mb-0 small">&copy; {{ now.year }} Africa ScholarBridge. All rights reserved. Demonstration platform for educational purposes.</p>
-    <p class="text-center text-light-emphasis mb-0 small opacity-75" id="asb-build">Africa ScholarBridge — {{ app_version }}</p>
   </div>
 </footer>
+{% endif %}
 
 <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js', v='27') }}"></script>
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

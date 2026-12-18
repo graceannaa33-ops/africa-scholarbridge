@@ -1,0 +1,14 @@
+{#- Shown only after the university's offer has been recorded with its official letter. Expects university_letters, travel, visa, visa_next_step. -#}
+<section class="card asb-card mb-4 border-success" data-offer><div class="card-body">
+  <h2 class="h5 fw-bold">Admission Letter Received</h2>
+  <p class="mb-2" data-visa-next-step>{{ visa_next_step }}</p>
+  <dl class="row small mb-2"><dt class="col-5 col-sm-3">University</dt><dd class="col-7 col-sm-9">{{ application.university_name }}</dd>
+    {% if visa %}<dt class="col-5 col-sm-3">Visa progress</dt><dd class="col-7 col-sm-9"><a href="{{ url_for('my_admission') }}#visa-progress">{{ visa.status }}</a></dd>{% endif %}</dl>
+  <div class="d-flex flex-wrap gap-2">
+    {% for l in university_letters %}<a class="btn btn-primary" href="{{ url_for('my_university_letter', letter_id=l.id, view=1) }}" target="_blank" rel="noopener">View admission letter</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('my_university_letter', letter_id=l.id) }}">Download</a>{% endfor %}
+    {% if university_letters %}<a class="btn btn-outline-primary" href="{{ url_for('visa_guidance') }}">Proceed to Visa Application Guidance</a>{% endif %}
+    <a class="btn btn-outline-primary" href="{{ url_for('travel_documents') }}">Passport and visa</a>
+  </div>
+  <p class="small text-muted mt-3 mb-0">Read the conditions and dates in your letter carefully.{% if pathway_info.funding %} Your funding request is decided separately.{% endif %}</p>
+</div></section>

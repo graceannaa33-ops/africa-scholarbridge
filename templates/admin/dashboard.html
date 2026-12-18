@@ -1,73 +1,47 @@
 {% extends "base.html" %}
-{% block title %}Admin Dashboard — Africa ScholarBridge{% endblock %}
+{% block title %}Dashboard — Admin{% endblock %}
 {% block content %}
 <div class="container py-4">
-  <h2 class="fw-bold mb-1"><i class="bi bi-shield-lock"></i> Admin Dashboard</h2>
-  <p class="text-muted mb-4">Current Cycle: <strong>{{ cycle.name if cycle else 'No active cycle' }}</strong></p>
-
-  {% include 'admin/_nav.html' %}
-
-  <div class="card border-warning mb-3">
-    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <div>
-        <h5 class="fw-bold mb-1">💳 Visa Payments (M-PESA)</h5>
-        <p class="mb-0 small">{{ visa_payments_pending }} payment(s) awaiting verification. Verify or reject them in the
-          <strong>Visa Admin portal → Visa Payments</strong> (separate Visa Admin login: <code>/visa-admin/login</code>).</p>
-      </div>
-      <a href="{{ url_for('visa_admin_payments') }}" class="btn btn-warning fw-semibold">Open Visa Payments &rarr;</a>
-    </div>
+  <div class="asb-page-head">
+    <h1 class="h3 fw-bold">Dashboard</h1>
+    <span class="small text-muted">{% if active_cycle %}{{ active_cycle.name }} open until {{ fmt(active_cycle.closes_on) }}{% elif next_cycle %}Applications closed · next cycle opens {{ fmt(next_cycle.opens_on) }}{% else %}Applications closed{% endif %}</span>
   </div>
 
-  {% include 'admin/_capacity.html' %}
-
-  <div class="row g-3 my-2">
-    {% for label, value in [
-        ('Total Students', stats.students), ('Applications', stats.applications), ('Under Review', stats.under_review),
-        ('Funding Matches', stats.matches), ('Provider Referrals', stats.referrals), ('Funded Students', stats.funded),
-        ('Pending Decisions', stats.pending_decisions), ('Active Opportunities', stats.opportunities)] %}
-    <div class="col-6 col-md-3">
-      <div class="card asb-stat-card h-100"><div class="card-body">
-        <p class="text-muted small mb-1">{{ label }}</p>
-        <h4 class="fw-bold mb-0">{{ value }}</h4>
-      </div></div>
+  <div class="row g-3 mb-4">
+    {% for label, number, amounts, link in cards %}
+    <div class="col-6 col-md-4 col-xl-2">
+      {% if link %}<a class="asb-stat" href="{{ link }}" data-admin-card>{% else %}<div class="asb-stat" data-admin-card>{% endif %}
+        <div class="asb-stat-value">{% if amounts is none %}{{ number }}{% elif amounts %}{% for c, v in amounts %}<div{% if not loop.first %} class="fs-6"{% endif %}>{{ format_amount(v, c) }}</div>{% endfor %}{% else %}0{% endif %}</div>
+        <div class="asb-stat-label">{{ label }}</div>
+      {% if link %}</a>{% else %}</div>{% endif %}
     </div>
     {% endfor %}
   </div>
 
-  <div class="row g-4 mt-2">
+  <div class="asb-figures mb-4" aria-label="Totals">{% for label, number, link in figures %}{% if link %}<a href="{{ link }}" data-admin-figure>{% else %}<div data-admin-figure>{% endif %}<span>{{ label }}</span><strong>{{ '{:,}'.format(number) }}</strong>{% if link %}</a>{% else %}</div>{% endif %}{% endfor %}</div>
+
+  <div class="row g-4">
     <div class="col-lg-7">
-      <div class="card asb-card">
-        <div class="card-body">
-          <h5 class="fw-bold mb-3">Recent Applications</h5>
-          <table class="table table-sm">
-            <thead><tr><th>Student</th><th>Reference</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-            {% for a in recent_applications %}
-              <tr>
-                <td>{{ a.full_name }}</td>
-                <td>{{ a.reference_number or '—' }}</td>
-                <td><span class="badge bg-info text-dark">{{ a.status }}</span></td>
-                <td><a href="{{ url_for('admin_application_detail', application_id=a.id) }}" class="btn btn-sm btn-outline-primary">View</a></td>
-              </tr>
-            {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <h2 class="h5 fw-bold">To do</h2>
+      {% if tasks %}
+      <ul class="list-group asb-tasks">
+        {% for t in tasks %}
+        <li class="list-group-item" data-admin-task><span><span class="asb-task-count">{{ t.count }}</span> {{ t.text }}</span>
+          <a class="btn btn-sm btn-outline-primary" href="{{ t.link }}">{{ t.action }}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="text-muted">Nothing is waiting for you.</p>{% endif %}
     </div>
     <div class="col-lg-5">
-      <div class="card asb-card">
-        <div class="card-body">
-          <h5 class="fw-bold mb-3">Upcoming Deadlines</h5>
-          <ul class="list-group list-group-flush">
-          {% for o in upcoming %}
-            <li class="list-group-item">{{ o.title }} <span class="text-muted small">({{ o.org_name }})</span><div class="small text-muted">Closes {{ o.close_date or 'TBA' }}</div></li>
-          {% endfor %}
-          </ul>
-        </div>
-      </div>
+      <div class="d-flex justify-content-between align-items-center"><h2 class="h5 fw-bold mb-2">New notifications{% if unread %} <span class="badge text-bg-warning">{{ unread }}</span>{% endif %}</h2>
+        {% if unread %}<form method="POST" action="{{ url_for('admin_notifications_mark_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-link">Mark all read</button></form>{% endif %}</div>
+      {% for n in notifications %}<div class="border-bottom py-2 small">{% if n.link %}<a href="{{ n.link }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}<div class="text-muted">{{ (n.created_at or '')[:16] }}</div></div>
+      {% else %}<p class="text-muted small">No new notifications.</p>{% endfor %}
     </div>
   </div>
-  <p class="text-center small text-muted mt-4 mb-0">Africa ScholarBridge — {{ app_version }}</p>
+
+  <section class="card asb-card mt-4"><div class="card-body"><h2 class="h5 fw-bold">Applications submitted, last 8 weeks</h2>
+    {% if busiest %}<div class="asb-weeks">{% for start, n in weeks %}<div class="asb-week"><div class="asb-week-bar" aria-hidden="true"><span style="height:{{ (100 * n / busiest)|round|int }}%"></span></div><b>{{ n }}</b>{{ start.strftime('%d %b') }}</div>{% endfor %}</div>
+    {% else %}<p class="text-muted mb-0">No applications were submitted in this period.</p>{% endif %}</div></section>
 </div>
 {% endblock %}

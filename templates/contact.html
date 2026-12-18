@@ -4,16 +4,21 @@
 <div class="container py-5">
   <div class="row justify-content-center">
     <div class="col-lg-6">
-      <h2 class="fw-bold mb-3">Contact Us</h2>
-      <p class="text-muted mb-4">Have a question, need application help, or want to report a scam? Send us a message.</p>
+      <h1 class="h2 fw-bold mb-2">Contact Us</h1>
+      <p class="text-muted mb-4">Ask a question, get help with your application, or report a scam. {% if logged_in_student %}For your own application, <a href="{{ url_for('messages_page') }}">Messages</a> is faster.{% endif %}</p>
       <div class="card asb-card shadow-sm">
         <div class="card-body p-4">
-          <form method="POST">
-            <div class="mb-3"><label class="form-label">Name</label><input type="text" name="name" class="form-control" placeholder="e.g. Alex Testperson" required></div>
-            <div class="mb-3"><label class="form-label">Email</label><input type="email" name="email" class="form-control" placeholder="e.g. alex.test@example.com" required></div>
+          <form method="POST" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="visually-hidden" aria-hidden="true">
+              <label for="contact-website">Leave this field empty</label>
+              <input id="contact-website" type="text" name="website" tabindex="-1" autocomplete="off">
+            </div>
+            <div class="mb-3"><label class="form-label" for="contact-name">Name</label><input id="contact-name" type="text" name="name" class="form-control" maxlength="120" autocomplete="name" required></div>
+            <div class="mb-3"><label class="form-label" for="contact-email">Email</label><input id="contact-email" type="email" name="email" class="form-control" maxlength="254" autocomplete="email" required></div>
             <div class="mb-3">
-              <label class="form-label">Category</label>
-              <select name="category" class="form-select">
+              <label class="form-label" for="contact-category">Category</label>
+              <select id="contact-category" name="category" class="form-select">
                 <option>General Question</option>
                 <option>Application Help</option>
                 <option>Funding Opportunity</option>
@@ -21,10 +26,9 @@
                 <option>Scam Report</option>
                 <option>Partnership Inquiry</option>
               </select>
-              <div class="form-text">Choose the topic that best matches your message.</div>
             </div>
-            <div class="mb-3"><label class="form-label">Subject</label><input type="text" name="subject" class="form-control" placeholder="e.g. Question about scholarships"></div>
-            <div class="mb-3"><label class="form-label">Message</label><textarea name="message" class="form-control" rows="4" placeholder="e.g. I would like more information about the funding opportunities..." required></textarea></div>
+            <div class="mb-3"><label class="form-label" for="contact-subject">Subject</label><input id="contact-subject" type="text" name="subject" class="form-control" maxlength="160"></div>
+            <div class="mb-3"><label class="form-label" for="contact-message">Message</label><textarea id="contact-message" name="message" class="form-control" rows="4" maxlength="5000" required></textarea></div>
             <button type="submit" class="btn btn-primary w-100 fw-semibold">Send Message</button>
           </form>
         </div>

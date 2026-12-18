@@ -6,13 +6,13 @@
 <div class="card asb-card mb-4" id="system-capacity">
   <div class="card-body">
   {% if not capacity %}
-    <h5 class="fw-bold mb-1">🖥️ System Capacity</h5>
+    <h2 class="h5 fw-bold mb-1">🖥️ System Capacity</h2>
     <p class="text-muted small mb-0">Capacity monitoring is temporarily unavailable. The website itself is not affected.</p>
   {% else %}
     {% set st = badge.get(capacity.status, badge['unknown']) %}
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
       <div>
-        <h5 class="fw-bold mb-1">🖥️ System Capacity</h5>
+        <h2 class="h5 fw-bold mb-1">🖥️ System Capacity</h2>
         <div class="small text-muted">
           {% if capacity.at_iso %}Last check {{ capacity.at_iso.replace('T', ' ').replace('Z', ' UTC') }}
             ({{ capacity.age_seconds }} s ago){% else %}Waiting for the first check (runs every
@@ -46,7 +46,7 @@
             {% if r.value is none %} · not measurable right now{% endif %}
           </div>
           {% if r.alert_level in ('warning', 'critical') %}
-            <div class="small fw-semibold text-{{ 'danger' if r.alert_level == 'critical' else 'warning' }}">🔔 {{ r.alert_level|upper }} alert active</div>
+            <div class="small fw-semibold text-{{ 'danger' if r.alert_level == 'critical' else 'warning-emphasis' }}">🔔 {{ r.alert_level|upper }} alert active</div>
           {% elif r.pending %}
             <div class="small text-muted">⏳ alerts if it stays this high for {{ r.sustain }} checks in a row</div>
           {% endif %}
@@ -80,7 +80,7 @@
             {% if m.db_latency_ms is not none %}{{ '🟢 healthy' if not m.db_errors else '🔴 errors: ' ~ m.db_errors }}
               ({{ m.db_latency_ms }} ms){% else %}—{% endif %}
             <span class="text-muted">· SQLite has no connection pool, so "connections" isn't measurable</span></li>
-          <li><strong>Visa reader (OCR):</strong> queue {{ m.ocr_queue if m.ocr_queue is not none else '—' }} ·
+          <li><strong>Document processor:</strong> queue {{ m.ocr_queue if m.ocr_queue is not none else '—' }} ·
             running {{ m.ocr_running if m.ocr_running is not none else '—' }} ·
             {{ m.ocr_jobs or 0 }} job(s), avg {{ m.ocr_avg_seconds if m.ocr_avg_seconds is not none else '—' }} s,
             max {{ m.ocr_max_seconds if m.ocr_max_seconds is not none else '—' }} s ·
@@ -106,7 +106,7 @@
     {% endif %}
 
     {% if show_events %}
-    <h6 class="fw-bold mt-4">Capacity events (latest 25)</h6>
+    <h3 class="h6 fw-bold mt-4">Capacity events (latest 25)</h3>
     <div class="table-responsive">
       <table class="table table-sm small align-middle">
         <thead><tr><th>Time (UTC)</th><th>Level</th><th>Metric</th><th>Value</th><th>Threshold</th><th>Message</th><th>E-mail</th></tr></thead>

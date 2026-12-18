@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Admission Decisions — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold mb-1">Admission Decisions</h1>
+  <p class="small text-muted mb-3">Record only the decision the university actually made, with its reference and date.</p>
+  <h2 class="h6 fw-bold">Waiting for the university ({{ waiting|length }})</h2>
+  <div class="table-responsive card asb-card mb-4"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Applicant</th><th>Reference</th><th>University</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for r in waiting %}<tr>
+      <td class="fw-semibold">{{ r.full_name }}</td><td class="small">{{ r.reference }}</td><td class="small">{{ r.university_name or '—' }}</td>
+      <td class="small">{{ r.admission_status }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-primary" href="{{ url_for('admin_admission_detail', application_id=r.id) }}#decision">Record decision</a></td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-muted">No applicants are waiting for a university decision.</td></tr>{% endfor %}</tbody></table></div>
+  <h2 class="h6 fw-bold">Recently recorded</h2>
+  <div class="table-responsive card asb-card"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Applicant</th><th>University</th><th>Decision</th><th>University reference</th><th>Date</th></tr></thead>
+    <tbody>{% for d in recent %}<tr><td class="small">{{ d.full_name }} · {{ d.reference }}</td><td class="small">{{ d.university_name or '—' }}</td>
+      <td class="small"><span class="badge {{ 'text-bg-success' if d.decision == 'Accepted by University' else 'text-bg-danger' }}">{{ d.decision }}</span></td>
+      <td class="small">{{ d.university_reference }}</td><td class="small">{{ d.decision_date }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-muted small">No decisions recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

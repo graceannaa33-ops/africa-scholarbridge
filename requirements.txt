@@ -1,14 +1,12 @@
-Flask==3.0.3
-Werkzeug==3.0.3
-gunicorn==23.0.0
-pypdf==6.19.0
-# --- Automatic visa verification: reading JPG/PNG and scanned-PDF visas (OCR) ---
-# Runs locally on the server (no external service). opencv-python-headless is
-# the libGL-free OpenCV build; the placeholder below stops rapidocr from pulling
-# in the GUI build, which cannot load on Render's Python runtime.
-Pillow==12.3.0
-numpy==2.4.6
-onnxruntime==1.30.0
-opencv-python-headless==5.0.0.93
-./vendor/opencv-python-stub
+Flask==3.1.3
+Werkzeug==3.1.9
+gunicorn==27.0.1
+pypdf==6.21.4
+Pillow==13.0.0
+tzdata>=2024.1
+cryptography>=43.0,<51
+phonenumbers>=8.13,<10
+reportlab>=4.2,<6
 rapidocr-onnxruntime==1.4.4
+pypdfium2==5.15.2
+opencv-python==5.1.0.95

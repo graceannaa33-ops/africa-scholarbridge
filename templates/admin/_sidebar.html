@@ -1,0 +1,61 @@
+{#- Admin menu. Each entry is shown only to roles that may open it. -#}
+{% set ep = request.endpoint or '' %}
+{% set way = request.args.get('pathway', '') %}
+{% set sections = [
+  ('Overview', [
+    (None, 'admin_dashboard', 'Dashboard', ['admin_dashboard', 'admin_root'], {}),
+    (None, 'admin_review_queues', 'Document Verification', ['admin_review_queue'], {}),
+    ('view_applications', 'admin_applications', 'Applications', ['admin_applications', 'admin_application_detail', 'admin_application_document'], {}),
+    ('view_applications', 'admin_applications', 'Funding applications', [], {'pathway': 'funding'}),
+    ('view_applications', 'admin_applications', 'University applications', [], {'pathway': 'international'}),
+    ('view_applications', 'admin_applications', 'Combined applications', [], {'pathway': 'both'}),
+  ]),
+  ('Students', [
+    ('manage_accounts', 'admin_accounts', 'Students', ['admin_accounts', 'admin_account_detail', 'admin_account_delete'], {}),
+    ('message_students', 'admin_messages', 'Messages', ['admin_message'], {}),
+    ('message_students', 'admin_support', 'Support Requests', ['admin_support'], {}),
+    ('manage_accounts', 'admin_send_notification', 'Notifications', ['admin_send_notification'], {}),
+  ]),
+  ('Funding', [
+    ('manage_funding', 'admin_funding_management', 'Funding Management', ['admin_funding_management', 'admin_funding_pools', 'admin_allocations'], {}),
+    ('manage_funding', 'admin_contributions', 'Provider Contributions', ['admin_contributions', 'admin_finance_evidence'], {}),
+    ('manage_funding', 'admin_allocate_funding', 'Funding Allocation', ['admin_allocate_funding'], {}),
+    ('manage_funding', 'admin_funding_disbursements', 'Disbursements', ['admin_funding_disbursements', 'admin_disbursements', 'admin_bank_verification'], {}),
+  ]),
+  ('University placement', [
+    ('view_applications', 'admin_admissions', 'University Admissions', ['admin_admissions', 'admin_admission_detail', 'admin_admission_evidence', 'admin_university_letter'], {}),
+    ('view_applications', 'admin_admission_letters', 'Admission Letters', ['admin_admission_letter'], {}),
+    ('view_applications', 'admin_admission_decisions', 'Admission Decisions', ['admin_admission_decisions'], {}),
+    ('view_applications', 'admin_admission_documents', 'Admission Documents', ['admin_admission_documents', 'admin_admission_document_pdf', 'admin_admission_template'], {}),
+  ]),
+  ('Directories', [
+    ('manage_content', 'admin_universities', 'Universities', ['admin_universities', 'admin_edit_university', 'admin_toggle_university'], {}),
+    ('manage_content', 'admin_opportunities', 'Scholarships', ['admin_opportunities', 'admin_edit_opportunity', 'admin_toggle_opportunity', 'admin_verify_opportunity', 'admin_archive_opportunity'], {}),
+    ('manage_content', 'admin_open_providers', 'Open Providers', ['admin_open_provider'], {}),
+    ('manage_content', 'admin_organizations', 'Funding Providers', ['admin_organization', 'admin_provider', 'admin_add_program'], {}),
+    ('view_applications', 'admin_scholarship_interest', 'Student Interest', ['admin_scholarship_interest'], {}),
+  ]),
+  ('Administration', [
+    ('view_applications', 'admin_application_cycles', 'Application Cycles', ['admin_application_cycles'], {}),
+    ('manage_site_content', 'admin_site_content', 'Website Content', ['admin_site_content'], {}),
+    ('manage_team', 'admin_team', 'Staff and Roles', ['admin_team'], {}),
+    ('view_reports', 'admin_reports', 'Reports', ['admin_reports', 'admin_report_export'], {}),
+    ('view_audit_logs', 'admin_audit_logs', 'Audit Logs', ['admin_audit_logs'], {}),
+    (None, 'admin_settings', 'Settings', ['admin_settings', 'admin_eligibility', 'admin_banks', 'admin_email', 'admin_backups', 'admin_earlier_records', 'admin_earlier_record', 'admin_capacity', 'admin_cycles', 'admin_currency_limits'], {}),
+  ]),
+] %}
+<nav class="asb-sidebar-nav" aria-label="Admin menu">
+  {% for title, entries in sections %}
+    {% set visible = [] %}
+    {% for perm, endpoint, label, prefixes, args in entries %}{% if perm is none or can(perm) %}{% set _ = visible.append((endpoint, label, prefixes, args)) %}{% endif %}{% endfor %}
+    {% if visible %}
+    <div class="asb-sidebar-title">{{ title }}</div>
+    <ul class="nav flex-column mb-2">
+      {% for endpoint, label, prefixes, args in visible %}
+        {% set ns = namespace(active=false) %}{% for p in prefixes %}{% if ep.startswith(p) and not (ep == 'admin_applications' and way in ['funding', 'international', 'both']) %}{% set ns.active = true %}{% endif %}{% endfor %}{% if args and ep == 'admin_applications' and way == args.pathway %}{% set ns.active = true %}{% endif %}
+        <li class="nav-item"><a class="nav-link {{ 'active' if ns.active }}" href="{{ url_for(endpoint, **args) }}" {% if ns.active %}aria-current="page"{% endif %} data-sidebar-link>{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  {% endfor %}
+</nav>

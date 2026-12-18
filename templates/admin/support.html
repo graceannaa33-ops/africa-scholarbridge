@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Support Requests — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Support Requests</h1>
+  <p class="text-muted">Messages from the Contact page and scam reports. Anyone can send one, so check who is asking before you share details of an account.</p>
+  <ul class="nav nav-pills gap-2 mb-3">{% for k, l in [('contact', 'Contact messages'), ('scam', 'Scam reports')] %}<li class="nav-item"><a class="nav-link {{ 'active' if kind == k }}" href="{{ url_for('admin_support', kind=k) }}">{{ l }}{% if waiting[k] %} ({{ waiting[k] }} new){% endif %}</a></li>{% endfor %}</ul>
+  <div class="d-flex flex-wrap gap-2 mb-3">{% for v, l in [('', 'Open'), ('New', 'New'), ('In progress', 'In progress'), ('Closed', 'Closed'), ('all', 'All')] %}<a class="btn btn-sm {{ 'btn-primary' if show == v else 'btn-outline-primary' }}" href="{{ url_for('admin_support', kind=kind, show=v or None) }}">{{ l }}</a>{% endfor %}</div>
+  {% for r in rows %}
+  <article class="card asb-card mb-3" data-support-request="{{ r.id }}"><div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between gap-2"><h2 class="h6 fw-bold mb-1">{{ r.subject or r.category or 'Message' }}</h2><span class="badge text-bg-{{ {'New': 'warning', 'In progress': 'primary'}.get(r.state, 'secondary') }}">{{ r.state }}</span></div>
+    <p class="small text-muted mb-2">{{ r.name or 'No name given' }}{% if r.email %} · <a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %} · {{ r.category or 'General Question' }} · {{ (r.created_at or '')[:16] }} UTC</p>
+    <p style="white-space:pre-line">{{ r.message }}</p>
+    <form method="post" class="row g-2 align-items-end"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="id" value="{{ r.id }}"><input type="hidden" name="show" value="{{ show }}">
+      <div class="col-sm-4 col-lg-3"><label class="form-label small mb-1" for="s{{ r.id }}">Status</label><select class="form-select form-select-sm" id="s{{ r.id }}" name="status">{% for x in statuses %}<option {{ 'selected' if r.state == x }}>{{ x }}</option>{% endfor %}</select></div>
+      <div class="col-sm-6 col-lg-7"><label class="form-label small mb-1" for="n{{ r.id }}">Note for the team</label><input class="form-control form-control-sm" id="n{{ r.id }}" name="staff_note" maxlength="1000" value="{{ r.staff_note or '' }}"></div>
+      <div class="col-sm-2"><button class="btn btn-sm btn-primary w-100">Save</button></div></form>
+    {% if r.handled_by %}<p class="small text-muted mt-2 mb-0">Last updated by {{ r.handled_by }}, {{ (r.handled_at or '')[:16] }} UTC</p>{% endif %}
+  </div></article>
+  {% else %}<p class="text-muted">Nothing here.</p>{% endfor %}
+</div>
+{% endblock %}

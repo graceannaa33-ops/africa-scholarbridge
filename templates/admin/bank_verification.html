@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Bank Verification — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Bank Verification</h1>
+  {% include 'admin/_nav.html' %}
+  <ul class="nav nav-tabs mb-3">{% for s in statuses %}<li class="nav-item"><a class="nav-link {{ 'active' if status == s }}" href="{{ url_for('admin_bank_verification', status=s) }}">{{ s }}</a></li>{% endfor %}<li class="nav-item"><a class="nav-link {{ 'active' if status == 'all' }}" href="{{ url_for('admin_bank_verification', status='all') }}">All</a></li></ul>
+  <p class="small text-muted">Account numbers are masked here. Open an application to verify details; revealing a full number is audit-logged.</p>
+  <div class="table-responsive card asb-card"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Application</th><th>Student</th><th>Account holder</th><th>Bank</th><th>Account</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td class="small">{{ r.reference }}<div class="text-muted">{{ r.application_status }}</div></td><td>{{ r.full_name }}</td><td>{{ r.account_holder_name }}</td>
+      <td class="small">{{ r.bank_name }}, {{ r.country }}{% if r.directory_status == 'MANUAL_REVIEW' %} <span class="badge text-bg-warning">manual</span>{% endif %}</td>
+      <td class="small">{{ masked(r.account_last4) }}</td><td class="small">{{ r.review_status }}{% if r.review_reason %}<div class="text-danger">{{ r.review_reason }}</div>{% endif %}</td>
+      <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_application_detail', application_id=r.application_id) }}">Open</a></td></tr>
+    {% else %}<tr><td colspan="7" class="text-center text-muted">Nothing in this queue.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

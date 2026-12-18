@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Funding Management — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="asb-page-head">
+    <h1 class="h3 fw-bold">Funding Management</h1>
+    <a class="btn btn-primary" href="#add-funding" data-bs-toggle="collapse" data-bs-target="#add-funding" aria-expanded="false" aria-controls="add-funding">Add Available Funding</a>
+  </div>
+
+  <div class="collapse mb-4" id="add-funding"><div class="card asb-card border-primary"><div class="card-body">
+    <h2 class="h5 fw-bold">Add Available Funding</h2>
+    <form method="post" action="{{ url_for('admin_contributions') }}" enctype="multipart/form-data" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
+      <input type="hidden" name="status" value="Received"><input type="hidden" name="next" value="funding">
+      <div class="col-md-4"><label class="form-label small asb-req" for="af-amt">Total amount received</label><input id="af-amt" class="form-control" name="amount" inputmode="decimal" placeholder="300000.00" required></div>
+      <div class="col-md-2"><label class="form-label small asb-req" for="af-cur">Currency</label><select id="af-cur" class="form-select" name="currency" required>{% for c in currencies %}<option{% if c == 'KES' %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label small asb-req" for="af-date">Funding date</label><input id="af-date" type="date" class="form-control" name="received_date" max="{{ today }}" value="{{ today }}" required></div>
+      <div class="col-md-3"><label class="form-label small" for="af-ref">Payment reference</label><input id="af-ref" class="form-control" name="receipt_reference" maxlength="160" placeholder="If available"></div>
+      <div class="col-md-6"><label class="form-label small asb-req" for="af-org">Provider or source</label><select id="af-org" class="form-select" name="organization_id" data-searchable required><option value="">Select…</option>{% for o in orgs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select></div>
+      <details class="col-12"><summary class="small">Optional details</summary><div class="row g-2 mt-1">
+        <div class="col-md-6"><label class="form-label small" for="af-pool">Funding pool</label><select id="af-pool" class="form-select" name="pool_id"><option value="">General pool for this currency</option>{% for p in pools %}<option value="{{ p.id }}">{{ p.name }} · {{ p.currency }} · {{ p.cycle_name or 'General' }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label small" for="af-ev">Receipt (PDF, JPG, PNG)</label><input id="af-ev" type="file" class="form-control" name="evidence" accept=".pdf,.jpg,.jpeg,.png"></div>
+        <div class="col-12"><label class="form-label small" for="af-n">Notes</label><input id="af-n" class="form-control" name="notes" maxlength="2000"></div>
+      </div></details>
+      <div class="col-12"><button class="btn btn-primary" data-confirm="Record this money as received? A second administrator confirms it is in the account; it is then allocated automatically.">Add funding</button>
+        <span class="small text-muted ms-2">After a second administrator confirms the money is in the account, it is allocated automatically.</span></div>
+    </form>
+  </div></div></div>
+
+  {% if unverified %}<div class="alert alert-warning small d-flex justify-content-between align-items-center">{{ unverified }} funding record{{ '' if unverified == 1 else 's' }} waiting for a second administrator to confirm. <a class="btn btn-sm btn-warning" href="{{ url_for('admin_contributions') }}">Confirm</a></div>{% endif %}
+
+  {% for currency, t in summary.items() %}
+  <div class="row g-3 mb-3" data-funding-summary="{{ currency }}">
+    {% for label, value in [('Total funding received', format_amount(t.contributed, currency)), ('Total allocated', format_amount(t.allocated, currency)),
+                            ('Total disbursed', format_amount(t.disbursed, currency)), ('Remaining available', format_amount(t.available, currency)),
+                            ('Approved, awaiting allocation', t.awaiting_n)] %}
+    <div class="col-6 col-md"><div class="asb-stat"><div class="asb-stat-value fs-5">{{ value }}</div><div class="asb-stat-label">{{ label }}</div></div></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="alert alert-light border">No funding has been recorded yet.</div>
+  {% endfor %}
+
+  <form class="d-flex flex-wrap gap-2 align-items-end mb-2" method="get">
+    <div><label class="form-label small mb-0" for="f-st">Show</label>
+      <select id="f-st" class="form-select form-select-sm" name="status" data-auto-submit>
+        <option value="">All</option>
+        <option value="review"{% if status_filter == 'review' %} selected{% endif %}>Awaiting decision</option>
+        <option value="approved"{% if status_filter == 'approved' %} selected{% endif %}>Approved</option>
+        <option value="awaiting"{% if status_filter == 'awaiting' %} selected{% endif %}>Waiting for funding</option>
+      </select></div>
+    <a class="small ms-auto" href="{{ url_for('admin_allocate_funding') }}">Waiting list and allocation rules</a>
+  </form>
+  <div class="table-responsive card asb-card"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Applicant</th><th>Application date</th><th class="text-end">Approved</th><th class="text-end">Allocated</th><th class="text-end">Disbursed</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td class="fw-semibold">{{ r.full_name }}<div class="small text-muted fw-normal">{{ r.reference }}</div></td>
+      <td class="small">{{ (r.submitted_at or '')[:10] }}</td>
+      <td class="text-end small">{{ format_amount(r.funding_approved_cents, r.currency) if r.funding_approved_cents else '—' }}</td>
+      <td class="text-end small">{{ format_amount(r.allocated, r.currency) if r.allocated else '—' }}</td>
+      <td class="text-end small">{{ format_amount(r.disbursed, r.currency) if r.disbursed else '—' }}</td>
+      <td class="small">{{ r.display_status }}{% if r.queue_position %} <span class="badge text-bg-light border" title="Place in the waiting list">#{{ r.queue_position }}</span>{% endif %}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_application_detail', application_id=r.id) }}">View</a></td></tr>
+    {% else %}<tr><td colspan="7" class="text-center text-muted">No funding applications match.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

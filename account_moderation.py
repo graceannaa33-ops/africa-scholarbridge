@@ -9,16 +9,12 @@ Permanent deletion (delete_student_account) removes, in ONE transaction:
   * everything linked to them by the schema's ON DELETE CASCADE foreign
     keys - applications and their answers, history, documents records,
     matches, provider referrals, funding decisions, bank details,
-    disbursements, notifications, saved opportunities, visa-assistance
-    requests with their documents/history/notes/fee transactions/admin
-    notifications, and M-PESA payment records;
+    disbursements, notifications, and saved opportunities;
   * personal records NOT linked by a foreign key but belonging to the same
     e-mail address: contact-form messages and scam reports;
   * the student's "recently active" monitoring entry.
 It then VERIFIES nothing linked to the student remains (otherwise it rolls
-back), writes one DE-IDENTIFIED audit row (which admin, when, why, and how
-many records/files - never the student's e-mail, name or account ids), and
-commits. SQLite's secure_delete is on for
+back), writes one audit row, and commits. SQLite's secure_delete is on for
 every connection (database.get_db), so SQLite overwrites freed space with
 zeros instead of leaving old content in the file's free space; after the
 deletion the file is also compacted (VACUUM, best effort) so copies left by
@@ -31,16 +27,16 @@ infrastructure backups, snapshots, previously sent emails, or external
 systems, and it does not guarantee forensic destruction on the physical
 storage device (see docs/ACCOUNT_DELETION.md).
 
-Stored files (Step 7 funding documents, verified visa documents, M-PESA
-screenshots, visa assistance supporting documents) are deleted only
+Stored application documents are deleted only
 AFTER the commit. If that fails, the database deletion stands, the failure
 is recorded in the audit row, and the admin is told.
 
 Other rules: only role 'student' accounts with a students row can be
-listed or deleted (never Main Admin / Visa Admin); concurrent clicks are
+listed or deleted (never Main Admin); concurrent clicks are
 serialised by BEGIN IMMEDIATE; a repeat click reports "already deleted".
 """
 
+import earlier_records
 import json
 import logging
 import re
@@ -64,25 +60,36 @@ def _like(term):
     return f"%{escaped}%"
 
 
-def list_students(db, q="", page=1, per_page=PER_PAGE):
+def list_students(db, q="", page=1, per_page=PER_PAGE, pathway="", country=""):
     """Returns (rows, total, page, pages). Only the fields needed for account
     administration are selected."""
     where = ["u.role = 'student'"]
     params = []
     q = (q or "").strip()[:100]
     if q:
-        where.append("(s.full_name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR s.phone LIKE ? ESCAPE '\\')")
-        params += [_like(q)] * 3
+        where.append("(s.full_name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR s.phone LIKE ? ESCAPE '\\' "
+                     "OR s.country LIKE ? ESCAPE '\\' OR s.registration_country LIKE ? ESCAPE '\\' OR sa.reference LIKE ? ESCAPE '\\')")
+        params += [_like(q)] * 6
+    if pathway == "none":
+        where.append("sa.id IS NULL")
+    elif pathway:
+        where.append("sa.pathway = ?")
+        params.append(pathway)
+    if country:
+        where.append("COALESCE(s.registration_country, s.country) = ?")
+        params.append(country)
     where_sql = " AND ".join(where)
-    total = db.execute(f"SELECT COUNT(*) FROM users u JOIN students s ON s.user_id = u.id WHERE {where_sql}",
+    total = db.execute(f"SELECT COUNT(*) FROM users u JOIN students s ON s.user_id = u.id LEFT JOIN student_applications sa ON sa.student_id = s.id WHERE {where_sql}",
                        params).fetchone()[0]
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(max(1, page), pages)
     rows = db.execute(
         f"""SELECT u.id AS user_id, s.id AS student_id, s.full_name, u.email, s.phone, u.created_at,
+                   COALESCE(s.registration_country, s.country) AS country, sa.id AS application_id, sa.reference,
+                   sa.pathway, sa.status AS application_status,
                    (SELECT COUNT(*) FROM funding_applications a WHERE a.student_id = s.id) AS applications,
                    (SELECT MAX(last_seen) FROM capacity_active_users c WHERE c.user_key = 'student:' || u.id) AS last_seen
-            FROM users u JOIN students s ON s.user_id = u.id
+            FROM users u JOIN students s ON s.user_id = u.id LEFT JOIN student_applications sa ON sa.student_id = s.id
             WHERE {where_sql}
             ORDER BY u.id DESC LIMIT ? OFFSET ?""",
         params + [per_page, (page - 1) * per_page]).fetchall()
@@ -113,6 +120,8 @@ def get_student_account(db, user_id):
         """SELECT a.reference_number, a.status, c.name AS cycle_name, a.created_at
            FROM funding_applications a LEFT JOIN funding_cycles c ON c.id = a.cycle_id
            WHERE a.student_id = ? ORDER BY a.id DESC""", (sid,)).fetchall()]
+    row = db.execute("SELECT id, reference, pathway, status FROM student_applications WHERE student_id = ?", (sid,)).fetchone()
+    account["application"] = dict(row) if row else None
     account["impact"] = deletion_impact(db, sid, account["email"])
     account["identifiers"] = _personal_identifiers(db, account)
     return account
@@ -121,20 +130,23 @@ def get_student_account(db, user_id):
 def _personal_identifiers(db, account):
     """This student's identifying values that must never be copied into the
     audit log's free-text reason (name, e-mail, phone, passport numbers,
-    M-PESA codes, payment phone numbers)."""
+    bank account identifiers)."""
     sid = account["student_id"]
     values = {account.get("email"), account.get("full_name"), account.get("phone")}
     queries = (
-        ("SELECT full_name, email, phone, visa_document_passport_number FROM funding_applications WHERE student_id = ?", 1),
-        ("SELECT full_name, email, phone FROM visa_requests WHERE student_id = ?", 1),
-        ("""SELECT mpesa_transaction_code, transaction_reference, provider_reference, phone_number, student_name,
-                   student_email, student_phone, admin_transaction_code, admin_sender_phone
-            FROM visa_payments WHERE student_id = ? OR request_id IN (SELECT id FROM visa_requests WHERE student_id = ?)""", 2),
+        ("SELECT full_name, email, phone FROM funding_applications WHERE student_id = ?", 1),
         ("SELECT account_holder_name, account_number, iban, mobile_money_number FROM student_bank_details WHERE student_id = ?", 1),
     )
     for sql, n in queries:
         for row in db.execute(sql, (sid,) * n):
             values.update(row)
+    # Account numbers are encrypted at rest; compare against the plaintext too.
+    try:
+        import bank_security
+        for row in db.execute("SELECT account_number FROM student_bank_details WHERE student_id = ?", (sid,)):
+            values.add(bank_security.decrypt_account_number(row[0]))
+    except Exception:  # noqa: BLE001 - identifier screening is best effort
+        pass
     return sorted({" ".join(str(v).split()).lower() for v in values if v and len(str(v).strip()) >= 4})
 
 
@@ -146,14 +158,8 @@ def deletion_impact(db, student_id, email=None):
     """How many records/files a deletion would remove (all parameterized)."""
     def count(sql, n_params=1):
         return db.execute(sql, (student_id,) * n_params).fetchone()[0]
-    payments_of_student = ("(student_id = ? OR request_id IN "
-                           "(SELECT id FROM visa_requests WHERE student_id = ?))")
     return {
         "applications": count("SELECT COUNT(*) FROM funding_applications WHERE student_id = ?"),
-        "visa_requests": count("SELECT COUNT(*) FROM visa_requests WHERE student_id = ?"),
-        "mpesa_payments": count(f"SELECT COUNT(*) FROM visa_payments WHERE {payments_of_student}", 2),
-        "verified_payments": count("SELECT COUNT(*) FROM visa_payments WHERE payment_status = 'PAYMENT_VERIFIED' "
-                                   f"AND {payments_of_student}", 2),
         "disbursements": count("SELECT COUNT(*) FROM funding_disbursements WHERE student_id = ?"),
         "notifications": count("SELECT COUNT(*) FROM notifications WHERE student_id = ?"),
         "stored_files": len(_stored_files(db, student_id)),
@@ -168,26 +174,25 @@ def _stored_files(db, student_id):
     """(directory key, stored name) for every personal file on disk that
     belongs to this student."""
     files = []
-    for (name,) in db.execute("SELECT visa_document_path FROM funding_applications "
-                              "WHERE student_id = ? AND visa_document_path IS NOT NULL", (student_id,)):
-        files.append(("visa_documents", name))
-    for (name,) in db.execute(
-            "SELECT proof_file FROM visa_payments WHERE proof_file IS NOT NULL AND "
-            "(student_id = ? OR request_id IN (SELECT id FROM visa_requests WHERE student_id = ?))",
-            (student_id, student_id)):
-        files.append(("payment_proofs", name))
-    for (name,) in db.execute(
-            "SELECT d.stored_file FROM visa_documents d JOIN visa_requests v ON v.id = d.request_id "
-            "WHERE v.student_id = ? AND d.stored_file IS NOT NULL", (student_id,)):
-        files.append(("visa_application_documents", name))
-    # Step 7 funding documents: documents.file_path = "funding_documents/<random name>".
-    # Other values in that column (legacy "uploads/demo-..." placeholders) have no
-    # file behind them and are removed with their rows.
     for (path,) in db.execute(
-            "SELECT d.file_path FROM documents d JOIN funding_applications a ON a.id = d.application_id "
-            "WHERE a.student_id = ? AND d.file_path LIKE 'funding_documents/%'", (student_id,)):
-        files.append(("funding_documents", path[len("funding_documents/"):]))
-    return files
+            "SELECT file_path FROM documents WHERE file_path IS NOT NULL AND application_id IN "
+            "(SELECT id FROM funding_applications WHERE student_id = ?)", (student_id,)):
+        if path and not path.startswith("funding_documents/"):
+            files.append(("", os.path.basename(path)))
+    # v27.1: files of the website that was online before version 5.
+    files += [(f["folder"], f["name"]) for f in earlier_records.files(db, student_id)]
+    # v17: the files of the student's application (identity documents, passport, visa, admission letters...).
+    mine = "application_id IN (SELECT id FROM student_applications WHERE student_id = ?)"
+    for key, sql in (
+            ("applications", f"SELECT stored_name FROM application_documents WHERE {mine}"),
+            ("applications", f"SELECT stored_name FROM application_document_history WHERE {mine}"),
+            ("admission_evidence", f"SELECT evidence_stored_name FROM university_admission_decisions WHERE {mine}"),
+            ("admission_evidence", f"SELECT evidence_stored_name FROM university_submissions WHERE {mine}"),
+            ("admission_evidence", f"SELECT stored_name FROM university_admission_letters WHERE {mine}"),
+            ("admission_evidence", f"SELECT stored_name FROM admission_letter_uploads WHERE {mine}"),
+            ("admission_documents", f"SELECT pdf_stored_name FROM admission_documents WHERE {mine}")):
+        files += [(key, name) for (name,) in db.execute(sql, (student_id,)) if name]
+    return list(dict.fromkeys(files))
 
 
 class ModerationError(Exception):
@@ -235,12 +240,26 @@ def delete_student_account(db, user_id, admin_user_id, admin_email, reason, uplo
         if target is None:
             db.rollback()
             return "not_found", None
-        if db.execute("SELECT 1 FROM admins WHERE user_id = ? UNION SELECT 1 FROM visa_admins WHERE user_id = ?",
-                      (user_id, user_id)).fetchone():
+        if db.execute("SELECT 1 FROM admins WHERE user_id = ?", (user_id,)).fetchone():
             db.rollback()
             return "refused", "Administrator accounts cannot be deleted here."
 
         student_id, email = target["student_id"], target["email"]
+        # Funding allocation and disbursement records are financial records that
+        # must be retained; they block automatic deletion of the account.
+        if db.execute(
+                """SELECT 1 FROM funding_allocations fa JOIN student_applications sa ON sa.id = fa.application_id
+                   WHERE sa.student_id = ? LIMIT 1""", (student_id,)).fetchone():
+            db.rollback()
+            return "refused", ("This student has recorded funding allocations or disbursements. Those financial "
+                               "records must be retained, so the account cannot be deleted here.")
+        # University decisions and issued admission documents are kept on record by design (v11).
+        mine = "application_id IN (SELECT id FROM student_applications WHERE student_id = ?)"
+        if any(db.execute(f"SELECT 1 FROM {table} WHERE {mine} LIMIT 1", (student_id,)).fetchone()
+               for table in ("university_admission_decisions", "admission_documents", "allocation_batch_lines", "application_disbursements")):
+            db.rollback()
+            return "refused", ("This student has recorded university decisions, admission documents or payment records. "
+                               "Those records must be retained, so the account cannot be deleted here.")
         impact = deletion_impact(db, student_id)
         files = _stored_files(db, student_id)
         ids = _linked_ids(db, student_id)
@@ -253,6 +272,11 @@ def delete_student_account(db, user_id, admin_user_id, admin_email, reason, uplo
         db.execute("DELETE FROM capacity_active_users WHERE user_key = ?", (f"student:{user_id}",))
 
         # The account itself; ON DELETE CASCADE removes everything linked to it.
+        # v17: the student's rows go first. Their application history also names the login as the person who
+        # acted, so deleting the login first was refused for every student who had started an application.
+        db.execute("""DELETE FROM application_document_history WHERE application_id IN
+                      (SELECT id FROM student_applications WHERE student_id = ?)""", (student_id,))
+        db.execute("DELETE FROM students WHERE id = ?", (student_id,))
         cur = db.execute("DELETE FROM users WHERE id = ? AND role = 'student'", (user_id,))
         if cur.rowcount != 1:
             db.rollback()
@@ -263,7 +287,13 @@ def delete_student_account(db, user_id, admin_user_id, admin_email, reason, uplo
             raise ModerationError(f"Related records were not fully removed: {sorted(left)}")
 
         details = {"removed": impact, "files": {"to_delete": len(files)}}
-        audit_id = _write_audit(db, admin_user_id, admin_email, reason, details)
+        cur = db.execute(
+            """INSERT INTO admin_audit_log (admin_user_id, admin_email, action, target_user_id,
+                   target_student_id, target_label, reason, details)
+               VALUES (?, ?, 'delete_student_account', ?, ?, ?, ?, ?)""",
+            (admin_user_id, admin_email, user_id, student_id, mask_email(email), reason,
+             json.dumps(details)))
+        audit_id = cur.lastrowid
         db.commit()
     except Exception:
         db.rollback()
@@ -278,16 +308,11 @@ def delete_student_account(db, user_id, admin_user_id, admin_email, reason, uplo
             continue
         try:
             os.remove(path)
+            removed += 1
         except FileNotFoundError:
             missing += 1
-            continue
         except OSError:
             failed += 1
-            continue
-        if os.path.exists(path):                           # verify it is really gone
-            failed += 1
-        else:
-            removed += 1
     details["files"].update(removed=removed, already_missing=missing, failed=failed)
     try:
         db.execute("UPDATE admin_audit_log SET details = ? WHERE id = ?", (json.dumps(details), audit_id))
@@ -305,20 +330,6 @@ def delete_student_account(db, user_id, admin_user_id, admin_email, reason, uplo
             "Account deletion for user %s succeeded; database compaction (VACUUM) was skipped "
             "because the database was busy. It runs again on the next deletion.", user_id)
     return "deleted", details
-
-
-def _write_audit(db, admin_user_id, admin_email, reason, details):
-    """One DE-IDENTIFIED audit row: which admin deleted a student account, when,
-    why (the reason is validated to contain no personal details) and how many
-    records/files were removed. It deliberately stores NOTHING that identifies
-    the deleted student - no e-mail (masked or not), name, or user/student id -
-    so no student-specific record survives the deletion."""
-    cur = db.execute(
-        """INSERT INTO admin_audit_log (admin_user_id, admin_email, action, target_user_id,
-               target_student_id, target_label, reason, details)
-           VALUES (?, ?, 'delete_student_account', NULL, NULL, NULL, ?, ?)""",
-        (admin_user_id, admin_email, reason, json.dumps(details)))
-    return cur.lastrowid
 
 
 def _compact(db):
@@ -343,14 +354,13 @@ def _safe_path(base, name):
 def _linked_ids(db, student_id):
     """Ids of the student's own rows, used to prove nothing is left after the delete."""
     apps = [r[0] for r in db.execute("SELECT id FROM funding_applications WHERE student_id = ?", (student_id,))]
-    reqs = [r[0] for r in db.execute("SELECT id FROM visa_requests WHERE student_id = ?", (student_id,))]
     matches = [r[0] for r in db.execute(
         "SELECT id FROM funding_matches WHERE application_id IN (SELECT id FROM funding_applications WHERE student_id = ?)",
         (student_id,))]
     referrals = [r[0] for r in db.execute(
         "SELECT id FROM provider_referrals WHERE match_id IN (SELECT id FROM funding_matches WHERE application_id "
         "IN (SELECT id FROM funding_applications WHERE student_id = ?))", (student_id,))]
-    return {"students": [student_id], "funding_applications": apps, "visa_requests": reqs,
+    return {"students": [student_id], "funding_applications": apps,
             "funding_matches": matches, "provider_referrals": referrals}
 
 
@@ -377,4 +387,4 @@ def _leftovers(db, user_id, ids):
 def recent_audit(db, limit=20):
     return [dict(r) for r in db.execute(
         """SELECT created_at, admin_email, action, target_user_id, target_student_id, target_label, reason, details
-           FROM admin_audit_log ORDER BY id DESC LIMIT ?""", (limit,)).fetchall()]
+           FROM admin_audit_log WHERE action = 'delete_student_account' ORDER BY id DESC LIMIT ?""", (limit,)).fetchall()]

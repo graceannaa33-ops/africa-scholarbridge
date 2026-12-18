@@ -1,40 +1,71 @@
-# Render Blueprint (optional - you can also set these in the dashboard).
-# The persistent disk at /var/data keeps the database, uploads and the
-# session key across deploys. Disks need a paid instance type on Render.
+# Render Blueprint. Step-by-step guide: docs/DEPLOYMENT.md
+# The persistent disk at /var/data keeps the database, the private uploads and the backups across deploys.
+# A disk needs a paid plan, allows one instance only, and means a short pause at each deploy.
 services:
   - type: web
-    name: africa-scholarbridge
+    name: africa-scholarbridge-v27   # its own name, so that Render never offers to change the earlier service
     runtime: python
-    plan: starter
-    buildCommand: pip install -r requirements.txt
+    # 2 GB of memory. The passport and visa reader needs about 430 MB while it reads a file, on top of 120 MB for the
+    # site itself, so the 512 MB plan ("starter") can run out of memory when students upload passports.
+    plan: standard
+    # The document reader brings a version of OpenCV that needs the graphics libraries of a desktop computer, which a server
+    # may not have. The "headless" one does the same work without them.
+    buildCommand: pip install -r requirements.txt -c constraints.txt && pip uninstall -y opencv-python && pip install --no-deps opencv-python-headless==5.1.0.95
     startCommand: gunicorn wsgi:app
+    healthCheckPath: /healthz
+    autoDeploy: false            # deploy by hand, after a backup
+    disk:
+      name: scholarbridge-v27-data
+      mountPath: /var/data
+      sizeGB: 5                  # can be made larger later, never smaller
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: APP_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
       - key: DATABASE_PATH
         value: /var/data/scholarbridge.db
       - key: UPLOAD_ROOT
         value: /var/data/uploads
-      - key: ADMIN_EMAIL
-        value: africascholarbridge@gmail.com
-      - key: MPESA_PHONE_NUMBER
-        value: "0181785792"
-      - key: VISA_APPLICATION_FEE
-        value: "1500"
-      - key: FLASK_DEBUG
-        value: "0"
+      - key: BACKUP_DIR
+        value: /var/data/backups
+      - key: AUTO_BACKUP
+        value: "1"
+      - key: AUTO_BACKUP_KEEP
+        value: "3"
+      # Staff need a code from their phone after the password. The first login shows how to set it up.
+      - key: ADMIN_MFA_REQUIRED
+        value: "1"
+      # The public address: used in emails, password reset links, canonical addresses and the sitemap.
+      - key: SITE_URL
+        value: https://africascholarbridge.co.ke
+      - key: DISBURSEMENT_HOME_COUNTRY
+        value: Kenya
       - key: SECRET_KEY
         generateValue: true
-      # Separate admin subdomain (OPTIONAL - set these in the Render dashboard
-      # only AFTER admin.africascholarbridge.co.ke is added as a Custom Domain
-      # on this service, its DNS CNAME points here and Render shows the
-      # certificate as issued). Once set, /admin and /visa-admin answer only
-      # on ADMIN_HOST and return 404 on the public website.
-      # - key: ADMIN_HOST
-      #   value: admin.africascholarbridge.co.ke
-      # - key: PUBLIC_HOST
-      #   value: africascholarbridge.co.ke
-    disk:
-      name: scholarbridge-data
-      mountPath: /var/data
-      sizeGB: 1
+      # The values below are typed in the Render dashboard and never committed.
+      - key: BANK_DATA_ENCRYPTION_KEY
+        sync: false
+      # Its own key, different from the one above. Make it with: python backup_crypto.py new-key
+      - key: BACKUP_ENCRYPTION_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: STAFF_NOTIFICATION_EMAIL
+        sync: false
+      - key: MAIL_SERVER
+        sync: false
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USE_TLS
+        value: "1"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_DEFAULT_SENDER
+        sync: false

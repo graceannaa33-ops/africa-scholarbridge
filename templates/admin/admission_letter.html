@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Admission Letter {{ record.reference }} — Admin{% endblock %}
+{% block content %}
+{% set waiting = upload.status == states.CHECKED %}{% set working = can('manage_admissions') %}
+<div class="container py-4">
+  <a class="small" href="{{ url_for('admin_admission_letters') }}">‹ All letters</a>
+  <div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><div><h1 class="h3 fw-bold mb-0">{{ record.full_name }}</h1><p class="small text-muted mb-0">{{ record.reference }} · {{ record.university_name }} · <a href="{{ url_for('admin_admission_detail', application_id=record.id) }}">Open the admission record</a></p></div>
+    <span class="badge fs-6 align-self-start text-bg-{{ {'Issued': 'success', 'Waiting for confirmation': 'warning'}.get(upload.status, 'secondary') }}" data-letter-status>{{ upload.status }}</span></div>
+  <div class="row g-4"><div class="col-lg-6">
+    <section class="card asb-card"><div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h2 class="h5 fw-bold mb-0">The original letter</h2><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_admission_letter_file', upload_id=upload.id, view=1) }}" target="_blank" rel="noopener">Open full size</a></div>
+      <div class="border rounded-3 bg-light">{% if upload.stored_name.endswith('.pdf') %}<iframe src="{{ url_for('admin_admission_letter_file', upload_id=upload.id, view=1) }}" title="Admission letter" class="w-100" style="height:65vh;border:0"></iframe>{% else %}<img src="{{ url_for('admin_admission_letter_file', upload_id=upload.id, view=1) }}" alt="Admission letter of {{ record.full_name }}">{% endif %}</div>
+      <dl class="row small mt-3 mb-0"><dt class="col-4">File</dt><dd class="col-8 text-break">{{ upload.original_name }}, {{ (upload.size_bytes / 1024)|round|int }} KB</dd>
+        <dt class="col-4">Uploaded</dt><dd class="col-8">{{ upload.uploaded_at[:16] }} by {{ people.get(upload.uploaded_by_user_id, '—') }}{% if upload.received_on %}, received on {{ upload.received_on }}{% endif %}</dd>
+        {% if upload.issued_at %}<dt class="col-4">Issued</dt><dd class="col-8">{{ upload.issued_at[:16] }} by {{ people.get(upload.issued_by_user_id, '—') }}</dd>{% endif %}
+        {% if upload.note %}<dt class="col-4">Note</dt><dd class="col-8">{{ upload.note }}</dd>{% endif %}{% if upload.status_reason %}<dt class="col-4">Reason</dt><dd class="col-8">{{ upload.status_reason }}</dd>{% endif %}
+        <dt class="col-4">Fingerprint</dt><dd class="col-8 text-break font-monospace" title="SHA-256 of the received file">{{ upload.sha256[:16] }}…</dd></dl></div></section>
+  </div><div class="col-lg-6">
+    <section class="card asb-card mb-4 {{ 'border-danger' if different }}" id="comparison"><div class="card-body">
+      <h2 class="h5 fw-bold">Compared with the application</h2>
+      {% if not upload.read_how %}<div class="alert alert-warning small py-2" data-unreadable>The letter could not be read automatically. Compare every detail yourself.</div>
+      {% elif upload.read_how == 'scan' %}<div class="alert alert-info small py-2">This letter is a scan or photograph. Some characters may have been misread, so look at the letter itself.</div>{% endif %}
+      {% if different %}<div class="alert alert-danger small py-2" data-differences><strong>Check this letter carefully.</strong> It shows a different {{ different|join(', ')|lower }}.</div>{% endif %}
+      <div class="table-responsive"><table class="table table-sm small align-middle mb-0"><thead><tr><th scope="col">Detail</th><th scope="col">Application</th><th scope="col">Letter</th><th scope="col">Result</th></tr></thead><tbody>
+      {% for r in rows %}<tr data-compare="{{ r.key }}" data-result="{{ r.result }}"><th scope="row" class="fw-semibold">{{ r.label }}</th><td class="text-break">{{ r.registered or '—' }}</td><td class="text-break">{{ r.found or '—' }}</td>
+        <td><span class="badge text-bg-{{ {'Match': 'success', 'Different': 'danger', 'Partly': 'warning'}.get(r.result, 'light border') }}">{{ r.result }}</span></td></tr>{% endfor %}</tbody></table></div>
+      <p class="small text-muted mt-2 mb-0">The details of the student are never changed from a letter.</p></div></section>
+    {% if waiting and working %}
+    <section class="card asb-card border-primary mb-4"><div class="card-body">
+      <h2 class="h5 fw-bold">Confirm and issue</h2>
+      {% if not sent %}<div class="alert alert-warning small py-2">Record first that the application was sent to the university: <a href="{{ url_for('admin_admission_detail', application_id=record.id) }}#submission">Submission to the university</a>.</div>{% endif %}
+      {% if current %}<div class="alert alert-info small py-2">The student already has a letter from {{ current.issued_at[:10] }}. This one will replace it. The earlier one stays in the record.</div>{% endif %}
+      {% set pre = lambda_pre %}
+      <form method="post" class="row g-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="issue">
+        <div class="col-sm-6"><label class="form-label asb-req" for="ur">University's reference</label><input id="ur" class="form-control" name="university_reference" maxlength="160" required value="{{ found.university_reference or (decision.university_reference if decision else '') or expected.sent_reference or '' }}"></div>
+        <div class="col-sm-6"><label class="form-label asb-req" for="dd">Admission date</label><input id="dd" type="date" class="form-control" name="decision_date" max="{{ today }}" required value="{{ found.decision_date or (decision.decision_date if decision else '') }}"></div>
+        <div class="col-sm-6"><label class="form-label" for="sd">Programme start</label><input id="sd" type="date" class="form-control" name="programme_start_date" value="{{ found.programme_start_date or (decision.programme_start_date if decision else '') or '' }}"></div>
+        <div class="col-sm-6"><label class="form-label" for="co">Conditions</label><input id="co" class="form-control" name="conditions" maxlength="1000" value="{{ decision.conditions or '' if decision else '' }}" {% if found.conditional %}aria-describedby="co-help"{% endif %}>{% if found.conditional %}<div class="form-text" id="co-help">The letter seems to be conditional. Enter the conditions.</div>{% endif %}</div>
+        {% if found.decision_date or found.university_reference or found.programme_start_date %}<p class="col-12 small text-muted mb-0">Values were read from the letter. Correct them if they are wrong.</p>{% endif %}
+        {% if different %}<div class="col-12"><label class="form-label asb-req" for="ex">Why does this letter still belong to {{ record.full_name }}?</label><textarea id="ex" class="form-control" name="difference_explained" rows="2" minlength="15" maxlength="1000" required></textarea><div class="form-text">For example: the university wrote the surname first. If it is another student, move the letter instead.</div></div>{% endif %}
+        {% if current %}<div class="col-12"><label class="form-label asb-req" for="rr">Why does it replace the earlier letter?</label><input id="rr" class="form-control" name="replace_reason" minlength="5" maxlength="500" required></div>{% endif %}
+        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="letter_genuine" value="yes" id="lg" required><label class="form-check-label" for="lg">I checked that this letter is genuine and came from {{ record.university_name }}.</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="letter_belongs" value="yes" id="lb" required><label class="form-check-label" for="lb">It belongs to {{ record.full_name }}, application {{ record.reference }}.</label></div></div>
+        <div class="col-12"><button class="btn btn-primary" data-confirm="Issue this letter to {{ record.full_name }} and send the email?">Issue to the student</button></div></form></div></section>
+    <details class="card asb-card mb-4" {{ 'open' if different }}><summary class="card-body fw-semibold">This letter belongs to another student</summary><div class="card-body pt-0"><form method="post" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="move">
+      <div class="col-12"><label class="form-label" for="mv">Right application</label><select id="mv" class="form-select" name="application_id" required data-searchable><option value="">Choose…</option>{% for c in candidates if c.id != record.id %}<option value="{{ c.id }}">{{ c.full_name }} · {{ c.reference }} · {{ c.university_name }}</option>{% endfor %}</select></div>
+      <div class="col-12"><button class="btn btn-outline-primary">Move and compare again</button></div></form></div></details>
+    <details class="card asb-card mb-4"><summary class="card-body fw-semibold">Do not use this letter</summary><div class="card-body pt-0"><form method="post" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="discard">
+      <div class="col-12"><label class="form-label" for="dr">Reason</label><input id="dr" class="form-control" name="reason" minlength="5" maxlength="500" required></div><div class="col-12"><button class="btn btn-outline-danger">Mark as not used</button></div></form></div></details>
+    {% endif %}
+    {% if upload.letter_id %}
+    <section class="card asb-card mb-4"><div class="card-body"><h2 class="h5 fw-bold">Student</h2>
+      <dl class="row small mb-2"><dt class="col-5">Opened</dt><dd class="col-7">{{ receipt.opened_at[:16] if receipt and receipt.opened_at else 'Not yet' }}</dd><dt class="col-5">Downloaded</dt><dd class="col-7">{{ receipt.downloaded_at[:16] if receipt and receipt.downloaded_at else 'Not yet' }}</dd>
+        <dt class="col-5">Confirmed receipt</dt><dd class="col-7" data-acknowledged>{{ receipt.acknowledged_at[:16] if receipt and receipt.acknowledged_at else 'Not yet' }}</dd></dl>
+      <h3 class="h6 fw-bold">Email notices</h3>{% for e in emails %}<div class="small border-top py-1">{{ e.created_at[:16] }}: <strong>{{ e.status }}</strong>{% if e.error %}. {{ email_errors.get(e.error, e.error) }}{% endif %}</div>{% else %}<p class="small text-muted">No notice was sent for this letter.</p>{% endfor %}
+      {% if working and upload.status == states.ISSUED %}<form method="post" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-primary" name="action" value="resend" data-confirm="Send the admission letter notice to the student again?">Send the notice again</button></form>
+      <p class="small text-muted mt-2 mb-0">A wrong letter? <a href="{{ url_for('admin_admission_letters', application_id=record.id) }}">Upload the right one</a>. It replaces this one, and this one stays in the record.</p>{% endif %}</div></section>{% endif %}
+    <section class="card asb-card"><div class="card-body"><h2 class="h5 fw-bold">History</h2>{% for h in history %}<div class="small border-top py-1">{{ h.action }}{% if h.detail %}: {{ h.detail }}{% endif %}<div class="text-muted">{{ 'Student' if h.role == 'student' else h.email or '—' }} · {{ h.created_at[:16] }}</div></div>{% endfor %}</div></section>
+  </div></div>
+</div>
+{% endblock %}

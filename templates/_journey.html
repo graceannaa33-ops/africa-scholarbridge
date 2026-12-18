@@ -1,0 +1,24 @@
+{#- Progress. University placement and Both: the placement; Both also has a separate funding track. -#}
+{% macro steps(items, numbered=True) %}<ol class="asb-journey list-unstyled mb-0">
+    {% for s in items %}
+    <li class="asb-journey-step is-{{ s.state }}" data-stage="{{ s.key }}" data-state="{{ s.state }}" {% if s.state == 'now' %}aria-current="step"{% endif %}>
+      <span class="asb-journey-dot" aria-hidden="true">{% if s.state == 'done' %}<i class="bi bi-check-lg"></i>{% elif s.state == 'ended' %}<i class="bi bi-dash-lg"></i>{% else %}{{ loop.index }}{% endif %}</span>
+      <div><span class="asb-journey-title">{{ s.title }}</span><span class="visually-hidden"> ({{ {'done': 'completed', 'now': 'in progress', 'next': 'later', 'ended': 'ended'}[s.state] }})</span>
+        <span class="asb-journey-meta">{% if s.date and s.state in ['done', 'ended'] %}{{ s.date }}{% elif s.state == 'now' %}{{ 'To do' if s.key in ['profile', 'university', 'submitted'] else 'In progress' }}{% endif %}</span></div>
+    </li>
+    {% endfor %}
+  </ol>{% endmacro %}
+<section class="card asb-card mb-4" id="journey" aria-labelledby="journey-title" data-journey><div class="card-body">
+  <div class="small text-muted">{% if funding_stages %}University placement · {% endif %}Stage {{ journey_now.number }} of {{ journey_stages|length }}</div>
+  <h2 class="h5 fw-bold mb-1" id="journey-title" data-journey-now>{{ journey_now.title }}</h2>
+  <p class="mb-3">{{ journey_now.text }}</p>
+  {{ steps(journey_stages) }}
+</div></section>
+{% if funding_stages and application and application.status != 'Draft' %}
+<section class="card asb-card mb-4" id="funding-journey" aria-labelledby="funding-journey-title" data-funding-journey><div class="card-body">
+  <div class="small text-muted">Education funding · decided separately</div>
+  <h2 class="h5 fw-bold mb-1" id="funding-journey-title">{{ funding_now.title if funding_now else 'Funding Assessment' }}</h2>
+  <p class="mb-3">{{ (funding_now or funding_stages[0]).text }}</p>
+  {{ steps(funding_stages) }}
+</div></section>
+{% endif %}

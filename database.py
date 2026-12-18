@@ -18,12 +18,8 @@ import os
 DB_PATH = os.environ.get("DATABASE_PATH") or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "database", "scholarbridge.db")
 
-# The ONE list of Step 7 funding documents that are REQUIRED. app.py builds
-# its DOCUMENT_CHECKLIST from it and init_db() migrates existing rows to it,
-# so the two can never disagree. Current policy: ALL nine Step 7 documents
-# are OPTIONAL, so this is empty. (Optional = blank or No never blocks; an
-# explicit Yes still needs an upload.)
-REQUIRED_FUNDING_DOCUMENTS = ()
+
+SCHEMA_RELEASE = "v27.0"
 
 
 def get_db():
@@ -34,8 +30,9 @@ def get_db():
     """
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     # timeout: several gunicorn workers may touch the file at the same time.
-    conn = sqlite3.connect(DB_PATH, timeout=15)
+    conn = sqlite3.connect(DB_PATH, timeout=30, isolation_level="DEFERRED")
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 30000")
     conn.execute("PRAGMA foreign_keys = ON")
     # Overwrite freed space with zeros on EVERY write, not only during an
     # account deletion: an UPDATE that moves a row (e.g. a form saved step
@@ -62,13 +59,65 @@ def init_db():
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
+def _backup_before_upgrade():
+    """v25: before the first start of a new release, keep a checked copy of the database next to it
+    (before-upgrade/scholarbridge-before-<release>.db). Runs once per release and never touches the original."""
+    if not os.path.isfile(DB_PATH) or os.path.getsize(DB_PATH) == 0:
+        return
+    folder = os.path.join(os.path.dirname(os.path.abspath(DB_PATH)), "before-upgrade")
+    target = os.path.join(folder, f"scholarbridge-before-{SCHEMA_RELEASE}.db")
+    source = sqlite3.connect(DB_PATH, timeout=30)
+    try:
+        if not source.execute("SELECT 1 FROM sqlite_master WHERE name='app_settings'").fetchone():
+            return
+        row = source.execute("SELECT value FROM app_settings WHERE key='schema_release'").fetchone()
+        if (row and row[0] == SCHEMA_RELEASE) or os.path.exists(target):
+            return
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        copy = sqlite3.connect(target + ".partial")
+        try:
+            source.backup(copy)
+            if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise RuntimeError("The copy made before the upgrade did not pass its check; the upgrade was not started.")
+        finally:
+            copy.close()
+        os.replace(target + ".partial", target)
+        try:
+            os.chmod(target, 0o600)
+        except OSError:
+            pass
+    finally:
+        source.close()
+
+
+def _v25_migration(cur):
+    """Support requests can be followed up, and staff access can be switched off. New columns only."""
+    _ensure_columns(cur, "contact_messages", {"status": "TEXT", "staff_note": "TEXT", "handled_by": "TEXT", "handled_at": "TEXT"})
+    _ensure_columns(cur, "scam_reports", {"staff_note": "TEXT", "handled_by": "TEXT", "handled_at": "TEXT"})
+    _ensure_columns(cur, "admins", {"is_active": "INTEGER DEFAULT 1"})
+    cur.execute("""INSERT INTO app_settings(key, value) VALUES('schema_release', ?)
+                   ON CONFLICT(key) DO UPDATE SET value=excluded.value""", (SCHEMA_RELEASE,))
+
+
 def _init_db():
+    _backup_before_upgrade()
+    _create_and_upgrade()
+
+
+def _create_and_upgrade():
     """Create every table if it does not already exist.
 
     Running this multiple times is safe - `CREATE TABLE IF NOT EXISTS`
     only creates the table the first time.
     """
     conn = get_db()
+    # WAL allows concurrent readers while a writer records login throttling or
+    # ordinary application changes. SQLite may retain DELETE mode on filesystems
+    # that do not support WAL; initialization remains compatible in that case.
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+    except sqlite3.DatabaseError:
+        pass
     cur = conn.cursor()
 
     # ---------------------------------------------------------------
@@ -81,14 +130,18 @@ def _init_db():
             updated_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
     """)
-    # First-run defaults only (INSERT OR IGNORE). After that the Visa
-    # Admin changes them from /visa-admin/settings. Environment variables
-    # MPESA_PHONE_NUMBER / VISA_APPLICATION_FEE set the first-run values.
-    cur.execute(
-        "INSERT OR IGNORE INTO app_settings(key, value) VALUES ('mpesa_receiving_number', ?), ('visa_application_fee', ?)",
-        (os.environ.get("MPESA_PHONE_NUMBER") or os.environ.get("ASB_MPESA_RECEIVING_NUMBER") or "0181785792",
-         os.environ.get("VISA_APPLICATION_FEE") or os.environ.get("ASB_VISA_APPLICATION_FEE") or "1500"),
-    )
+    # Persistent authentication throttling shared across application workers.
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS login_rate_limit_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bucket_key TEXT NOT NULL,
+            attempted_at REAL NOT NULL
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_login_rate_attempts_bucket_time ON login_rate_limit_attempts(bucket_key, attempted_at)")
+    # Legacy visa/application-fee tables and columns are retained for
+    # backwards-compatible access to existing databases only. No fee
+    # settings are seeded or used by the active application.
 
     # ---------------------------------------------------------------
     # USERS - shared login table for both students and admins.
@@ -99,7 +152,7 @@ def _init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             email TEXT NOT NULL,
             password_hash TEXT NOT NULL,
-            role TEXT NOT NULL CHECK (role IN ('student', 'admin', 'visa_admin', 'super_admin')),
+            role TEXT NOT NULL CHECK (role IN ('student', 'admin', 'super_admin')),
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
             -- A composite uniqueness constraint (not a plain UNIQUE on email) is what lets
             -- the SAME email address (e.g. africascholarbridge@gmail.com) back two totally
@@ -144,21 +197,6 @@ def _init_db():
     """)
 
     # ---------------------------------------------------------------
-    # VISA ADMINS - completely separate admin profile table for the
-    # U.S. Student Visa Admin portal. This is deliberately its own
-    # table (mirroring `admins`) rather than a shared one, so the two
-    # admin systems never share rows, permissions, or session state.
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_admins (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-            full_name TEXT NOT NULL,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    # ---------------------------------------------------------------
     # FUNDING CYCLES - e.g. "2026/2027 Funding Cycle"
     # ---------------------------------------------------------------
     cur.execute("""
@@ -194,6 +232,95 @@ def _init_db():
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
     """)
+
+    # Provider directory enrichment. Additive-only SQLite migration: existing
+    # organizations and their funding-program relationships remain untouched.
+    provider_columns = {
+        "category_group": "TEXT",
+        "relationship_category": "TEXT NOT NULL DEFAULT 'Pending Classification'",
+        "logo_path": "TEXT",
+        "logo_alt": "TEXT",
+        "supported_countries": "TEXT",
+        "education_levels": "TEXT",
+        "funding_categories": "TEXT",
+        "scholarship_programmes": "TEXT",
+        "verification_source": "TEXT",
+        "verification_date": "TEXT",
+        "verification_notes": "TEXT",
+        "partnership_confirmed_at": "TEXT",
+        "partnership_evidence_path": "TEXT",
+        "listing_approved": "INTEGER NOT NULL DEFAULT 0",
+        "logo_display_approved": "INTEGER NOT NULL DEFAULT 0",
+        "approval_basis": "TEXT",
+        "approval_recorded_at": "TEXT",
+    }
+    existing_org_columns = {row[1] for row in cur.execute("PRAGMA table_info(organizations)").fetchall()}
+    for column, definition in provider_columns.items():
+        if column not in existing_org_columns:
+            _add_column(cur, "organizations", column, definition)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_organizations_relationship ON organizations(relationship_category)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_organizations_verification ON organizations(verification_status)")
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS provider_verification_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            organization_id INTEGER NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+            action TEXT NOT NULL,
+            verification_source TEXT,
+            notes TEXT,
+            performed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            performed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # Insert the supplied names-only directory idempotently. These entries are
+    # deliberately Pending until an administrator checks official evidence.
+    seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "provider_directory_seed.json")
+    cur.execute("UPDATE organizations SET name='Marie Skłodowska-Curie Actions' WHERE name='Marie Sk■odowska-Curie Actions'")
+    if os.path.exists(seed_path):
+        import json
+        with open(seed_path, "r", encoding="utf-8") as seed_file:
+            for entry in json.load(seed_file):
+                exists = cur.execute("SELECT id FROM organizations WHERE lower(trim(name)) = lower(trim(?))", (entry["name"],)).fetchone()
+                if exists:
+                    # Preserve existing data; only fill the source category when blank.
+                    cur.execute("UPDATE organizations SET category_group = ? WHERE id = ?",
+                                (entry["category_group"], exists[0]))
+                    continue
+                cur.execute(
+                    """INSERT INTO organizations
+                       (name, org_type, description, region, website_url, logo_initial,
+                        verification_status, is_demo, category_group, relationship_category)
+                       VALUES (?, ?, ?, NULL, NULL, ?, 'Pending', 0, ?, 'Pending Classification')""",
+                    (entry["name"], entry["category_label"],
+                     "Organization listed in the Africa ScholarBridge funding directory. Check the provider profile and official channels for current programme information.",
+                     entry["name"][0].upper(), entry["category_group"]),
+                )
+
+    # Complete the provider directory from its companion metadata catalogue.
+    # Only blank country/category fields are filled, preserving administrator edits.
+    metadata_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "providers_meta.json")
+    if os.path.exists(metadata_path):
+        with open(metadata_path, "r", encoding="utf-8") as metadata_file:
+            provider_metadata = json.load(metadata_file).get("providers", {})
+        org_columns = {row[1] for row in cur.execute("PRAGMA table_info(organizations)").fetchall()}
+        if {"country", "provider_category"}.issubset(org_columns):
+            for provider_name, details in provider_metadata.items():
+                country, provider_category = (details + [None, None])[:2]
+                cur.execute(
+                    """UPDATE organizations
+                       SET country = CASE WHEN country IS NULL OR trim(country) = '' THEN ? ELSE country END,
+                           provider_category = CASE WHEN provider_category IS NULL OR trim(provider_category) = '' THEN ? ELSE provider_category END
+                       WHERE lower(trim(name)) = lower(trim(?)) AND COALESCE(is_demo, 0) = 0""",
+                    (country, provider_category, provider_name),
+                )
+
+    # Replace the old placeholder copy on existing directory records without
+    # overwriting descriptions that have been individually edited by an admin.
+    cur.execute(
+        """UPDATE organizations
+           SET description = 'Organization listed in the Africa ScholarBridge funding directory. Check the provider profile and official channels for current programme information.'
+           WHERE description = 'Listed in the supplied Africa ScholarBridge funding directory. Official programme details are awaiting review.'"""
+    )
 
     # ---------------------------------------------------------------
     # FUNDING PROGRAMS - an organization can run several programs.
@@ -260,8 +387,26 @@ def _init_db():
         )
     """)
 
+    # Opportunity metadata used by the provider directory and admin review tools.
+    opportunity_columns = {
+        "verification_source": "TEXT",
+        "image_path": "TEXT",
+        "is_featured": "INTEGER NOT NULL DEFAULT 0",
+        "archived_at": "TEXT",
+    }
+    existing_opportunity_columns = {row[1] for row in cur.execute("PRAGMA table_info(funding_opportunities)").fetchall()}
+    for column, definition in opportunity_columns.items():
+        if column not in existing_opportunity_columns:
+            _add_column(cur, "funding_opportunities", column, definition)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_funding_opportunities_featured ON funding_opportunities(is_featured, is_open)")
+
     # ---------------------------------------------------------------
-    # FUNDING APPLICATIONS - the student's ONE central application per cycle.
+    # LEGACY FUNDING APPLICATIONS — retained as historical records only.
+    # Do not drop or rewrite this table during the application-workflow reset:
+    # academic_document_* records, old uploaded files and payout records may
+    # reference these rows. The retired student routes no longer create/update
+    # application workflow records. A future replacement system needs its own
+    # deliberate, separately reviewed migration.
     # ---------------------------------------------------------------
     cur.execute("""
         CREATE TABLE IF NOT EXISTS funding_applications (
@@ -294,59 +439,6 @@ def _init_db():
 
             -- Step 6: Personal statement
             personal_statement TEXT,
-
-            -- ---------------------------------------------------------
-            -- 🇺🇸 U.S. STUDENT VISA - INTEGRATED INTO THE ANNUAL APPLICATION
-            -- The visa question is now a step INSIDE the annual funding
-            -- application (see the "visa" entry in APPLICATION_STEPS in
-            -- app.py), not a separate destination the student has to find.
-            -- These columns are the fast, denormalized "where is this
-            -- application's visa step right now" read used by the
-            -- application-step UI and the student dashboard. The actual
-            -- payment/processing record of record is still the linked
-            -- visa_requests row (visa_request_id below) - that is what
-            -- the separate Visa Admin portal (/visa-admin/*) manages.
-            -- ---------------------------------------------------------
-            visa_required INTEGER NOT NULL DEFAULT 0,          -- has the visa question been answered yet?
-            visa_assistance_required INTEGER NOT NULL DEFAULT 0, -- did the student choose "No, I need assistance"?
-            visa_step_status TEXT NOT NULL DEFAULT 'NOT_STARTED'
-                CHECK (visa_step_status IN ('NOT_STARTED', 'NOT_REQUIRED', 'ACTION_REQUIRED', 'COMPLETE')),
-            visa_payment_status TEXT,     -- mirrors visa_requests.payment_status once a request exists
-            visa_payment_amount REAL,     -- mirrors visa_requests.service_price
-            visa_payment_currency TEXT,   -- mirrors visa_requests.currency
-            visa_assistance_approved INTEGER NOT NULL DEFAULT 0, -- Africa ScholarBridge's own internal approval (NOT a U.S. government visa decision)
-            visa_reference TEXT,          -- mirrors visa_requests.request_number, e.g. ASB-VISA-2026-000001
-            visa_request_id INTEGER REFERENCES visa_requests(id) ON DELETE SET NULL,
-
-            -- ---------------------------------------------------------
-            -- 🇺🇸 TWO PATHS THROUGH THE VISA STEP
-            -- visa_status tells us WHICH of the two paths the student
-            -- picked; visa_step_status (above-ish, already existed) tells
-            -- us whether THAT path's own requirement (upload, or payment)
-            -- is done yet. Either path completing marks visa_step_status
-            -- = 'COMPLETE' - the student is never asked to do the other.
-            -- ---------------------------------------------------------
-            visa_status TEXT CHECK (visa_status IN ('HAS_VISA', 'NEEDS_ASSISTANCE') OR visa_status IS NULL),
-
-            -- Path A: "Yes, I already have it" -> upload proof.
-            visa_document_status TEXT NOT NULL DEFAULT 'NOT_UPLOADED'
-                CHECK (visa_document_status IN ('NOT_UPLOADED', 'UPLOADED')),
-            visa_document_path TEXT,            -- randomized filename on disk, under uploads/visa_documents/ (never a public URL)
-            visa_document_original_name TEXT,   -- original filename, for display only - never used to build a path
-            visa_document_uploaded_at TEXT,
-            visa_document_type TEXT,            -- visa category, e.g. F-1, J-1 (student-entered, free text)
-            visa_document_issue_date TEXT,
-            visa_document_expiry_date TEXT,
-            visa_document_passport_number TEXT,
-            visa_document_notes TEXT,           -- optional additional information from the student
-
-            -- Path B: "No, I need assistance" -> pay Africa ScholarBridge.
-            -- (visa_assistance_required, visa_payment_status, visa_reference,
-            -- visa_request_id above already track the payment path in
-            -- detail; this flag is the simple COMPLETE/NOT_STARTED summary
-            -- the spec asks for.)
-            visa_assistance_status TEXT NOT NULL DEFAULT 'NOT_STARTED'
-                CHECK (visa_assistance_status IN ('NOT_STARTED', 'COMPLETE')),
 
             -- ---------------------------------------------------------
             -- 🏦 BANK / FUNDING PAYOUT INFORMATION STEP
@@ -457,7 +549,6 @@ def _init_db():
             application_id INTEGER NOT NULL REFERENCES funding_applications(id) ON DELETE CASCADE,
             document_type TEXT NOT NULL,
             is_required INTEGER NOT NULL DEFAULT 1,
-            availability TEXT,
             status TEXT NOT NULL DEFAULT 'Missing' CHECK (status IN ('Missing', 'Uploaded', 'Verified')),
             file_path TEXT,
             uploaded_at TEXT,
@@ -522,321 +613,6 @@ def _init_db():
     """)
 
     # =================================================================
-    # U.S. STUDENT VISA APPLICATION ASSISTANCE
-    # =================================================================
-
-    # ---------------------------------------------------------------
-    # VISA SERVICES - the assistance service itself (usually one row).
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_services (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            description TEXT,
-            base_price REAL NOT NULL DEFAULT 1500,
-            default_currency TEXT NOT NULL DEFAULT 'KES',
-            processing_days INTEGER NOT NULL DEFAULT 14,
-            active INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    # ---------------------------------------------------------------
-    # VISA PRICING - the Africa ScholarBridge assistance fee per country.
-    # This is completely separate from the U.S. government visa fee,
-    # which is a fixed, non-configurable government charge (see
-    # US_GOV_VISA_FEE_USD in app.py).
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_pricing (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            country TEXT NOT NULL UNIQUE,
-            currency TEXT NOT NULL,
-            currency_symbol TEXT NOT NULL,
-            service_price REAL NOT NULL,
-            exchange_rate_reference TEXT,
-            last_updated TEXT DEFAULT CURRENT_TIMESTAMP,
-            active INTEGER NOT NULL DEFAULT 1
-        )
-    """)
-
-    # ---------------------------------------------------------------
-    # VISA REQUESTS - one row per student per visa assistance request.
-    # payment_status / payment_verified / application_status together
-    # form the server-side gate: the multi-step visa application can
-    # only be reached once payment_status = 'paid'.
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_requests (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            request_number TEXT UNIQUE NOT NULL,
-            student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-
-            -- Links this visa request back to the SPECIFIC annual funding
-            -- application it was raised inside of, now that the visa
-            -- question is a step of the annual application rather than a
-            -- separate destination. NULL for any visa request created the
-            -- old way (directly from /student-visa, outside an annual
-            -- application flow) - both paths remain supported.
-            annual_application_id INTEGER REFERENCES funding_applications(id) ON DELETE SET NULL,
-            cycle_id INTEGER REFERENCES funding_cycles(id) ON DELETE SET NULL,
-
-            country TEXT,
-            currency TEXT NOT NULL DEFAULT 'KES',
-            currency_symbol TEXT NOT NULL DEFAULT 'KSh',
-            service_price REAL NOT NULL DEFAULT 1500,
-
-            payment_status TEXT NOT NULL DEFAULT 'pending'
-                CHECK (payment_status IN ('pending', 'pending_verification', 'paid', 'failed', 'refunded', 'cancelled')),
-            payment_verified INTEGER NOT NULL DEFAULT 0,
-            payment_verified_at TEXT,
-
-            application_status TEXT NOT NULL DEFAULT 'payment_required'
-                CHECK (application_status IN (
-                    'payment_required', 'application_unlocked', 'information_required',
-                    'preparation', 'application_review', 'document_review',
-                    'fee_coverage_processing', 'interview_preparation', 'final_guidance',
-                    'completed', 'cancelled'
-                )),
-            current_step INTEGER NOT NULL DEFAULT 1,
-
-            -- ---------------------------------------------------------
-            -- FEE SPONSORSHIP MODEL
-            -- The student pays Africa ScholarBridge ONLY the service fee
-            -- above (service_price, e.g. KSh 1,500 / ~US$11.59). Africa
-            -- ScholarBridge separately arranges/covers the official U.S.
-            -- government visa application processing fee (currently
-            -- US$185) for eligible students - the student never pays
-            -- Africa ScholarBridge a second amount for it. These two
-            -- money flows are tracked completely separately so the
-            -- accounting is never ambiguous.
-            -- ---------------------------------------------------------
-            visa_fee_amount REAL NOT NULL DEFAULT 185,
-            visa_fee_currency TEXT NOT NULL DEFAULT 'USD',
-            visa_fee_payer TEXT NOT NULL DEFAULT 'Africa ScholarBridge',
-            visa_fee_coverage_status TEXT NOT NULL DEFAULT 'PENDING'
-                CHECK (visa_fee_coverage_status IN (
-                    'PENDING', 'ELIGIBLE', 'PROCESSING', 'PAID_BY_AFRICA_SCHOLARBRIDGE', 'CONFIRMED', 'NOT_APPLICABLE'
-                )),
-            visa_fee_payment_reference TEXT,
-            visa_fee_official_reference TEXT,
-            visa_fee_payment_date TEXT,
-            visa_fee_receipt_path TEXT,
-            visa_fee_handled_by INTEGER REFERENCES visa_admins(id) ON DELETE SET NULL,  -- Visa Admin, not Main Admin
-            visa_fee_notes TEXT,
-
-            -- Refund logic (student service-fee refund only - see visa.py
-            -- refund_eligibility(); the U.S. government fee, once paid by
-            -- Africa ScholarBridge, follows the official process instead)
-            refund_status TEXT NOT NULL DEFAULT 'not_requested'
-                CHECK (refund_status IN ('not_requested', 'requested', 'approved', 'denied', 'refunded')),
-            refund_reason TEXT,
-            refund_notes TEXT,
-
-            -- Step 1: Personal information
-            full_name TEXT, date_of_birth TEXT, gender TEXT, email TEXT, phone TEXT,
-            country_of_residence TEXT, citizenship TEXT, passport_status TEXT,
-
-            -- Step 2: Education
-            education_level TEXT, us_institution TEXT, program TEXT, degree TEXT,
-            intended_start_date TEXT, admission_status TEXT, i20_status TEXT,
-
-            -- Step 3: Visa information
-            visa_category TEXT, application_type TEXT, previous_us_visa TEXT,
-            previous_refusal TEXT, ds160_status TEXT, sevis_info TEXT, interview_status TEXT,
-
-            -- Step 4: Financial information (comma-separated funding sources)
-            funding_sources TEXT,
-
-            -- Step 6: Assistance required (comma-separated)
-            assistance_required TEXT,
-
-            required_info_note TEXT,
-
-            application_submitted_at TEXT,
-            processing_start_date TEXT,
-            estimated_completion_date TEXT,
-            completed_at TEXT,
-
-            -- ---------------------------------------------------------
-            -- VISA ADMIN SUBMISSION TRACKING (Visa Admin portal only)
-            -- submission_status/automatically_approved describe Africa
-            -- ScholarBridge's OWN internal submission-completion state -
-            -- i.e. "this student has finished giving us everything we
-            -- need and paid". This is NOT an official U.S. government
-            -- visa decision of any kind; the U.S. government still makes
-            -- the actual visa decision separately, outside this system.
-            -- ---------------------------------------------------------
-            submission_status TEXT NOT NULL DEFAULT 'not_started'
-                CHECK (submission_status IN ('not_started', 'in_progress', 'complete')),
-            automatically_approved INTEGER NOT NULL DEFAULT 0,
-
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    # ---------------------------------------------------------------
-    # VISA PAYMENTS - a record of every payment attempt for a request.
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_payments (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            request_id INTEGER NOT NULL REFERENCES visa_requests(id) ON DELETE CASCADE,
-            student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-            amount REAL NOT NULL,
-            currency TEXT NOT NULL,
-            payment_method TEXT NOT NULL DEFAULT 'M-Pesa / Bank Transfer (Manual)',
-            transaction_reference TEXT,
-            provider_reference TEXT,
-            phone_number TEXT,
-            checkout_request_id TEXT,
-            merchant_request_id TEXT,
-            status TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'paid', 'failed', 'refunded', 'cancelled')),
-            verified INTEGER NOT NULL DEFAULT 0,
-            paid_at TEXT,
-            proof_file TEXT,
-            additional_comment TEXT,
-            proof_status TEXT NOT NULL DEFAULT 'Pending Verification'
-                CHECK (proof_status IN ('Pending Verification', 'Approved', 'Rejected')),
-            admin_notes TEXT,
-            rejection_reason TEXT,
-            reviewed_at TEXT,
-            reviewed_by INTEGER REFERENCES visa_admins(id) ON DELETE SET NULL,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    # ---------------------------------------------------------------
-    # VISA FEE TRANSACTIONS - a ledger of Africa ScholarBridge's OWN
-    # payments toward the US$185 government visa fee on behalf of
-    # eligible students. Kept in a separate table from visa_payments
-    # (money IN from the student) so money in vs. money out is never
-    # mixed in one place.
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_fee_transactions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            request_id INTEGER NOT NULL REFERENCES visa_requests(id) ON DELETE CASCADE,
-            amount REAL NOT NULL DEFAULT 185,
-            currency TEXT NOT NULL DEFAULT 'USD',
-            status TEXT NOT NULL DEFAULT 'PENDING'
-                CHECK (status IN ('PENDING', 'ELIGIBLE', 'PROCESSING', 'PAID_BY_AFRICA_SCHOLARBRIDGE', 'CONFIRMED', 'FAILED')),
-            payment_reference TEXT,
-            official_reference TEXT,
-            payment_date TEXT,
-            receipt_path TEXT,
-            admin_id INTEGER REFERENCES visa_admins(id) ON DELETE SET NULL,
-            notes TEXT,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    # ---------------------------------------------------------------
-    # VISA NOTES - Visa Admin notes / messages tied to a visa request.
-    # visible_to_student = 1 means the student sees it as a message.
-    # admin_id references visa_admins (the Visa Admin portal), never the
-    # main admins table - visa case notes are a Visa Admin responsibility.
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_notes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            request_id INTEGER NOT NULL REFERENCES visa_requests(id) ON DELETE CASCADE,
-            admin_id INTEGER REFERENCES visa_admins(id) ON DELETE SET NULL,
-            note TEXT NOT NULL,
-            visible_to_student INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    # ---------------------------------------------------------------
-    # VISA DOCUMENTS - checklist / uploads tied to a visa request.
-    # Reviewed by the Visa Admin only (secure, role-gated access) - never
-    # by the Main Admin. "Replacement Requested" lets the Visa Admin ask
-    # a student to re-upload a document without wiping their upload.
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_documents (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            request_id INTEGER NOT NULL REFERENCES visa_requests(id) ON DELETE CASCADE,
-            document_type TEXT NOT NULL,
-            is_required INTEGER NOT NULL DEFAULT 1,
-            availability TEXT,
-            status TEXT NOT NULL DEFAULT 'Missing'
-                CHECK (status IN ('Missing', 'Uploaded', 'Verified', 'Replacement Requested')),
-            file_path TEXT,
-            uploaded_at TEXT,
-            reviewed_at TEXT,
-            reviewed_by INTEGER REFERENCES visa_admins(id) ON DELETE SET NULL,
-            admin_notes TEXT,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    # Backward-compatible document availability migrations. Existing
-    # uploaded rows are treated as "Yes" for optional documents so returning
-    # applicants do not lose their previous document choice.
-    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(documents)").fetchall()}
-    if "availability" not in existing_cols:
-        _add_column(cur, "documents", "availability", "TEXT")
-    cur.execute("UPDATE documents SET availability = 'Yes' WHERE availability IS NULL AND status IN ('Uploaded', 'Verified')")
-    # Funding document requirement policy (must match DOCUMENT_CHECKLIST in
-    # app.py, i.e. REQUIRED_FUNDING_DOCUMENTS - currently none). Existing rows
-    # from any earlier policy are corrected here at startup. Only the
-    # is_required flag changes: uploaded files, statuses and Yes/No/blank
-    # answers are kept, and an unanswered optional item stays NULL (it is
-    # never turned into "No").
-    required_types = tuple(REQUIRED_FUNDING_DOCUMENTS)
-    if required_types:
-        marks = ",".join("?" * len(required_types))
-        cur.execute(f"UPDATE documents SET is_required = 1 WHERE is_required != 1 AND document_type IN ({marks})",
-                    required_types)
-        cur.execute(f"UPDATE documents SET is_required = 0 WHERE is_required != 0 AND document_type NOT IN ({marks})",
-                    required_types)
-    else:
-        cur.execute("UPDATE documents SET is_required = 0 WHERE is_required != 0")
-    # The removed demo "Upload" buttons (/documents and /student-visa/documents)
-    # marked rows Uploaded with a made-up path and NO file. Those rows are
-    # reset to Missing so a fake upload never counts as a real one. Only the
-    # demo path pattern matches: real funding uploads live under
-    # funding_documents/ and real visa uploads use stored_file, so no real
-    # file or record is touched. The student's Yes/No answer is kept.
-    cur.execute("""UPDATE documents SET status = 'Missing', file_path = NULL, uploaded_at = NULL
-                   WHERE file_path LIKE 'uploads/demo-%'""")
-
-    # ---------------------------------------------------------------
-    # VISA STATUS HISTORY - an audit trail of visa request status changes.
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_status_history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            request_id INTEGER NOT NULL REFERENCES visa_requests(id) ON DELETE CASCADE,
-            status TEXT NOT NULL,
-            note TEXT,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    # ---------------------------------------------------------------
-    # VISA ADMIN NOTIFICATIONS - alerts FOR the Visa Admin team (e.g. "a
-    # new visa assistance case just came in"), as distinct from the
-    # shared `notifications` table above, which is messages sent TO
-    # students. This is what /visa-admin/notifications shows as
-    # "New Case Alerts".
-    # ---------------------------------------------------------------
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS visa_admin_notifications (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            request_id INTEGER REFERENCES visa_requests(id) ON DELETE CASCADE,
-            message TEXT NOT NULL,
-            is_read INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
     # =================================================================
     # 🏦 AFRICAN BANK DIRECTORY & FUNDING PAYOUT INFORMATION
     # =================================================================
@@ -922,14 +698,6 @@ def _init_db():
         )
     """)
 
-    # How the applicant wants to receive funding: 'bank' or 'mobile_money'.
-    # NULL on rows saved before the choice existed - those are bank rows
-    # (banks_lib.disbursement_method). Mobile-money-only rows store '' in the
-    # NOT NULL bank columns; no column is dropped or rebuilt.
-    sbd_cols = {row[1] for row in cur.execute("PRAGMA table_info(student_bank_details)").fetchall()}
-    if "payment_method" not in sbd_cols:
-        _add_column(cur, "student_bank_details", "payment_method", "TEXT")
-
     # ---------------------------------------------------------------
     # FUNDING DISBURSEMENTS - the actual payout-tracking record for an
     # awarded student, one row per provider referral. Only an authorized
@@ -962,112 +730,10 @@ def _init_db():
         )
     """)
 
-    # Backward-compatible migrations for existing SQLite databases.
-    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(visa_payments)").fetchall()}
-    migrations = {
-        "proof_file": "TEXT",
-        "additional_comment": "TEXT",
-        "proof_status": "TEXT NOT NULL DEFAULT 'Pending Verification'",
-        "admin_notes": "TEXT",
-        "rejection_reason": "TEXT",
-        "reviewed_at": "TEXT",
-        "reviewed_by": "INTEGER",
-    }
-    for col, definition in migrations.items():
-        if col not in existing_cols:
-            _add_column(cur, "visa_payments", col, definition)
-    cur.execute("UPDATE visa_payments SET proof_status='Approved' WHERE status='paid' AND (proof_status IS NULL OR proof_status='Pending Verification')")
+    # Existing legacy visa/payment tables and columns are deliberately
+    # left untouched for non-destructive compatibility. No new legacy
+    # tables, indexes, payment migrations or visa verification fields are created.
 
-    # ---------------------------------------------------------------
-    # M-PESA SMS SUBMISSION + MANUAL ADMIN VERIFICATION (added columns).
-    #
-    # Student side  : the SMS exactly as pasted, the fields the SERVER
-    #                 extracted from it, the optional screenshot
-    #                 (existing proof_file column) and validation flags.
-    # Admin side    : the "You have received ..." SMS from the receiving
-    #                 phone, pasted by the admin, and the fields parsed
-    #                 from it - kept separate, never assumed to match.
-    # payment_status: PAYMENT_PENDING -> PAYMENT_VERIFIED | PAYMENT_REJECTED
-    #                 Only an admin action (or, in future, an official
-    #                 Daraja server callback - verification_method) can
-    #                 set PAYMENT_VERIFIED.
-    # ---------------------------------------------------------------
-    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(visa_payments)").fetchall()}
-    mpesa_columns = {
-        "payment_status": "TEXT NOT NULL DEFAULT 'PAYMENT_PENDING' "
-                          "CHECK (payment_status IN ('PAYMENT_PENDING', 'PAYMENT_VERIFIED', 'PAYMENT_REJECTED'))",
-        "student_name": "TEXT",
-        "student_email": "TEXT",
-        "student_phone": "TEXT",
-        "expected_amount": "REAL",
-        "submitted_amount": "REAL",
-        "mpesa_transaction_code": "TEXT",
-        "code_source": "TEXT",                       # 'sms' (extracted server-side) or 'manual' (screenshot-only)
-        "submitted_mpesa_message": "TEXT",           # preserved exactly as the student pasted it
-        "message_direction": "TEXT",                 # 'sent' / 'received' / 'unknown'
-        "extracted_recipient_name": "TEXT",
-        "extracted_recipient_phone": "TEXT",
-        "extracted_transaction_date": "TEXT",
-        "extracted_transaction_time": "TEXT",
-        "validation_flags": "TEXT",                  # JSON list produced by mpesa_parser
-        "submitted_at": "TEXT",
-        "verified_at": "TEXT",
-        "verified_by": "INTEGER REFERENCES visa_admins(id) ON DELETE SET NULL",
-        "verification_method": "TEXT",               # 'manual_admin' today; 'daraja_callback' in future
-        "admin_incoming_mpesa_message": "TEXT",
-        "admin_sender_name": "TEXT",
-        "admin_sender_phone": "TEXT",
-        "admin_received_amount": "REAL",
-        "admin_transaction_code": "TEXT",
-        "admin_received_at": "TEXT",
-    }
-    for col, definition in mpesa_columns.items():
-        if col not in existing_cols:
-            _add_column(cur, "visa_payments", col, definition)
-
-    # Bring legacy rows onto the new status column.
-    cur.execute("UPDATE visa_payments SET payment_status='PAYMENT_VERIFIED' "
-                "WHERE (status='paid' OR proof_status='Approved') AND payment_status='PAYMENT_PENDING'")
-    cur.execute("UPDATE visa_payments SET payment_status='PAYMENT_REJECTED' "
-                "WHERE proof_status='Rejected' AND payment_status='PAYMENT_PENDING'")
-    cur.execute("UPDATE visa_payments SET submitted_at=created_at WHERE submitted_at IS NULL")
-
-    # One M-PESA transaction code can back at most ONE live (pending or
-    # verified) payment anywhere in the system. Rejected rows are left out
-    # so a student whose submission was rejected by mistake can resubmit;
-    # app.py additionally refuses a code already used by another student.
-    cur.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS ux_visa_payments_mpesa_code
-        ON visa_payments(mpesa_transaction_code)
-        WHERE mpesa_transaction_code IS NOT NULL AND payment_status != 'PAYMENT_REJECTED'
-    """)
-
-    # ---------------------------------------------------------------
-    # AUTOMATIC VISA VERIFICATION RESULT ("Yes, I have my visa" path).
-    # A visa step on that path only counts as passed when
-    # visa_verification_status = 'VERIFIED' (see visa_verification.py).
-    # FAILED rows keep the reasons for the admin to see; there is no
-    # manual approval step.
-    # ---------------------------------------------------------------
-    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(funding_applications)").fetchall()}
-    for col, definition in {
-        "visa_verification_status": "TEXT",   # NULL | 'VERIFIED' | 'FAILED'
-        "visa_verification_notes": "TEXT",    # reasons for the last automatic decision
-        "visa_verified_at": "TEXT",
-        # Amount of funding the student requests, in whole Kenyan shillings
-        # (asked on the Financial step, shown with the bank/disbursement
-        # details and on Review). A REQUEST only - never an approved amount.
-        # NULL for applications started before this field existed.
-        "requested_amount_ksh": "INTEGER",
-        # Funding Need: Not Needed / Partial / Full for "Other Education
-        # Expenses" (what the expense is stays in other_expenses). NULL for
-        # applications saved before this choice existed.
-        "other_expenses_need": "TEXT",
-    }.items():
-        if col not in existing_cols:
-            _add_column(cur, "funding_applications", col, definition)
-
-    # ---------------------------------------------------------------
     # CAPACITY MONITORING (capacity_monitor.py). Small, self-pruning
     # tables; nothing here holds personal data beyond an internal
     # "role:user_id" key for the Recently Active Users count.
@@ -1143,112 +809,378 @@ def _init_db():
         )
     """)
     cur.execute("CREATE INDEX IF NOT EXISTS ix_admin_audit_log_created ON admin_audit_log(created_at)")
-    # Permanent deletion leaves no student-specific record: deletion audit rows
-    # keep only which admin acted, when, why and the record counts. Rows written
-    # before this rule had a masked e-mail and the deleted user/student ids -
-    # remove those (idempotent; nothing else in the row changes).
-    cur.execute("""UPDATE admin_audit_log SET target_user_id = NULL, target_student_id = NULL, target_label = NULL
-                   WHERE action = 'delete_student_account'
-                     AND (target_user_id IS NOT NULL OR target_student_id IS NOT NULL OR target_label IS NOT NULL)""")
 
     # ---------------------------------------------------------------
-    # VISA ASSISTANCE APPLICATION FORM (12 sections). The visa
-    # application IS the existing visa_requests row - these columns
-    # extend it rather than adding a parallel table. Columns that already
-    # existed (full_name, date_of_birth, gender, citizenship = nationality,
-    # country_of_residence, email, phone, passport_status, visa_category
-    # = visa type, education_level, the U.S. study details,
-    # funding_sources = source of funds, previous_refusal,
-    # assistance_required) are reused as they are.
-    #
-    # form_first = 1: request raised from the FINAL step of the annual
-    # funding application -> form, documents and declaration come BEFORE
-    # payment. 0 (default, and every older request): the original
-    # pay-first order of the standalone /student-visa service.
-    # ---------------------------------------------------------------
-    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(visa_requests)").fetchall()}
-    for col, definition in {
-        "national_id_number": "TEXT", "marital_status": "TEXT",
-        "alt_phone": "TEXT", "current_address": "TEXT", "city": "TEXT", "contact_country": "TEXT",
-        "passport_number": "TEXT", "passport_type": "TEXT", "passport_issue_date": "TEXT",
-        "passport_expiry_date": "TEXT", "passport_place_of_issue": "TEXT", "passport_issuing_country": "TEXT",
-        "destination_country": "TEXT", "purpose_of_travel": "TEXT", "intended_arrival_date": "TEXT",
-        "intended_departure_date": "TEXT", "expected_length_of_stay": "TEXT",
-        "current_status": "TEXT", "organization_name": "TEXT", "position_course": "TEXT",
-        "organization_address": "TEXT", "organization_contact": "TEXT",
-        "trip_payer": "TEXT", "travel_budget": "TEXT",
-        # Accommodation columns: the "Accommodation Information" section was
-        # removed from the visa form. Kept so older requests' data is not lost;
-        # nothing writes to them any more.
-        "accommodation_type": "TEXT", "accommodation_name": "TEXT", "accommodation_address": "TEXT",
-        "accommodation_contact": "TEXT",
-        "travelled_before": "TEXT", "countries_visited": "TEXT", "previous_application": "TEXT",
-        "previous_application_date": "TEXT", "previous_visa_approved": "TEXT",
-        "previous_refusal_explanation": "TEXT",
-        "overstayed": "TEXT", "overstayed_explanation": "TEXT", "refused_entry": "TEXT",
-        "refused_entry_explanation": "TEXT", "visa_refused": "TEXT", "visa_refused_explanation": "TEXT",
-        "additional_information": "TEXT",
-        "declaration_name": "TEXT", "declaration_confirmed": "INTEGER NOT NULL DEFAULT 0",
-        "declaration_date": "TEXT", "form_submitted_at": "TEXT",
-        "form_first": "INTEGER NOT NULL DEFAULT 0",
-    }.items():
-        if col not in existing_cols:
-            _add_column(cur, "visa_requests", col, definition)
-
-    # ONE-TIME: the visa form's "7. Accommodation Information" step was
-    # removed, so every later step moved up one place. visa_requests.
-    # current_step stores a step POSITION (1-based), so requests already past
-    # the old step 7 move back by one to stay on the same section. Guarded by
-    # an app_settings marker so it never runs twice.
-    marker = "migration_visa_accommodation_step_removed"
-    if not cur.execute("SELECT 1 FROM app_settings WHERE key = ?", (marker,)).fetchone():
-        cur.execute("UPDATE visa_requests SET current_step = current_step - 1 WHERE current_step >= 8")
-        cur.execute("INSERT INTO app_settings(key, value) VALUES(?, '1')", (marker,))
-
-    # Paystack (online payment of the same visa assistance fee). Extends the
-    # existing visa_payments table - one row per payment ATTEMPT. A row only
-    # unlocks anything when gateway_status = 'successful', which is set only
-    # after the server verified the transaction with Paystack.
-    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(visa_payments)").fetchall()}
-    for col, definition in {
-        "gateway": "TEXT",                     # 'paystack' (NULL = manual M-PESA SMS flow)
-        "paystack_reference": "TEXT",          # our unique reference for this attempt
-        "gateway_status": "TEXT",              # pending / successful / failed / cancelled / abandoned
-        "gateway_method": "TEXT",              # 'mpesa_prompt' / 'checkout'
-        "gateway_message": "TEXT",             # Paystack gateway_response / display_text
-        "gateway_channel": "TEXT",             # e.g. mobile_money, card (from verify)
-        "expected_amount_subunit": "INTEGER",  # 150000 = KSh 1,500
-        "paid_amount_subunit": "INTEGER",      # amount Paystack reported
-        "paid_currency": "TEXT",
-        "gateway_paid_at": "TEXT",
-        "gateway_verified_at": "TEXT",
-        "payer_email": "TEXT",
-    }.items():
-        if col not in existing_cols:
-            _add_column(cur, "visa_payments", col, definition)
-    cur.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS ux_visa_payments_paystack_reference
-        ON visa_payments(paystack_reference) WHERE paystack_reference IS NOT NULL
-    """)
-
-    # Real, securely stored supporting documents. stored_file is a random
-    # server-side name inside UPLOAD_ROOT/visa_application_documents/ (never
-    # the student's filename, never a public URL). Rows without stored_file
-    # are the older checklist placeholders and keep working as before.
-    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(visa_documents)").fetchall()}
-    for col, definition in {"stored_file": "TEXT", "original_name": "TEXT", "file_size": "INTEGER", "availability": "TEXT"}.items():
-        if col not in existing_cols:
-            _add_column(cur, "visa_documents", col, definition)
-    cur.execute("UPDATE visa_documents SET availability = 'Yes' WHERE availability IS NULL AND stored_file IS NOT NULL")
-    # Reset visa rows faked by the removed demo button (made-up path, no
-    # stored file). Real uploads always have stored_file and are untouched.
-    cur.execute("""UPDATE visa_documents SET status = 'Missing', file_path = NULL, uploaded_at = NULL
-                   WHERE file_path LIKE 'uploads/demo-visa-%' AND stored_file IS NULL""")
-
     ensure_reference_data(cur)
 
+
+    # Academic document preparation: additive schema; existing records are untouched.
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS academic_document_preferences (
+            application_id INTEGER PRIMARY KEY REFERENCES funding_applications(id) ON DELETE CASCADE,
+            admission_stage TEXT NOT NULL DEFAULT 'not_applied',
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS academic_documents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            application_id INTEGER NOT NULL REFERENCES funding_applications(id) ON DELETE CASCADE,
+            document_key TEXT NOT NULL,
+            document_label TEXT NOT NULL,
+            is_required INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'Not Started'
+                CHECK (status IN ('Not Started','Prepared','Uploaded','Verified')),
+            storage_name TEXT,
+            original_filename TEXT,
+            mime_type TEXT,
+            uploaded_at TEXT,
+            review_comment TEXT,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(application_id, document_key)
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_academic_documents_application ON academic_documents(application_id)")
+    # Immutable metadata history for every uploaded/replaced file. Previous private
+    # files remain available to authorized reviewers rather than being overwritten.
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS academic_document_versions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            document_id INTEGER NOT NULL REFERENCES academic_documents(id) ON DELETE CASCADE,
+            storage_name TEXT NOT NULL,
+            original_filename TEXT NOT NULL,
+            mime_type TEXT NOT NULL,
+            uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS academic_document_audit (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            application_id INTEGER NOT NULL REFERENCES funding_applications(id) ON DELETE CASCADE,
+            document_id INTEGER REFERENCES academic_documents(id) ON DELETE SET NULL,
+            actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            action TEXT NOT NULL,
+            comment TEXT,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+
+    # ---------------------------------------------------------------
+    # UNIVERSITIES - independent from scholarship providers.
+    # The names and locations are imported from the supplied 120-entry PDF.
+    # Optional enrichment fields remain blank until verified by an admin.
+    # ---------------------------------------------------------------
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS universities (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            country TEXT NOT NULL,
+            location TEXT NOT NULL,
+            description TEXT,
+            official_website TEXT,
+            logo_path TEXT,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            source_number INTEGER,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(name, country)
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_universities_country_name ON universities(country, name COLLATE NOCASE)")
+    university_seed_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "university_directory_seed.json")
+    if os.path.exists(university_seed_path):
+        import json
+        with open(university_seed_path, "r", encoding="utf-8") as seed_file:
+            university_seed = json.load(seed_file)
+        for entry in university_seed:
+            cur.execute(
+                """INSERT OR IGNORE INTO universities
+                   (name, country, location, source_number, is_active)
+                   VALUES (?, ?, ?, ?, 1)""",
+                (entry["name"], entry["country"], entry["location"], entry["source_number"]),
+            )
+
+
+    # New student application system (additive; existing account/data tables preserved).
+    cur.execute("""CREATE TABLE IF NOT EXISTS student_applications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL UNIQUE REFERENCES students(id) ON DELETE CASCADE,
+        reference TEXT NOT NULL UNIQUE,
+        pathway TEXT NOT NULL CHECK(pathway IN ('funding','international','both')),
+        status TEXT NOT NULL DEFAULT 'Draft',
+        data_json TEXT NOT NULL DEFAULT '{}',
+        submitted_at TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_documents (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE CASCADE,
+        document_key TEXT NOT NULL,
+        original_name TEXT NOT NULL,
+        stored_name TEXT NOT NULL,
+        mime_type TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Pending Review',
+        rejection_reason TEXT,
+        uploaded_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        reviewed_at TEXT,
+        UNIQUE(application_id, document_key)
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_status_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE CASCADE,
+        status TEXT NOT NULL,
+        note TEXT DEFAULT '',
+        actor_user_id INTEGER REFERENCES users(id),
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_admin_notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE CASCADE,
+        admin_user_id INTEGER NOT NULL REFERENCES users(id),
+        note TEXT NOT NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_audit_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE CASCADE,
+        actor_user_id INTEGER REFERENCES users(id),
+        action TEXT NOT NULL,
+        details TEXT DEFAULT '',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_student_apps_status ON student_applications(status)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_app_docs_application ON application_documents(application_id)")
+
+    _centralized_workflow_migration(cur)
+    _admission_and_funding_pathways_migration(cur)
+    _application_cycles_migration(cur)
+    _v6_two_cycles_and_directory_migration(cur)
+    _v11_funding_and_admissions_migration(cur)
+    _v13_document_review_migration(cur)
+    import directory  # v16: worldwide directory, verified scholarships, email verification, broadcasts
+    directory.migrate(cur)
+    import journey  # v17: passport/visa status, alternatives, university submissions, letters, messages
+    journey.migrate(cur)
+    import cycles  # v18: new cycle schedule, African registration countries
+    import student_accounts
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    cycles.migrate(cur, datetime.now(ZoneInfo("Africa/Nairobi")).date())
+    student_accounts.migrate(cur)
+    import outbox  # v26: one delivery record for each email that must be sent once; v27: every try is recorded
+    outbox.migrate(cur)
+    import admission_letters  # v27: letters received from universities, receipts and visa progress
+    admission_letters.migrate(cur)
+    import admin_mfa  # v27: two-step login for staff
+    admin_mfa.migrate(cur)
+    _v25_migration(cur)
     conn.commit()
     conn.close()
+
+
+def _ensure_columns(cur, table, columns):
+    existing = {row[1] for row in cur.execute(f"PRAGMA table_info({table})").fetchall()}
+    for column, definition in columns.items():
+        if column not in existing:
+            _add_column(cur, table, column, definition)
+
+
+def _centralized_workflow_migration(cur):
+    """Additive schema for the centralized funding workflow (2026-11-25).
+
+    Only CREATE TABLE IF NOT EXISTS, ADD COLUMN and CREATE INDEX IF NOT EXISTS
+    are used, plus idempotent inserts of reference rows. No existing table,
+    column or record is dropped or rewritten, except that any plaintext bank
+    account numbers are encrypted in place (see bank_security.py).
+    See migrations/20261125_centralized_workflow.sql for the reference DDL and
+    the rollback notes.
+    """
+    import json
+
+    # Universities: programme list for the public profile.
+    _ensure_columns(cur, "universities", {"programmes": "TEXT"})
+
+    # v6: the seven example African universities that v3 added here are no longer seeded;
+    # the directory is the original 120 (see _v6_two_cycles_and_directory_migration).
+
+    # Providers: display controls and contact details. partner_visible stays 0
+    # until an administrator confirms a real partnership or a received contribution.
+    _ensure_columns(cur, "organizations", {
+        "is_platform": "INTEGER NOT NULL DEFAULT 0",
+        "partner_visible": "INTEGER NOT NULL DEFAULT 0",
+        "area_of_support": "TEXT",
+        "contact_email": "TEXT",
+        "contact_phone": "TEXT",
+    })
+    # Africa ScholarBridge's own programmes need an owning record because every
+    # funding opportunity belongs to a funding programme. It is never listed as a provider.
+    platform = cur.execute("SELECT id FROM organizations WHERE is_platform = 1 LIMIT 1").fetchone()
+    if not platform:
+        cur.execute(
+            """INSERT INTO organizations (name, org_type, description, verification_status, is_demo,
+                   relationship_category, is_platform, logo_initial)
+               VALUES ('Africa ScholarBridge', 'Platform', 'Centralized education funding programmes administered by Africa ScholarBridge.',
+                       'Pending', 0, 'Pending Classification', 1, 'A')""")
+        platform_id = cur.lastrowid
+    else:
+        platform_id = platform[0]
+    if not cur.execute("SELECT id FROM funding_programs WHERE organization_id = ? LIMIT 1", (platform_id,)).fetchone():
+        cur.execute(
+            "INSERT INTO funding_programs (organization_id, name, description) VALUES (?, ?, ?)",
+            (platform_id, "Africa ScholarBridge Central Funding Programme",
+             "Funding programmes administered centrally by Africa ScholarBridge."))
+
+    # Student applications: relational links to the selected university and
+    # funding programme, correction/withdrawal tracking and a revision counter.
+    _ensure_columns(cur, "student_applications", {
+        "university_id": "INTEGER REFERENCES universities(id) ON DELETE SET NULL",
+        "opportunity_id": "INTEGER REFERENCES funding_opportunities(id) ON DELETE SET NULL",
+        "status_reason": "TEXT",
+        "decision_at": "TEXT",
+        "withdrawn_at": "TEXT",
+        "revision": "INTEGER NOT NULL DEFAULT 1",
+    })
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_student_apps_university ON student_applications(university_id)")
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE CASCADE,
+        revision INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        data_json TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(application_id, revision)
+    )""")
+
+    # Bank details for funding disbursement (reuses student_bank_details).
+    _ensure_columns(cur, "student_bank_details", {
+        "student_application_id": "INTEGER REFERENCES student_applications(id) ON DELETE CASCADE",
+        "account_last4": "TEXT",
+        "branch_code": "TEXT",
+        "ownership_confirmed_at": "TEXT",
+        "review_status": "TEXT NOT NULL DEFAULT 'Not Yet Verified'",
+        "review_reason": "TEXT",
+        "verified_at": "TEXT",
+        "verified_by_user_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+    })
+    # One active bank record per centralized application.
+    cur.execute("""CREATE UNIQUE INDEX IF NOT EXISTS uq_bank_details_student_application
+                   ON student_bank_details(student_application_id) WHERE student_application_id IS NOT NULL""")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_bank_details_review ON student_bank_details(review_status)")
+    cur.execute("""CREATE TABLE IF NOT EXISTS bank_detail_audit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bank_detail_id INTEGER,
+        student_application_id INTEGER,
+        actor_user_id INTEGER,
+        actor_role TEXT NOT NULL,
+        action TEXT NOT NULL,
+        details TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_bank_audit_app ON bank_detail_audit(student_application_id)")
+
+    # Staff roles. Existing administrators keep full access ("Admin"); the
+    # earliest administrator becomes "Super Admin" so staff roles can be managed.
+    _ensure_columns(cur, "admins", {"admin_role": "TEXT NOT NULL DEFAULT 'Admin'"})
+    if not cur.execute("SELECT 1 FROM admins WHERE admin_role = 'Super Admin' LIMIT 1").fetchone():
+        first = cur.execute("SELECT id FROM admins ORDER BY id LIMIT 1").fetchone()
+        if first:
+            cur.execute("UPDATE admins SET admin_role = 'Super Admin' WHERE id = ?", (first[0],))
+
+    cur.execute("""CREATE TABLE IF NOT EXISTS admin_notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        message TEXT NOT NULL,
+        link TEXT,
+        is_read INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+
+    # Centralized funding: pools, provider contributions, allocations, disbursements.
+    cur.execute("""CREATE TABLE IF NOT EXISTS funding_pools (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE,
+        description TEXT,
+        currency TEXT NOT NULL,
+        opportunity_id INTEGER REFERENCES funding_opportunities(id) ON DELETE SET NULL,
+        eligibility_rules TEXT,
+        status TEXT NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Closed')),
+        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS provider_contributions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        organization_id INTEGER NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
+        pool_id INTEGER REFERENCES funding_pools(id) ON DELETE RESTRICT,
+        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+        currency TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Pledged' CHECK (status IN ('Pledged', 'Received', 'Cancelled')),
+        agreement_reference TEXT,
+        received_date TEXT,
+        receipt_reference TEXT,
+        notes TEXT,
+        recorded_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        CHECK (status <> 'Received' OR received_date IS NOT NULL)
+    )""")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_contributions_pool ON provider_contributions(pool_id, status)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_contributions_org ON provider_contributions(organization_id)")
+    cur.execute("""CREATE TABLE IF NOT EXISTS funding_allocations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE RESTRICT,
+        pool_id INTEGER NOT NULL REFERENCES funding_pools(id) ON DELETE RESTRICT,
+        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+        currency TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Allocated' CHECK (status IN ('Allocated', 'Cancelled')),
+        notes TEXT,
+        approved_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        cancelled_reason TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    # v11: an application may receive several allocations over time (top-ups from later contributions),
+    # so allocations are indexed per application but no longer unique. Limits are enforced in code
+    # (never more than the approved amount) inside serialized transactions.
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_allocations_application ON funding_allocations(application_id, status)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_allocations_pool ON funding_allocations(pool_id, status)")
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_disbursements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE RESTRICT,
+        allocation_id INTEGER NOT NULL REFERENCES funding_allocations(id) ON DELETE RESTRICT,
+        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+        currency TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Disbursement Pending'
+            CHECK (status IN ('Disbursement Pending', 'Disbursed', 'Cancelled')),
+        disbursement_date TEXT,
+        transaction_reference TEXT,
+        remarks TEXT,
+        authorized_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        completed_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        CHECK (status <> 'Disbursed' OR (transaction_reference IS NOT NULL AND disbursement_date IS NOT NULL))
+    )""")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_app_disbursements_app ON application_disbursements(application_id)")
+    cur.execute("""CREATE UNIQUE INDEX IF NOT EXISTS uq_disbursement_transaction_reference
+                   ON application_disbursements(transaction_reference) WHERE transaction_reference IS NOT NULL""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS disbursement_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        disbursement_id INTEGER NOT NULL REFERENCES application_disbursements(id) ON DELETE CASCADE,
+        action TEXT NOT NULL,
+        previous_values TEXT,
+        new_values TEXT,
+        reason TEXT,
+        actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+
+    # Encrypt any bank account numbers stored in plaintext by earlier releases.
+    import bank_security
+    bank_security.encrypt_legacy_rows(cur)
 
 
 def _add_column(cur, table, col, definition):
@@ -1261,37 +1193,11 @@ def _add_column(cur, table, col, definition):
             raise
 
 
-# Reference data the site needs to work at all (NOT demo data): without a
-# visa price the "Pay KSh 1,500 & Start" flow reports "pricing not
-# configured", and without countries the bank step has nothing to show.
-# Only inserted into EMPTY tables, so admin edits are never overwritten.
-VISA_PRICING_DEFAULTS = [
-    ("Kenya", "KES", "KSh", 1500, "~US$11.59 equivalent - fixed local price"),
-    ("Nigeria", "NGN", "₦", 45000, "~US$30 equivalent, review periodically"),
-    ("Ghana", "GHS", "GH₵", 220, "~US$15 equivalent, review periodically"),
-    ("Uganda", "UGX", "USh", 55000, "~US$15 equivalent, review periodically"),
-    ("Tanzania", "TZS", "TSh", 38000, "~US$15 equivalent, review periodically"),
-    ("South Africa", "ZAR", "R", 280, "~US$15 equivalent, review periodically"),
-    ("Ethiopia", "ETB", "Br", 1900, "~US$15 equivalent, review periodically"),
-    ("Rwanda", "RWF", "FRw", 20000, "~US$15 equivalent, review periodically"),
-]
-
-
+# Reference data required for the bank directory and payout workflow.
 def ensure_reference_data(cur):
     import banks_lib  # local import: banks_lib has no database dependency
     from datetime import date
 
-    if cur.execute("SELECT COUNT(*) FROM visa_pricing").fetchone()[0] == 0:
-        cur.executemany(
-            "INSERT INTO visa_pricing (country, currency, currency_symbol, service_price, exchange_rate_reference) "
-            "VALUES (?, ?, ?, ?, ?)", VISA_PRICING_DEFAULTS)
-    if cur.execute("SELECT COUNT(*) FROM visa_services").fetchone()[0] == 0:
-        cur.execute(
-            "INSERT INTO visa_services (name, description, base_price, default_currency, processing_days) "
-            "VALUES (?, ?, ?, ?, ?)",
-            ("U.S. Student Visa Application Assistance",
-             "Practical guidance and application assistance for F-1/M-1/J-1 student visa applicants.",
-             1500, "KES", 14))
     if cur.execute("SELECT COUNT(*) FROM countries").fetchone()[0] == 0:
         cur.executemany("INSERT INTO countries (name, iso_code, currency, status) VALUES (?, ?, ?, 'Active')",
                         banks_lib.AFRICAN_COUNTRIES)
@@ -1302,6 +1208,412 @@ def ensure_reference_data(cur):
             "VALUES (?, 'Kenya', NULL, NULL, 'Licensed', ?)",
             [(name, today) for name in banks_lib.KENYA_CBK_LICENSED_BANKS])
 
+
+
+
+def _admission_and_funding_pathways_migration(cur):
+    """Admission + funding pathways, shared profile, mobile money, maker-checker (2026-11-25, v4).
+
+    Additive only. Component statuses for existing applications are back-filled
+    once with a faithful mapping (pathways.legacy_*_status); no admission decision
+    is ever inferred from an earlier funding status.
+    See migrations/20261125b_admission_funding_pathways.sql.
+    """
+    import pathways
+
+    _ensure_columns(cur, "student_applications", {
+        "admission_status": "TEXT",
+        "funding_status": "TEXT",
+        "admission_note": "TEXT",
+        "funding_note": "TEXT",
+    })
+    _ensure_columns(cur, "application_status_history", {"component": "TEXT"})
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_funding_choices (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE CASCADE,
+        opportunity_id INTEGER NOT NULL REFERENCES funding_opportunities(id) ON DELETE CASCADE,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(application_id, opportunity_id)
+    )""")
+    cur.execute("""INSERT OR IGNORE INTO application_funding_choices (application_id, opportunity_id)
+                   SELECT id, opportunity_id FROM student_applications WHERE opportunity_id IS NOT NULL""")
+    _ensure_columns(cur, "students", {"profile_json": "TEXT"})
+    _ensure_columns(cur, "student_bank_details", {
+        "disbursement_method": "TEXT NOT NULL DEFAULT 'Bank Account'",
+        "account_ownership": "TEXT",
+    })
+    if "payment_method" in {r[1] for r in cur.execute("PRAGMA table_info(student_bank_details)").fetchall()}:  # v27.1: choice made on the earlier website
+        cur.execute("""UPDATE student_bank_details SET disbursement_method='Mobile Money'
+                       WHERE payment_method='mobile_money' AND student_application_id IS NULL AND disbursement_method='Bank Account'""")
+    _ensure_columns(cur, "application_disbursements", {
+        "approved_by_user_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+        "approved_at": "TEXT",
+    })
+    _ensure_columns(cur, "universities", {"education_levels": "TEXT", "admission_info": "TEXT"})
+
+    rows = cur.execute("""SELECT id, pathway, status FROM student_applications
+                          WHERE admission_status IS NULL AND funding_status IS NULL""").fetchall()
+    for app_id, pathway, status in rows:
+        admission = pathways.legacy_admission_status(status) if pathways.has_admission(pathway) else None
+        fund = pathways.legacy_funding_status(status) if pathways.has_funding(pathway) else None
+        if pathways.has_funding(pathway):
+            done = cur.execute("SELECT status FROM application_disbursements WHERE application_id=? AND status<>'Cancelled' ORDER BY id DESC LIMIT 1",
+                               (app_id,)).fetchone()
+            if done:
+                fund = done[0]
+        if admission or fund:
+            cur.execute("UPDATE student_applications SET admission_status=?, funding_status=? WHERE id=?",
+                        (admission, fund, app_id))
+
+
+def _application_cycles_migration(cur):
+    """Two annual application/disbursement cycles, verification status (2026-11-25, v5).
+
+    Additive only. Seeds the January 2027 cycle (closes 31 December 2026, January 2027
+    disbursement) and a June 2027 cycle that opens in June 2027 with its closing and
+    disbursement dates left for administrators to set. Existing submitted applications
+    submitted from 1 November 2026 are associated with the cycle whose window contains their submission date.
+    See migrations/20261125c_application_cycles.sql.
+    """
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_cycles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        cycle_type TEXT NOT NULL CHECK (cycle_type IN ('January', 'June')),
+        year INTEGER NOT NULL,
+        opens_on TEXT,
+        closes_on TEXT,
+        disbursement_from TEXT,
+        disbursement_to TEXT,
+        accepts_funding INTEGER NOT NULL DEFAULT 1,
+        accepts_admission INTEGER NOT NULL DEFAULT 1,
+        is_open INTEGER NOT NULL DEFAULT 1,
+        notes TEXT,
+        updated_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (cycle_type, year)
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_cycle_exceptions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cycle_id INTEGER NOT NULL REFERENCES application_cycles(id) ON DELETE RESTRICT,
+        student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        reason TEXT NOT NULL,
+        granted_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        expires_on TEXT,
+        revoked_at TEXT,
+        used_at TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_cycle_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cycle_id INTEGER NOT NULL REFERENCES application_cycles(id) ON DELETE CASCADE,
+        action TEXT NOT NULL,
+        details TEXT,
+        actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""INSERT OR IGNORE INTO application_cycles
+                   (code, name, cycle_type, year, opens_on, closes_on, disbursement_from, disbursement_to, notes)
+                   VALUES ('2027-JAN', 'January 2027 Funding Cycle', 'January', 2027, NULL, '2026-12-31',
+                           '2027-01-01', '2027-01-31', 'Seeded by the v5 migration. Set the opening date if required.')""")
+    cur.execute("""INSERT OR IGNORE INTO application_cycles
+                   (code, name, cycle_type, year, opens_on, closes_on, disbursement_from, disbursement_to, notes)
+                   VALUES ('2027-JUN', 'June 2027 Funding Cycle', 'June', 2027, '2027-06-01', NULL, NULL, NULL,
+                           'Seeded by the v5 migration. Closing and disbursement dates must be set by an administrator.')""")
+
+    _ensure_columns(cur, "student_applications", {
+        "cycle_id": "INTEGER REFERENCES application_cycles(id) ON DELETE RESTRICT",
+        "verification_status": "TEXT NOT NULL DEFAULT 'Not Started'",
+        "verification_note": "TEXT",
+    })
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_student_apps_cycle ON student_applications(cycle_id)")
+    # Associate existing submitted applications with the cycle whose window contains their submission.
+    # Only submissions from 1 November 2026 are backfilled: that is when the earlier release's own
+    # "2027 Cycle 1" (funded from January 2027) opened. Older records are not guessed; staff can
+    # associate them individually from the application page.
+    for app_id, submitted in cur.execute(
+            """SELECT id, substr(submitted_at,1,10) FROM student_applications
+               WHERE cycle_id IS NULL AND submitted_at IS NOT NULL AND substr(submitted_at,1,10) >= '2026-11-01'""").fetchall():
+        row = cur.execute("""SELECT id FROM application_cycles
+                             WHERE (opens_on IS NULL OR opens_on <= ?) AND (closes_on IS NULL OR closes_on >= ?)
+                             ORDER BY COALESCE(closes_on, '9999-12-31') LIMIT 1""", (submitted, submitted)).fetchone()
+        if row:
+            cur.execute("UPDATE student_applications SET cycle_id=? WHERE id=?", (row[0], app_id))
+
+
+# The seven universities added by the v3 release from university_directory_africa_seed.json
+# (that file has been removed). They are not part of the original 120-record directory.
+V3_ADDED_UNIVERSITIES = (
+    ("University of Nairobi", "Kenya"), ("Kenyatta University", "Kenya"), ("Strathmore University", "Kenya"),
+    ("Makerere University", "Uganda"), ("Uganda Christian University", "Uganda"), ("University of Ghana", "Ghana"),
+    ("Kwame Nkrumah University of Science and Technology", "Ghana"),
+)
+
+
+def _v6_two_cycles_and_directory_migration(cur):
+    """Two-cycle calendar and original university directory (2026-11-25, v6). Additive only.
+
+    1. Adds admission-letter period columns to application_cycles and payment_method to
+       application_disbursements.
+    2. Moves the two cycles seeded by v5 to the v6 calendar - only while they still hold the
+       exact v5 seed values, so any administrator change is never overwritten.
+    3. Hides (is_active = 0; never deletes) the seven universities added by v3, but only where a
+       record still matches what v3 inserted (no source number, no description, website, logo or
+       programmes) and no application references it. Runs once; the result is recorded in
+       app_settings['v6_university_directory'] for the administrators.
+    See migrations/20261125d_two_cycles_and_directory.sql.
+    """
+    import json
+    _ensure_columns(cur, "application_cycles", {"admission_letters_from": "TEXT", "admission_letters_to": "TEXT"})
+    _ensure_columns(cur, "application_disbursements", {"payment_method": "TEXT"})
+
+    cur.execute("""UPDATE application_cycles SET name='First Cycle 2026–2027', opens_on='2026-10-01',
+                       disbursement_to='2027-03-31', admission_letters_from='2027-01-01', admission_letters_to='2027-03-31',
+                       notes='Applications 1 October - 31 December 2026; funding disbursement and admission letters January - March 2027.',
+                       updated_at=CURRENT_TIMESTAMP
+                   WHERE code='2027-JAN' AND name='January 2027 Funding Cycle' AND opens_on IS NULL
+                     AND closes_on='2026-12-31' AND disbursement_from='2027-01-01' AND disbursement_to='2027-01-31'""")
+    cur.execute("""UPDATE application_cycles SET name='Second Cycle 2027', opens_on='2027-04-01', closes_on='2027-06-30',
+                       disbursement_from='2027-07-01', disbursement_to='2027-08-31',
+                       admission_letters_from='2027-07-01', admission_letters_to='2027-08-31',
+                       notes='Applications 1 April - 30 June 2027; funding disbursement and admission letters July - August 2027.',
+                       updated_at=CURRENT_TIMESTAMP
+                   WHERE code='2027-JUN' AND name='June 2027 Funding Cycle' AND opens_on='2027-06-01'
+                     AND closes_on IS NULL AND disbursement_from IS NULL AND disbursement_to IS NULL""")
+
+    if cur.execute("SELECT 1 FROM app_settings WHERE key='v6_university_directory'").fetchone():
+        return
+    hidden, kept = [], []
+    for name, country in V3_ADDED_UNIVERSITIES:
+        row = cur.execute("""SELECT id, source_number, description, official_website, logo_path, programmes, is_active
+                             FROM universities WHERE name=? AND country=?""", (name, country)).fetchone()
+        if row is None:
+            continue
+        uid, source_number, description, website, logo, programmes, is_active = row
+        referenced = cur.execute("SELECT 1 FROM student_applications WHERE university_id=? LIMIT 1", (uid,)).fetchone()
+        untouched = source_number is None and not any((description, website, logo, programmes))
+        if untouched and not referenced:
+            if is_active:
+                cur.execute("UPDATE universities SET is_active=0, updated_at=CURRENT_TIMESTAMP WHERE id=?", (uid,))
+            hidden.append({"id": uid, "name": name})
+        else:
+            kept.append({"id": uid, "name": name,
+                         "reason": "referenced by an application" if referenced else "edited by an administrator"})
+    cur.execute("INSERT OR IGNORE INTO app_settings(key, value) VALUES('v6_university_directory', ?)",
+                (json.dumps({"hidden": hidden, "kept_for_review": kept}),))
+
+
+def _v11_funding_and_admissions_migration(cur):
+    """Funding management, queue allocation, contribution verification, payment outcomes and
+    university admission documents (2026-11-26, v11). Additive only: new tables and new columns.
+    See migrations/20261126_funding_and_admissions.sql.
+    """
+    import json, re as _re
+    from decimal import Decimal, InvalidOperation
+    # --- Applications: requested and approved amounts (integer cents) -------------------
+    _ensure_columns(cur, "student_applications", {
+        "funding_requested_cents": "INTEGER",
+        "funding_currency": "TEXT",
+        "funding_approved_cents": "INTEGER",
+        "funding_approved_at": "TEXT",
+        "funding_approved_by_user_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+    })
+    # Backfill the requested amount from the applicant's own answer (no other value is guessed).
+    for app_id, data_json in cur.execute(
+            "SELECT id, data_json FROM student_applications WHERE funding_requested_cents IS NULL").fetchall():
+        try:
+            data = json.loads(data_json or "{}")
+        except ValueError:
+            continue
+        raw = str(data.get("Amount Requested") or "").replace(",", "").strip()
+        if not _re.fullmatch(r"\d{1,13}(\.\d{1,2})?", raw):
+            continue
+        try:
+            cents = int(Decimal(raw) * 100)
+        except InvalidOperation:
+            continue
+        currency = str(data.get("Currency") or "").strip().upper()[:3] or None
+        if cents > 0:
+            cur.execute("UPDATE student_applications SET funding_requested_cents=?, funding_currency=? WHERE id=?",
+                        (cents, currency, app_id))
+
+    # One-active-allocation index from v4-v10 replaced by a plain index (dropping an index removes no data).
+    cur.execute("DROP INDEX IF EXISTS uq_active_allocation_per_application")
+
+    # --- Pools: cycle restriction and partial-allocation policy --------------------------
+    _ensure_columns(cur, "funding_pools", {
+        "cycle_id": "INTEGER REFERENCES application_cycles(id) ON DELETE RESTRICT",
+        "allow_partial": "INTEGER NOT NULL DEFAULT 1",
+    })
+
+    # --- Contributions: reference, evidence and independent verification ------------------
+    _ensure_columns(cur, "provider_contributions", {
+        "contribution_reference": "TEXT",
+        "evidence_stored_name": "TEXT",
+        "evidence_original_name": "TEXT",
+        "verification_status": "TEXT NOT NULL DEFAULT 'Unverified'",
+        "verified_by_user_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+        "verified_at": "TEXT",
+        "verification_note": "TEXT",
+    })
+    cur.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_contrib_reference
+                   ON provider_contributions(contribution_reference) WHERE contribution_reference IS NOT NULL""")
+    # Contributions already recorded as Received before v11 were the system's available funds and
+    # existing allocations depend on them: they are marked verified once, with an explicit note.
+    cur.execute("""UPDATE provider_contributions SET verification_status='Verified', verified_at=COALESCE(updated_at, created_at),
+                   verification_note='Recorded as received before v11; treated as verified. Review if needed.'
+                   WHERE status='Received' AND verification_status='Unverified' AND verified_at IS NULL
+                   AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key='v11_contributions_migrated')""")
+    cur.execute("INSERT OR IGNORE INTO app_settings(key, value) VALUES('v11_contributions_migrated', CURRENT_TIMESTAMP)")
+    cur.execute("""CREATE TABLE IF NOT EXISTS contribution_adjustments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        contribution_id INTEGER NOT NULL REFERENCES provider_contributions(id) ON DELETE RESTRICT,
+        amount_delta_cents INTEGER NOT NULL CHECK (amount_delta_cents <> 0),
+        reason TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Approved', 'Rejected')),
+        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        decided_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        decided_at TEXT
+    )""")
+
+    # --- Allocation batches (prepare -> approve by a different administrator) ------------
+    cur.execute("""CREATE TABLE IF NOT EXISTS allocation_batches (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pool_id INTEGER NOT NULL REFERENCES funding_pools(id) ON DELETE RESTRICT,
+        status TEXT NOT NULL DEFAULT 'Prepared' CHECK (status IN ('Prepared', 'Approved', 'Cancelled', 'Out of date')),
+        available_cents INTEGER NOT NULL,
+        total_cents INTEGER NOT NULL,
+        allow_partial INTEGER NOT NULL,
+        prepared_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        prepared_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        decided_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        decided_at TEXT,
+        note TEXT
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS allocation_batch_lines (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        batch_id INTEGER NOT NULL REFERENCES allocation_batches(id) ON DELETE CASCADE,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE RESTRICT,
+        queue_position INTEGER NOT NULL,
+        approved_cents INTEGER NOT NULL,
+        previously_allocated_cents INTEGER NOT NULL,
+        proposed_cents INTEGER NOT NULL CHECK (proposed_cents >= 0),
+        result TEXT NOT NULL CHECK (result IN ('Full', 'Partial', 'Waiting'))
+    )""")
+    _ensure_columns(cur, "funding_allocations", {
+        "batch_id": "INTEGER REFERENCES allocation_batches(id) ON DELETE RESTRICT",
+    })
+
+    # --- Disbursements: evidence and failed / reversed outcomes --------------------------
+    _ensure_columns(cur, "application_disbursements", {
+        "evidence_stored_name": "TEXT",
+        "evidence_original_name": "TEXT",
+        "payment_outcome": "TEXT",          # 'Failed' or 'Reversed' (status becomes 'Cancelled')
+        "outcome_reason": "TEXT",
+        "outcome_at": "TEXT",
+        "outcome_by_user_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+    })
+
+    # --- University admissions -----------------------------------------------------------
+    cur.execute("""CREATE TABLE IF NOT EXISTS university_admission_decisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE RESTRICT,
+        decision TEXT NOT NULL CHECK (decision IN ('Accepted by University', 'Rejected by University')),
+        university_reference TEXT NOT NULL,
+        decision_date TEXT NOT NULL,
+        conditions TEXT,
+        programme_start_date TEXT,
+        evidence_stored_name TEXT,
+        evidence_original_name TEXT,
+        recorded_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS university_document_templates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        university_id INTEGER NOT NULL UNIQUE REFERENCES universities(id) ON DELETE RESTRICT,
+        address TEXT,
+        contact TEXT,
+        letterhead TEXT,
+        signatory_name TEXT,
+        signatory_title TEXT,
+        wording TEXT,
+        logo_stored_name TEXT,
+        signature_stored_name TEXT,
+        authorization_status TEXT NOT NULL DEFAULT 'Not authorized'
+            CHECK (authorization_status IN ('Not authorized', 'Authorized', 'Withdrawn')),
+        authorization_reference TEXT,
+        authorization_date TEXT,
+        authorization_evidence_stored_name TEXT,
+        authorization_evidence_original_name TEXT,
+        updated_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS admission_documents (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id) ON DELETE RESTRICT,
+        university_id INTEGER REFERENCES universities(id) ON DELETE RESTRICT,
+        template_id INTEGER REFERENCES university_document_templates(id) ON DELETE RESTRICT,
+        decision_id INTEGER REFERENCES university_admission_decisions(id) ON DELETE RESTRICT,
+        document_type TEXT NOT NULL CHECK (document_type IN ('Admission Status Notice', 'Authorized University Admission Letter')),
+        reference TEXT NOT NULL UNIQUE,
+        verification_code TEXT NOT NULL UNIQUE,
+        version INTEGER NOT NULL DEFAULT 1,
+        supersedes_id INTEGER REFERENCES admission_documents(id) ON DELETE RESTRICT,
+        status TEXT NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft', 'Issued', 'Rejected', 'Revoked', 'Superseded')),
+        content_json TEXT NOT NULL,
+        pdf_stored_name TEXT,
+        prepared_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        prepared_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        issued_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        issued_at TEXT,
+        status_reason TEXT,
+        status_changed_at TEXT,
+        status_changed_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS admission_document_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        document_id INTEGER NOT NULL REFERENCES admission_documents(id) ON DELETE CASCADE,
+        action TEXT NOT NULL,
+        reason TEXT,
+        actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )""")
+
+
+def _v13_document_review_migration(cur):
+    """v13 (2026-11-28): national ID front/back, document review history and reviewer.
+
+    Additive only. Replaced or removed files are no longer deleted: the earlier version is copied into
+    application_document_history (the file stays in private storage) before the current row changes.
+    """
+    _ensure_columns(cur, "application_documents", {
+        "reviewed_by_user_id": "INTEGER REFERENCES users(id)",
+        # v24: what the automatic passport and visa check recognised
+        "document_kind": "TEXT", "record_reference": "TEXT", "record_expires": "TEXT", "record_verification": "TEXT",
+        # v26: details of a GTDC assistance record, notes for staff, and who confirmed it with GTDC
+        "record_gtdc_reference": "TEXT", "record_issued": "TEXT", "check_notes": "TEXT", "checked_holder": "TEXT",
+        "file_digest": "TEXT", "confirmed_with_gtdc_at": "TEXT", "confirmed_with_gtdc_by": "INTEGER"})
+    cur.execute("""CREATE TABLE IF NOT EXISTS application_document_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        application_id INTEGER NOT NULL REFERENCES student_applications(id),
+        document_key TEXT NOT NULL,
+        original_name TEXT NOT NULL,
+        stored_name TEXT NOT NULL,
+        mime_type TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        rejection_reason TEXT,
+        uploaded_at TEXT,
+        reviewed_at TEXT,
+        reviewed_by_user_id INTEGER REFERENCES users(id),
+        archived_reason TEXT NOT NULL,
+        archived_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        archived_by_user_id INTEGER REFERENCES users(id)
+    )""")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_doc_history_app ON application_document_history(application_id, document_key)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_app_docs_status ON application_documents(status, document_key)")
 
 if __name__ == "__main__":
     init_db()

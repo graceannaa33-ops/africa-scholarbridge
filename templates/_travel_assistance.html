@@ -1,0 +1,10 @@
+{#- Passport and visa help. Expects travel, travel_blocked, placement_waits. The link opens in a new tab; the student stays here. -#}
+{% set need = 'passport' if travel_blocked else {'both': 'passport and student visa', 'passport': 'passport', 'visa': 'student visa'}.get(travel.case, 'passport and student visa') %}
+<div class="asb-travel-note" data-travel-help {% if not travel_blocked and not travel.case %}hidden{% endif %}>
+  <h3 class="h5 fw-bold">Don't have your <span data-travel-missing>{{ need|replace(' and ', ' or ') }}</span> yet?</h3>
+  {% if travel_blocked %}<p>You need a passport to continue. You do not need a visa to apply. Your draft is saved while you arrange your passport.</p>
+  {% elif placement_waits %}<p>Your funding application continues without it. The university part waits for your passport only.</p>
+  {% else %}<p>Your application continues while you prepare. A student visa is not needed to apply.</p>{% endif %}
+  <p>You can request private travel-documentation assistance from Global Travel Documentation Centre (GTDC). Visit their website to learn about passport and visa assistance. After receiving your GTDC assistance record, upload it here for verification.</p>
+  <p class="mb-0"><a class="btn btn-primary" href="{{ travel_service_url }}" target="_blank" rel="noopener noreferrer" data-travel-link>Request Passport or Visa Assistance <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a></p>
+</div>

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Email Delivery — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold mb-3">Email delivery</h1>
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <section class="card asb-card mb-4"><div class="card-body">
+        <h2 class="h5 fw-bold">Set-up</h2>
+        <p data-email-configured="{{ 'yes' if configured else 'no' }}">{% if configured %}<span class="badge text-bg-success">Set up</span> Send a test to confirm that it works.{% else %}<span class="badge text-bg-danger">Not set up</span> No email leaves this site: no welcome emails and no password reset links.{% endif %}</p>
+        <ul class="list-unstyled small mb-3">{% for name, present in settings %}<li class="d-flex justify-content-between border-top py-1"><code>{{ name }}</code><span>{{ 'Set' if present else 'Not set' }}</span></li>{% endfor %}</ul>
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" name="action" value="test">Send a test email to me</button></form>
+        <p class="small text-muted mt-2 mb-0">Values are set in the hosting dashboard and are never shown here.</p>
+      </div></section>
+    </div>
+    <div class="col-lg-7">
+      <section class="card asb-card mb-4"><div class="card-body">
+        <h2 class="h5 fw-bold">Welcome emails and admission letter notices</h2>
+        <dl class="row small mb-2">{% for s in ['Sent', 'Waiting', 'Sending', 'Failed', 'Not certain'] %}<dt class="col-6 col-sm-4">{{ s }}</dt><dd class="col-6 col-sm-2" data-count="{{ s }}">{{ counts.get(s, 0) }}</dd>{% endfor %}</dl>
+        {% if unsent %}<form method="post" class="mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-primary btn-sm" name="action" value="resend">Try {{ unsent }} unsent again</button></form>{% endif %}
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Emails"><table class="table table-sm small align-middle"><thead><tr><th scope="col">Student</th><th scope="col">Email</th><th scope="col">Result</th></tr></thead><tbody>
+          {% for r in rows %}{% set unsure = r.status == 'Failed' and r.error in uncertain %}<tr><td><a href="{{ url_for('admin_account_detail', user_id=r.user_id) }}">{{ r.full_name }}</a></td><td>{{ 'Welcome' if r.kind == 'welcome' else 'Admission letter' }}<div class="text-muted text-nowrap">{{ r.created_at[:16] }}</div></td>
+            <td><span class="badge text-bg-{{ 'warning' if unsure else {'Sent': 'success', 'Failed': 'danger'}.get(r.status, 'secondary') }}" data-email-status>{{ 'Not certain' if unsure else r.status }}</span>{% if r.error %}<div class="text-muted">{{ errors.get(r.error, r.error) }}</div>{% endif %}
+              {% if tries.get(r.id) %}<details><summary>{{ tries[r.id]|length }} tr{{ 'y' if tries[r.id]|length == 1 else 'ies' }}</summary>{% for t in tries[r.id] %}<div>{{ t.number }}. {{ t.started_at[:16] }}: {{ errors.get(t.result, t.result) }}</div>{% endfor %}</details>{% endif %}
+              {% if unsure %}<form method="post" class="mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="delivery_id" value="{{ r.id }}"><button class="btn btn-sm btn-outline-primary" name="action" value="repeat" data-confirm="This message may have arrived already. Send it again anyway?">Send again</button></form>{% endif %}</td></tr>
+          {% else %}<tr><td colspan="3" class="text-muted">No messages yet.</td></tr>{% endfor %}</tbody></table></div>
+        <ul class="small text-muted mb-0 ps-3"><li><strong>Sent</strong>: the mail server accepted the message.</li><li><strong>Failed</strong>: it did not leave. It is safe to try again. Connection problems are repeated automatically up to three times.</li>
+          <li><strong>Not certain</strong>: the connection or the website stopped at the moment of sending. Nobody can know whether it arrived, so it is never repeated automatically. Look in the sent mail of your mail provider, or ask the student, then decide.</li>
+          <li>Accounts created before version 26 have no record and receive nothing.</li></ul>
+      </div></section>
+    </div>
+  </div>
+</div>
+{% endblock %}

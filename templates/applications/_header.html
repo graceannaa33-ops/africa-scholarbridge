@@ -1,0 +1,9 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><p class="text-primary fw-bold small text-uppercase mb-1">{{ pathway_info.short }} · {{ application.reference }}{% if application.status != 'Draft' %} · {{ application.status|student_status }}{% endif %}</p>
+    <h1 class="h4 fw-bold mb-0">Step {{ step_number }} of {{ step_total }} — {{ step_title }}</h1>{% if step_part %}<p class="small text-muted mb-0" data-step-part>{{ step_part }}</p>{% endif %}</div>
+  <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary btn-sm" href="{{ url_for('compare_applications') }}">Compare applications</a>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('dashboard') }}">My Applications</a></div>
+</div>
+{% include 'applications/_steps.html' %}
+{% if application.status_reason and application.status in ['Additional Information Required','Documents Required'] %}
+<div class="alert alert-warning"><strong>Correction requested:</strong> {{ application.status_reason }}</div>{% endif %}

@@ -2,65 +2,72 @@
 {% block title %}Admin — Funding Opportunities{% endblock %}
 {% block content %}
 <div class="container py-4">
-  <h2 class="fw-bold mb-3">Funding Opportunities</h2>
+  <div class="asb-page-head"><h1 class="h3 fw-bold">Scholarships and Funding Opportunities</h1><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_scholarship_interest') }}">Student interest</a>{% if can('export_reports') %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_opportunities_export') }}">Download all (CSV)</a>{% endif %}</div></div>
+  <p class="text-muted">Students see an opportunity after it is verified against the official source. Editing it returns it to Pending until you verify it again.</p>
   {% include 'admin/_nav.html' %}
 
   <div class="row g-4">
-    <div class="col-lg-5">
-      <div class="card asb-card">
-        <div class="card-body">
-          <h5 class="fw-bold">Add Opportunity</h5>
-          <form method="POST">
-            <div class="mb-2"><label class="form-label">Program</label>
-              <select name="program_id" class="form-select" required>
-                {% for p in programs %}<option value="{{ p.id }}">{{ p.org_name }} — {{ p.name }}</option>{% endfor %}
+    <div class="col-12">
+      <details class="card asb-card"><summary class="card-body fw-semibold">Add scholarship or funding opportunity</summary>
+        <div class="card-body pt-0">
+          <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2"><label class="form-label" for="no-prov">Scholarship provider</label>
+              <select id="no-prov" name="organization_id" class="form-select" data-searchable><option value="">Choose a provider (for scholarships)…</option>{% for p in providers %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+              <div class="form-text">Not in the list? <a href="{{ url_for('admin_organizations') }}">Add the provider first</a>.</div></div>
+            <div class="mb-2"><label for="f-program-id" class="form-label">Or an existing funding programme</label>
+              <select id="f-program-id" name="program_id" class="form-select">
+                {% for p in programs %}<option value="{{ p.id }}" {{ 'selected' if p.org_name == 'Africa ScholarBridge' }}>{{ p.org_name }} — {{ p.name }}</option>{% endfor %}
               </select>
             </div>
-            <div class="mb-2"><label class="form-label">Title</label><input type="text" name="title" class="form-control" required></div>
-            <div class="mb-2"><label class="form-label">Funding Type</label><input type="text" name="funding_type" class="form-control" placeholder="Scholarship / Grant / Fellowship / Sponsorship" required></div>
-            <div class="mb-2"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+            <div class="mb-2"><label for="f-title" class="form-label">Title</label><input id="f-title" type="text" name="title" class="form-control" required></div>
+            <div class="mb-2"><label for="f-funding-type" class="form-label">Funding category</label><input id="f-funding-type" type="text" name="funding_type" class="form-control" list="funding-categories" required><datalist id="funding-categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist></div>
+            <div class="mb-2"><label for="f-description" class="form-label">Description</label><textarea id="f-description" name="description" class="form-control" rows="2"></textarea></div>
             <div class="row g-2">
-              <div class="col-6"><label class="form-label small">Amount</label><input type="text" name="amount" class="form-control"></div>
-              <div class="col-6"><label class="form-label small">Coverage</label><input type="text" name="coverage" class="form-control"></div>
-              <div class="col-6"><label class="form-label small">Eligible Countries (csv)</label><input type="text" name="eligible_countries" class="form-control" placeholder="Kenya, Uganda or All"></div>
-              <div class="col-6"><label class="form-label small">Education Levels (csv)</label><input type="text" name="education_levels" class="form-control" placeholder="Undergraduate, Master's"></div>
-              <div class="col-6"><label class="form-label small">Fields (csv)</label><input type="text" name="fields" class="form-control" placeholder="All or specific fields"></div>
-              <div class="col-6"><label class="form-label small">Study Destination</label><input type="text" name="study_destination" class="form-control"></div>
-              <div class="col-6"><label class="form-label small">Open Date</label><input type="date" name="open_date" class="form-control"></div>
-              <div class="col-6"><label class="form-label small">Close Date</label><input type="date" name="close_date" class="form-control"></div>
+              <div class="col-6"><label for="f-amount" class="form-label small">Amount</label><input id="f-amount" type="text" name="amount" class="form-control"></div>
+              <div class="col-6"><label for="f-coverage" class="form-label small">Coverage</label><input id="f-coverage" type="text" name="coverage" class="form-control"></div>
+              <div class="col-6"><label for="f-eligible-countries" class="form-label small">Eligible Countries (csv)</label><input id="f-eligible-countries" type="text" name="eligible_countries" class="form-control" placeholder="Kenya, Uganda or All"></div>
+              <div class="col-6"><label for="f-education-levels" class="form-label small">Education Levels (csv)</label><input id="f-education-levels" type="text" name="education_levels" class="form-control" placeholder="Undergraduate, Master's"></div>
+              <div class="col-6"><label for="f-fields" class="form-label small">Fields (csv)</label><input id="f-fields" type="text" name="fields" class="form-control" placeholder="All or specific fields"></div>
+              <div class="col-6"><label for="f-study-destination" class="form-label small">Study Destination</label><input id="f-study-destination" type="text" name="study_destination" class="form-control"></div>
+              <div class="col-6"><label for="f-open-date" class="form-label small">Open Date</label><input id="f-open-date" type="date" name="open_date" class="form-control"></div>
+              <div class="col-6"><label for="f-close-date" class="form-label small">Close Date</label><input id="f-close-date" type="date" name="close_date" class="form-control"></div>
             </div>
-            <div class="mb-2 mt-2"><label class="form-label">Eligibility Notes</label><textarea name="eligibility_notes" class="form-control" rows="2"></textarea></div>
-            <div class="mb-2"><label class="form-label">Requirements</label><textarea name="requirements" class="form-control" rows="2"></textarea></div>
-            <div class="mb-2"><label class="form-label">Required Documents</label><textarea name="required_documents" class="form-control" rows="2"></textarea></div>
+            <div class="mb-2 mt-2"><label for="f-eligibility-notes" class="form-label">Eligibility Notes</label><textarea id="f-eligibility-notes" name="eligibility_notes" class="form-control" rows="2"></textarea></div>
+            <div class="mb-2"><label for="f-requirements" class="form-label">Requirements</label><textarea id="f-requirements" name="requirements" class="form-control" rows="2"></textarea></div>
+            <div class="mb-2"><label for="f-required-documents" class="form-label">Required Documents</label><textarea id="f-required-documents" name="required_documents" class="form-control" rows="2"></textarea></div>
             <div class="mb-2">
-              <label class="form-label">Application Method</label>
-              <select name="application_method" class="form-select">
-                <option>Partner Application</option><option>Official External Application</option><option>Funding Match</option>
+              <label for="f-application-method" class="form-label">Application Method</label>
+              <select id="f-application-method" name="application_method" class="form-select">
+                <option value="Official External Application" selected>Directly to the provider (scholarship directory)</option><option value="Funding Match">Central Africa ScholarBridge application</option><option>Partner Application</option>
               </select>
             </div>
-            <div class="mb-2"><label class="form-label">Official Application URL</label><input type="url" name="application_url" class="form-control"></div>
-            <div class="form-check mb-2"><input type="checkbox" name="fully_funded" class="form-check-input" id="ff2"><label class="form-check-label" for="ff2">Fully Funded</label></div>
+            <div class="mb-2"><label for="f-application-url" class="form-label">Provider's web page (staff only)</label><input id="f-application-url" type="url" name="application_url" class="form-control"><div class="form-text">Needed for checking. Students never see it. Use the provider's own site only.</div></div>
+            <div class="mb-2"><label for="f-application-instructions" class="form-label">How to apply (shown to students, without links)</label><textarea id="f-application-instructions" name="application_instructions" class="form-control" rows="2" maxlength="2000"></textarea></div>
+            <div class="row g-2 mb-2"><div class="col-md-4"><label class="form-label" for="no-level">Funding</label><select id="no-level" name="funding_level" class="form-select">{% for x in funding_levels|reverse %}<option>{{ x }}</option>{% endfor %}</select></div>
+              <div class="col-md-4"><label class="form-label" for="no-state">Status confirmed by the provider</label><select id="no-state" name="application_state" class="form-select"><option value="">Work it out from the dates</option>{% for x in states %}<option>{{ x }}</option>{% endfor %}</select></div>
+              <div class="col-md-4"><label class="form-label" for="no-time">Note about dates</label><input id="no-time" name="timing_note" class="form-control" maxlength="500"></div>
+              <div class="col-12 form-text mt-0">With both dates, the status changes by itself. Choose OPEN only when the provider says so; without both dates it lasts {{ confirmation_days }} days and then needs a new check.</div></div>
             <div class="mb-2">
-              <label class="form-label">Verification Status</label>
-              <select name="verification_status" class="form-select"><option>Verified</option><option>Pending</option><option>Unverified</option></select>
+              <label for="f-verification-status" class="form-label">Verification Status</label>
+              <select id="f-verification-status" name="verification_status" class="form-select"><option selected>Pending</option><option>Unverified</option></select><div class="form-text">New opportunities always start Pending Verification.</div>
             </div>
 
             <hr>
-            <h6 class="fw-bold">🏦 Payment / Payout Requirements</h6>
+            <h6 class="fw-bold">Payment / Payout Requirements</h6>
             <p class="small text-muted">Set from this provider's own real disbursement process - never guessed.</p>
             <div class="row g-2">
               <div class="col-6">
-                <label class="form-label small">Bank Details Required?</label>
-                <select name="bank_details_required" class="form-select">
+                <label for="f-bank-details-required" class="form-label small">Bank Details Required?</label>
+                <select id="f-bank-details-required" name="bank_details_required" class="form-select">
                   <option value="FALSE">FALSE — provider never needs bank details</option>
                   <option value="TRUE">TRUE — provider always needs bank details</option>
                   <option value="PROVIDER_SPECIFIC">PROVIDER_SPECIFIC — varies, confirmed later</option>
                 </select>
               </div>
-              <div class="col-6"><label class="form-label small">Payment Method</label>
-                <input type="text" name="payment_method" class="form-control" placeholder="e.g. Bank transfer"></div>
-              <div class="col-6"><label class="form-label small">Payment Currency</label>
-                <input type="text" name="payment_currency" class="form-control" placeholder="e.g. KES"></div>
+              <div class="col-6"><label for="f-payment-method" class="form-label small">Payment Method</label>
+                <input id="f-payment-method" type="text" name="payment_method" class="form-control" placeholder="e.g. Bank transfer"></div>
+              <div class="col-6"><label for="f-payment-currency" class="form-label small">Payment Currency</label>
+                <input id="f-payment-currency" type="text" name="payment_currency" class="form-control" placeholder="e.g. KES"></div>
               <div class="col-6 d-flex align-items-end gap-3">
                 <div class="form-check"><input type="checkbox" name="mobile_money_supported" class="form-check-input" id="mms2"><label class="form-check-label small" for="mms2">Mobile Money OK</label></div>
                 <div class="form-check"><input type="checkbox" name="international_transfer_supported" class="form-check-input" id="its2"><label class="form-check-label small" for="its2">Int'l Transfer OK</label></div>
@@ -70,36 +77,46 @@
             <button type="submit" class="btn btn-primary w-100 mt-3">Add Opportunity</button>
           </form>
         </div>
-      </div>
+      </details>
+      <details class="card asb-card mt-3"><summary class="card-body fw-semibold">Import scholarships (CSV)</summary><div class="card-body pt-0"><p class="small text-muted">Download the CSV, add or complete lines, and upload it again. Records are matched by provider and title. Blank cells never erase information. Added and changed records wait for your verification, and nothing is saved if any line has a problem.</p>
+        <form method="POST" action="{{ url_for('admin_opportunities_import') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="visually-hidden" for="scsv">CSV file</label><input id="scsv" class="form-control" style="max-width:360px" type="file" name="file" accept=".csv" required><button class="btn btn-primary">Import</button></form></div></details>
     </div>
-    <div class="col-lg-7">
+    <div class="col-12">
       <div class="card asb-card">
         <div class="card-body">
-          <h5 class="fw-bold">All Opportunities</h5>
-          <table class="table table-sm">
-            <thead><tr><th>Title</th><th>Org</th><th>Status</th><th>Verified</th><th>🏦 Bank Details</th><th></th></tr></thead>
+          <h2 class="h5 fw-bold">All opportunities</h2>
+          <div class="d-flex flex-wrap gap-2 mb-3">{% set buttons = namespace(x=[('', 'All')]) %}{% for x in statuses %}{% set buttons.x = buttons.x + [(x, x ~ ' (' ~ counts[x] ~ ')')] %}{% endfor %}{% for v, l in buttons.x + [('pending', 'Awaiting verification'), ('check', 'Check again'), ('archived', 'Archived')] %}<a class="btn btn-sm {{ 'btn-primary' if show == v else 'btn-outline-primary' }}" href="{{ url_for('admin_opportunities', show=v or None, q=q or None) }}">{{ l }}</a>{% endfor %}</div>
+          <form method="GET" class="d-flex gap-2 mb-3" role="search" style="max-width:520px">{% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}<input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Scholarship or provider" aria-label="Scholarship or provider"><button class="btn btn-outline-primary">Search</button></form>
+          <p class="small text-muted">“Check again” lists records last checked more than {{ confirmation_days }} days ago.</p>
+          <div class="table-responsive"><table class="table table-sm">
+            <thead><tr><th>Title</th><th>Provider</th><th>Status</th><th>Listing</th><th>Verified</th><th>Dates</th><th>Interested</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
             <tbody>
             {% for o in opportunities %}
               <tr>
                 <td>{{ o.title }} {% if o.is_demo %}<span class="badge bg-secondary">Demo</span>{% endif %}</td>
                 <td class="small">{{ o.org_name }}</td>
-                <td><span class="badge {{ 'bg-success' if o.is_open else 'bg-secondary' }}">{{ 'Open' if o.is_open else 'Closed' }}</span></td>
-                <td><span class="badge {{ 'bg-success' if o.verification_status == 'Verified' else 'bg-warning text-dark' }}">{{ o.verification_status }}</span></td>
-                <td><span class="badge {{ 'bg-warning text-dark' if o.bank_details_required == 'TRUE' else 'bg-info text-dark' if o.bank_details_required == 'PROVIDER_SPECIFIC' else 'bg-secondary' }}">{{ o.bank_details_required }}</span></td>
-                <td class="d-flex gap-1">
-                  <form method="POST" action="{{ url_for('admin_toggle_opportunity', opp_id=o.id) }}">
-                    <button class="btn btn-sm btn-outline-secondary">{{ 'Close' if o.is_open else 'Reopen' }}</button>
+                <td>{% with is_admin_area = true, status = o.shown_status %}{% include '_scholarship_status.html' %}{% endwith %}</td>
+                <td><span class="badge {{ 'bg-success' if o.is_open and o.verification_status == 'Verified' and not o.archived_at else 'bg-secondary' }}">{{ 'Hidden' if not o.is_open or o.archived_at else ('Shown' if o.verification_status == 'Verified' else 'Not shown') }}</span></td>
+                <td><span class="badge {{ 'bg-success' if o.display_verification_status == 'Verified' else 'bg-warning text-dark' }}">{{ o.display_verification_status }}</span></td>
+                <td class="small text-nowrap">{{ o.open_date or '—' }}<br>{{ o.close_date or '—' }}</td>
+                <td>{{ o.interested }}</td>
+                <td><div class="d-flex flex-wrap gap-1">
+                  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_edit_opportunity', opp_id=o.id) }}">Edit</a>
+                  <form method="POST" action="{{ url_for('admin_toggle_opportunity', opp_id=o.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-secondary">{{ 'Hide' if o.is_open else 'Show' }}</button>
                   </form>
                   {% if o.verification_status != 'Verified' %}
-                  <form method="POST" action="{{ url_for('admin_verify_opportunity', opp_id=o.id) }}">
+                  <form method="POST" action="{{ url_for('admin_verify_opportunity', opp_id=o.id) }}" class="d-flex gap-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="url" name="verification_source" class="form-control form-control-sm" placeholder="Official source URL" aria-label="Official source of {{ o.title }}" required>
                     <button class="btn btn-sm btn-outline-success">Verify</button>
                   </form>
                   {% endif %}
-                </td>
+                  {% if not o.archived_at %}<form method="POST" action="{{ url_for('admin_archive_opportunity', opp_id=o.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger">Archive</button></form>{% else %}<form method="POST" action="{{ url_for('admin_restore_opportunity', opp_id=o.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary">Restore</button></form>{% endif %}
+                </div></td>
               </tr>
             {% endfor %}
             </tbody>
-          </table>
+          </table></div>
         </div>
       </div>
     </div>

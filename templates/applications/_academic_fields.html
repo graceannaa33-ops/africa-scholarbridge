@@ -1,0 +1,47 @@
+{#- Academic Background (v8): choose the current education level, then answer only that level's questions.
+    Expects `academic` context: levels, questions (level -> list), slugs (level -> slug), years, countries, data.
+    Inputs are named "<level-slug>__<key>" so only the selected level's answers are read on the server,
+    even without JavaScript. -#}
+{% set d = academic.data %}
+{% set current = academic.current %}
+<div class="col-md-6"><label class="form-label fw-semibold" for="edu-status">Current education status</label>
+  <select class="form-select" id="edu-status" name="Current Education Status"><option value="">Select…</option>{% for s in academic.statuses %}<option {{ 'selected' if d.get('Current Education Status') == s }}>{{ s }}</option>{% endfor %}</select></div>
+<fieldset class="col-12">
+  <legend class="form-label fw-semibold fs-6">Current level of education <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
+  <p class="small text-muted mb-2">Select the highest level you have completed or are studying now — not the qualification you want to study next. If you have finished secondary school and want to start a Bachelor's degree, choose <strong>Secondary School Completed</strong>.</p>
+  <div class="asb-choice-grid">
+    {% for level in academic.levels %}
+    <input class="btn-check" type="radio" name="Education Level" id="edu-level-{{ academic.slugs[level] }}" value="{{ level }}" {{ 'checked' if current == level }} autocomplete="off" data-level-choice="{{ academic.slugs[level] }}">
+    <label class="btn btn-outline-primary asb-choice-card" for="edu-level-{{ academic.slugs[level] }}">{{ level }}</label>
+    {% endfor %}
+  </div>
+  {% if d.get('Education Level') and d.get('Education Level') not in academic.levels %}
+  <p class="small text-warning-emphasis mt-2 mb-0">Your earlier answer was “{{ d.get('Education Level') }}”. Please choose the option that describes you now.</p>
+  {% endif %}
+</fieldset>
+
+{% for level in academic.levels %}{% set slug = academic.slugs[level] %}
+<div class="col-12" data-level-questions="{{ slug }}" {% if current != level %}hidden{% endif %}>
+  <div class="row g-3">
+    <div class="col-12"><h3 class="h6 fw-bold mb-0 mt-2">{{ level }}</h3></div>
+    {% for key, label, kind, options, required in academic.questions[level] %}
+    {% set fid = slug ~ '-' ~ loop.index %}
+    {% set value = d.get(key, '') if current == level else '' %}
+    <div class="col-md-6">
+      <label class="form-label fw-semibold" for="{{ fid }}">{{ label }}{% if required %} <span class="text-danger" aria-hidden="true">*</span>{% else %} <span class="text-muted fw-normal">(Optional)</span>{% endif %}</label>
+      {% if kind == 'text' %}
+      <input class="form-control" id="{{ fid }}" name="{{ slug }}__{{ key }}" maxlength="200" value="{{ value }}" autocomplete="off" {% if current != level %}disabled{% endif %}>
+      {% else %}
+      {% set opts = academic.years if kind == 'year' else (academic.countries if kind == 'country' else options) %}
+      <select class="form-select" id="{{ fid }}" name="{{ slug }}__{{ key }}" {% if kind == 'country' %}data-searchable{% endif %} {% if current != level %}disabled{% endif %}>
+        <option value="">{{ 'Select year…' if kind == 'year' else ('Select country…' if kind == 'country' else 'Select…') }}</option>
+        {% for o in opts %}<option {{ 'selected' if value == o }}>{{ o }}</option>{% endfor %}
+        {% if value and value not in opts %}<option value="" disabled selected>Earlier answer: {{ value }} — please choose an option</option>{% endif %}
+      </select>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+<p class="col-12 small text-muted mb-0" data-level-hint {% if current %}hidden{% endif %}>Choose your current level of education to see the questions that apply to you.</p>

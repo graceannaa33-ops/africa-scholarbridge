@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Student Interest — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Student Interest in Scholarships</h1>
+  <p class="text-muted">Students record this themselves. It is not an application, and nothing was sent to a provider.</p>
+  {% if top %}<section class="card asb-card mb-3"><div class="card-body"><h2 class="h6 fw-bold">Most followed</h2><ul class="list-unstyled mb-0 small">{% for t in top %}<li class="d-flex justify-content-between gap-3 py-1"><span>{{ t.title }}</span><strong>{{ t.n }}</strong></li>{% endfor %}</ul></div></section>{% endif %}
+  <form class="row g-2 mb-3"><div class="col-sm-6"><label class="visually-hidden" for="iq">Search</label><input id="iq" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Student, scholarship or provider"></div>
+    <div class="col-sm-4"><label class="visually-hidden" for="is">Progress</label><select id="is" class="form-select" name="status"><option value="">Any progress</option>{% for x in statuses %}<option {{ 'selected' if status == x }}>{{ x }}</option>{% endfor %}</select></div><div class="col-sm-2"><button class="btn btn-outline-primary w-100">Filter</button></div></form>
+  <div class="table-responsive card asb-card"><table class="table align-middle mb-0"><thead><tr><th>Student</th><th>Country</th><th>Scholarship</th><th>Progress</th><th>Updated</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td>{{ r.full_name }}<div class="small text-muted">{{ r.email }}</div></td><td>{{ r.country or '—' }}</td><td>{{ r.title }}<div class="small text-muted">{{ r.org_name }}</div></td><td>{{ r.status }}</td><td class="small text-nowrap">{{ (r.updated_at or '')[:10] }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-muted py-4">No student has expressed interest yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

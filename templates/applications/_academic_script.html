@@ -1,0 +1,21 @@
+<script nonce="{{ csp_nonce() }}">
+// Show only the questions for the selected education level; hidden levels' inputs are disabled
+// so they are neither validated nor submitted.
+(function () {
+  var scope = document.querySelector('[data-academic-scope]');
+  if (!scope) return;
+  function update() {
+    var checked = scope.querySelector('input[name="Education Level"]:checked');
+    var slug = checked ? checked.getAttribute('data-level-choice') : '';
+    scope.querySelectorAll('[data-level-questions]').forEach(function (block) {
+      var on = block.getAttribute('data-level-questions') === slug;
+      block.hidden = !on;
+      block.querySelectorAll('input, select, textarea').forEach(function (el) { el.disabled = !on; });
+    });
+    var hint = scope.querySelector('[data-level-hint]');
+    if (hint) hint.hidden = !!slug;
+  }
+  scope.querySelectorAll('input[name="Education Level"]').forEach(function (r) { r.addEventListener('change', update); });
+  update();
+})();
+</script>

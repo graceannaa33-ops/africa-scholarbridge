@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}Review {{ application.reference }} — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  {% include 'admin/_nav.html' %}
+  <a href="{{ url_for('admin_applications') }}">← All applications</a>
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mt-2 mb-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">{{ application.full_name }}</h1>
+      <p class="mb-0 small text-muted">{{ application.reference }} · {{ application.email }} · revision {{ application.revision or 1 }}</p>
+      {% if can('message_students') %}<a class="btn btn-sm btn-outline-primary mt-1" href="{{ url_for('admin_message_thread', student_id=application.student_id) }}">Message student</a>{% endif %}{% if pathway_info.admission %} <a class="btn btn-sm btn-outline-primary mt-1" href="{{ url_for('admin_admission_detail', application_id=application.id) }}">University admission</a>{% endif %}
+      <span class="badge text-bg-primary mt-1">{{ pathway_info.short }}</span>
+    </div>
+    <span class="badge fs-6 asb-status asb-status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status }}</span>
+  </div>
+  {#- One clear "what to do next" line, based only on recorded facts. -#}
+  {% set open_disb = disbursements|selectattr('status', 'equalto', 'Disbursement Pending')|first %}
+  {% if application.status in ['Draft', 'Withdrawn'] %}{% set next_step = 'Nothing to do yet — the student has not submitted this application.' %}
+  {% elif application.status in ['Additional Information Required', 'Documents Required'] %}{% set next_step = 'Waiting for the student to send the corrections you requested.' %}
+  {% elif (application.verification_status or 'Not Started') != 'Verified' %}{% set next_step = 'Check the answers and documents, then record the staff verification.' %}
+  {% elif pathway_info.funding and application.funding_status in ['Submitted', 'Under Review', 'Eligible'] %}{% set next_step = 'Record the funding decision (Approved or Declined, with a reason).' %}
+  {% elif application.funding_status == 'Approved' and not allocation %}{% set next_step = 'Waiting in the funding queue. Funds are allocated in submission order from Funding & payments → Allocate funding.' %}
+  {% elif application.funding_status == 'Approved' and bank and bank.review_status != 'Verified' %}{% set next_step = 'Verify the bank or mobile money details.' %}
+  {% elif application.funding_status == 'Approved' %}{% set next_step = 'Start the disbursement (a second administrator approves it).' %}
+  {% elif open_disb %}{% set next_step = 'A payment is in progress: a second administrator approves it, then record the transaction reference.' %}
+  {% elif pathway_info.admission and application.admission_status in ['Submitted', 'Under Review'] %}{% set next_step = 'Open University Admissions, assess the application and prepare it for the university.' %}
+  {% elif pathway_info.admission and application.admission_status == 'Preparing University Application' %}{% set next_step = 'Send the application to the university, then record the submission in University Admissions.' %}
+  {% elif pathway_info.admission and application.admission_status in ['Submitted to University', 'University Decision Pending'] %}{% set next_step = 'Open University Admissions to record the university\'s decision when it arrives.' %}
+  {% elif pathway_info.admission and application.admission_status == 'Accepted by University' and application.final_stage != 'Application Completed' %}{% set next_step = 'Follow the student\'s passport and visa preparation in University Admissions.' %}
+  {% else %}{% set next_step = 'No action needed right now.' %}{% endif %}
+  <div class="alert alert-primary d-flex gap-2 align-items-start" data-next-step><i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i><div><strong>Next step:</strong> {{ next_step }}</div></div>
+  {% if application.status_reason %}<div class="alert alert-secondary small"><strong>Latest message sent to student:</strong> {{ application.status_reason }}</div>{% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <section class="card asb-card mb-4"><div class="card-body">
+        <h2 class="h5 fw-bold">Overview</h2>
+        <p class="mb-1"><strong>Intended university:</strong> {{ application.university_name or 'Not selected' }}{% if application.university_country %}, {{ application.university_country }}{% endif %}</p>
+        <p class="mb-1"><strong>Funding cycle:</strong> {% if cycle %}{{ cycle.name }} · disbursement {{ disbursement_label(cycle) }}{% else %}Not yet associated{% if application.status != 'Draft' %} (submitted before cycles were introduced){% else %} (assigned on submission){% endif %}{% endif %}</p>
+        {% if not cycle and application.status != 'Draft' and can('manage_cycles') %}
+        <form method="post" class="row g-2 small mb-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="associate_cycle">
+          <div class="col-md-5"><label class="visually-hidden" for="assoc-cycle">Cycle</label><select id="assoc-cycle" class="form-select form-select-sm" name="cycle_id">{% for c in all_cycles %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+          <div class="col-md-5"><label class="visually-hidden" for="assoc-note">Reason</label><input id="assoc-note" class="form-control form-control-sm" name="note" maxlength="500" placeholder="Reason (required)"></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100" data-confirm="Associate this application with the selected cycle?">Associate</button></div>
+        </form>{% endif %}
+        <p class="mb-1"><strong>Verification:</strong> {{ application.verification_status or 'Not Started' }}{% if application.verification_note %} <span class="small text-muted">— {{ application.verification_note }}</span>{% endif %}</p>
+        {% if choices %}<p class="mb-0 small text-muted">Programmes noted before v5 (kept on record; applicants no longer select programmes): {{ choices|map(attribute='title')|join(', ') }}</p>{% endif %}
+        <div class="mt-3">{% include 'applications/_component_status.html' %}</div>
+      </div></section>
+
+      <section class="card asb-card mb-4"><div class="card-body">
+        <h2 class="h5 fw-bold">Application answers</h2>
+        {% for key, title, rows in groups %}
+        <details class="border-bottom py-2" {{ 'open' if loop.first }}><summary class="fw-semibold">{{ title }}</summary>
+          <div class="mt-1">{% for label, value in rows %}<div class="row border-bottom py-1 small"><div class="col-md-5 text-muted">{{ label }}</div><div class="col">{{ value or '—' }}</div></div>{% endfor %}</div></details>
+        {% endfor %}
+        {% if historical or extra %}
+        <details class="py-2"><summary class="small text-muted">Answers from earlier versions of the form ({{ (historical|length) + (extra|length) }})</summary>
+          <div class="mt-1">{% for label, value in historical + extra %}<div class="row border-bottom py-1 small"><div class="col-md-5 text-muted">{{ label }}</div><div class="col">{{ value }}</div></div>{% endfor %}</div></details>
+        {% endif %}
+      </div></section>
+
+      <section class="card asb-card mb-4"><div class="card-body">
+        <h2 class="h5 fw-bold">Supporting documents</h2>
+        {% for key, label, requirement in checklist %}{% set item = documents|selectattr('document_key','equalto',key)|first %}
+        {% if requirement != 'Not applicable' or item %}
+        <div class="border-bottom py-2">
+          <div class="d-flex justify-content-between flex-wrap gap-2"><strong>{{ label }} <span class="small text-muted fw-normal">({{ requirement }})</span></strong>
+            <span class="badge text-bg-{% if item and item.status=='Verified' %}success{% elif item and item.status=='Rejected' %}danger{% elif item %}warning{% else %}secondary{% endif %}">{{ status_labels.get(item.status, item.status) if item else ('Missing' if requirement == 'Required' else 'Not provided') }}</span></div>
+          {% if item %}
+          <div class="small text-muted">{{ item.original_name }} · {{ (item.size_bytes/1024)|round|int }} KB · {{ item.uploaded_at }}
+            · <a href="{{ url_for('admin_application_document', application_id=application.id, document_id=item.id, view=1) }}" target="_blank" rel="noopener">View</a>
+            · <a href="{{ url_for('admin_application_document', application_id=application.id, document_id=item.id) }}">Download</a></div>
+          {% with doc = item %}{% include 'admin/_document_kind.html' %}{% endwith %}
+          {% if item.status == 'Rejected' and item.rejection_reason %}<div class="small text-danger">Rejected: {{ item.rejection_reason }}</div>{% endif %}
+          {% if can('review_applications') %}
+          <form method="post" class="d-flex flex-wrap gap-2 mt-1 align-items-center"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="document"><input type="hidden" name="document_id" value="{{ item.id }}">
+            {% with doc = item, confirm_id = 'gtdc-' ~ item.id %}{% include 'admin/_gtdc_confirm.html' %}{% endwith %}
+            {% if item.status != 'Verified' %}<button class="btn btn-sm btn-success" name="document_status" value="Verified">Accept</button>{% endif %}
+            {% if item.status != 'Rejected' %}<input class="form-control form-control-sm" style="max-width: 18rem" name="reason" placeholder="Reason (needed to reject)" aria-label="Rejection reason for {{ label }}">
+            <button class="btn btn-sm btn-outline-danger" name="document_status" value="Rejected">Reject</button>{% endif %}
+            {% if item.status != 'Pending Review' %}<button class="btn btn-sm btn-link" name="document_status" value="Pending Review">Reopen review</button>{% endif %}
+          </form>{% endif %}
+          {% endif %}
+          {% set earlier = document_history|selectattr('document_key','equalto',key)|list %}
+          {% if earlier %}<details class="small mt-1"><summary>Earlier uploads ({{ earlier|length }})</summary>
+            {% for h in earlier %}<div><a href="{{ url_for('admin_application_document_history', application_id=application.id, history_id=h.id, view=1) }}" target="_blank" rel="noopener">{{ h.original_name }}</a> · {{ (h.uploaded_at or '')[:10] }} · {{ h.status }}{% if h.rejection_reason %} ({{ h.rejection_reason }}){% endif %} · {{ h.archived_reason }}</div>{% endfor %}
+          </details>{% endif %}
+        </div>{% endif %}{% endfor %}
+      </div></section>
+
+      <details class="card asb-card mb-4"><summary class="card-body fw-semibold">History ({{ history|length }})</summary><div class="card-body pt-0">
+        {% for item in history %}<div class="border-start border-3 ps-3 py-1 mb-1 small"><strong>{{ item.status }}</strong> · {{ item.created_at }}{% if item.note %}<div class="text-muted">{{ item.note }}</div>{% endif %}</div>{% endfor %}
+        {% if revisions %}<h3 class="h6 fw-bold mt-3">Submitted revisions</h3>{% for r in revisions %}<div class="small">Revision {{ r.revision }} · {{ r.note }} · {{ r.created_at }}</div>{% endfor %}{% endif %}
+      </div></details>
+    </div>
+
+    <div class="col-lg-5">
+      {% if can('review_applications') and application.status not in ['Draft', 'Withdrawn'] %}
+      <section class="card asb-card mb-4 border-primary"><div class="card-body">
+        <h2 class="h5 fw-bold">Decisions</h2>
+        {% if pathway_info.admission %}
+        <form method="post" class="border rounded-3 p-3 mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="admission_status">
+          <h3 class="h6 fw-bold">University admission <span class="badge text-bg-light border">{{ application.admission_status or '—' }}</span></h3>
+          <label class="form-label small" for="adm-status">Record status</label>
+          <select id="adm-status" class="form-select form-select-sm mb-2" name="component_status">{% for s in admission_settable %}<option {{ 'selected' if application.admission_status == s }}>{{ s }}</option>{% endfor %}</select>
+          <input class="form-control form-control-sm mb-2" name="note" maxlength="1000" placeholder="Note (required when asking for more information)" aria-label="Admission note">
+          <p class="small text-muted mb-2">Processing steps only. The university's own decision and any admission documents are recorded in <a href="{{ url_for('admin_admission_detail', application_id=application.id) }}">University Admissions</a>.</p>
+          <button class="btn btn-sm btn-primary" data-confirm="Record this admission status and notify the student?">Save admission status</button>
+        </form>{% endif %}
+        <form method="post" class="border rounded-3 p-3 mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="verification_status">
+          <h3 class="h6 fw-bold">Staff verification <span class="badge text-bg-light border">{{ application.verification_status or 'Not Started' }}</span></h3>
+          <label class="form-label small" for="ver-status">Record verification</label>
+          <select id="ver-status" class="form-select form-select-sm mb-2" name="component_status">{% for s in verification_settable %}<option {{ 'selected' if application.verification_status == s }}>{{ s }}</option>{% endfor %}</select>
+          <input class="form-control form-control-sm mb-2" name="note" maxlength="1000" placeholder="Note (required for Issues Found)" aria-label="Verification note">
+          <p class="small text-muted mb-2">Verify the applicant's information and documents. Funding can be approved only after verification.</p>
+          <button class="btn btn-sm btn-primary" data-confirm="Record this verification status and notify the student?">Save verification</button>
+        </form>
+        {% if pathway_info.funding %}
+        <form method="post" class="border rounded-3 p-3 mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="funding_status">
+          <h3 class="h6 fw-bold">Education funding <span class="badge text-bg-light border">{{ application.funding_status or '—' }}</span></h3>
+          <label class="form-label small" for="fund-status">Record status</label>
+          <select id="fund-status" class="form-select form-select-sm mb-2" name="component_status">{% for s in funding_settable %}<option {{ 'selected' if application.funding_status == s }}>{{ s }}</option>{% endfor %}</select>
+          <div class="row g-2 mb-2"><div class="col-7"><label class="form-label small" for="fund-amt">Approved amount (needed for Approved)</label>
+            <input id="fund-amt" class="form-control form-control-sm" name="approved_amount" inputmode="decimal" value="{{ '%.2f'|format(application.funding_approved_cents/100) if application.funding_approved_cents else ('%.2f'|format(application.funding_requested_cents/100) if application.funding_requested_cents else '') }}"></div>
+            <div class="col-5"><label class="form-label small" for="fund-cur">Currency</label><input id="fund-cur" class="form-control form-control-sm" name="approved_currency" maxlength="3" value="{{ application.funding_currency or 'KES' }}"></div></div>
+          {% if application.funding_requested_cents %}<p class="small text-muted mb-2">Requested: {{ format_amount(application.funding_requested_cents, application.funding_currency) }}. The approved amount cannot be higher.</p>{% endif %}
+          <input class="form-control form-control-sm mb-2" name="note" maxlength="1000" placeholder="Decision reason (required for Approved and Declined)" aria-label="Funding note">
+          <p class="small text-muted mb-2">Disbursement Pending and Disbursed are set automatically by recorded disbursements.</p>
+          <button class="btn btn-sm btn-primary" data-confirm="Record this funding status and notify the student?">Save funding status</button>
+        </form>{% endif %}
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="status">
+          <h3 class="h6 fw-bold">Request corrections or change status <span class="badge text-bg-light border">{{ application.status }}</span></h3>
+          <label class="form-label small" for="status-select">Request corrections, mark under review, or close</label>
+          <select id="status-select" class="form-select mb-2" name="status">{% for s in settable_statuses %}<option {{ 'selected' if application.status == s }}>{{ s }}</option>{% endfor %}</select>
+          <label class="form-label small" for="status-note">Reason / message to student <span class="text-muted">(required for {{ reason_statuses|join(', ') }})</span></label>
+          <textarea id="status-note" class="form-control mb-2" name="note" rows="3" maxlength="1000"></textarea>
+          <button class="btn btn-sm btn-outline-primary" data-confirm="Update the application status and notify the student?">Save application status</button>
+        </form>
+        <p class="small text-muted mt-2 mb-0">Funding approval does not disburse funds. Allocation and disbursement are separate steps below.</p>
+      </div></section>
+      {% elif application.status in ['Draft', 'Withdrawn'] %}
+      <div class="alert alert-secondary small">This application is {{ application.status|lower }} and cannot be reviewed until the student submits it.</div>
+      {% endif %}
+
+      {% if can('view_bank_details') %}
+      <section class="card asb-card mb-4"><div class="card-body">
+        <h2 class="h5 fw-bold">Disbursement details</h2>
+        {% if bank %}
+        <dl class="row small mb-2">
+          <dt class="col-5">Method</dt><dd class="col-7">{{ bank.disbursement_method }}</dd>
+          <dt class="col-5">Account holder</dt><dd class="col-7">{{ bank.account_holder_name }}{% if bank.account_ownership %} <span class="badge text-bg-light border">{{ bank.account_ownership }}</span>{% endif %}</dd>
+          <dt class="col-5">Student name</dt><dd class="col-7">{{ application.full_name }}</dd>
+          <dt class="col-5">Bank</dt><dd class="col-7">{{ bank.bank_name }}{% if bank.verification_status == 'MANUAL_REVIEW' %} <span class="badge text-bg-warning">entered manually</span>{% endif %}</dd>
+          {% if bank.branch or bank.branch_code %}<dt class="col-5">Branch (earlier record)</dt><dd class="col-7">{{ bank.branch or '—' }}{% if bank.branch_code %} ({{ bank.branch_code }}){% endif %}</dd>{% endif %}
+          <dt class="col-5">Country / currency</dt><dd class="col-7">{{ bank.country }} · {{ bank.currency }}</dd>
+          <dt class="col-5">Account</dt><dd class="col-7">{% if revealed_number %}<code>{{ revealed_number }}</code> <span class="badge text-bg-danger">revealed – logged</span>{% else %}{{ masked_number }}{% endif %} · {{ account_types.get(bank.account_type, bank.account_type) }}</dd>
+          {% if bank.swift_bic %}<dt class="col-5">SWIFT/BIC</dt><dd class="col-7">{{ bank.swift_bic }}</dd>{% endif %}
+          {% if bank.routing_number %}<dt class="col-5">Routing / sort code</dt><dd class="col-7">{{ bank.routing_number }}</dd>{% endif %}
+          <dt class="col-5">Ownership confirmed</dt><dd class="col-7">{{ bank.ownership_confirmed_at or 'No' }}</dd>
+          <dt class="col-5">Verification</dt><dd class="col-7"><strong>{{ bank.review_status }}</strong>{% if bank.verified_at %} · {{ bank.verified_at }}{% endif %}{% if bank.review_reason %}<div class="text-danger">{{ bank.review_reason }}</div>{% endif %}</dd>
+        </dl>
+        {% if can('reveal_bank_details') and not revealed_number %}
+        <form method="post" class="mb-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="bank_reveal"><button class="btn btn-sm btn-outline-danger" data-confirm="Reveal the full account number? This action is audit-logged.">Reveal full account number</button></form>{% endif %}
+        {% if can('verify_bank_details') and application.status != 'Draft' %}
+        <form method="post" class="border-top pt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="holder_checked" value="yes" id="holder-checked"><label class="form-check-label" for="holder-checked">I checked that the account holder matches the student (or is legally authorized) and the bank information is consistent.</label></div>
+          <textarea class="form-control form-control-sm mb-2" name="reason" rows="2" placeholder="Correction reason (required when requesting a correction)" aria-label="Correction reason"></textarea>
+          <button class="btn btn-sm btn-success" name="action" value="bank_verify">Mark verified</button>
+          <button class="btn btn-sm btn-outline-warning" name="action" value="bank_correction">Request correction</button>
+        </form>{% endif %}
+        {% if bank_audit %}<details class="mt-2 small"><summary>Bank details audit ({{ bank_audit|length }})</summary>{% for e in bank_audit %}<div class="border-bottom py-1">{{ e.action }} · {{ e.email or e.actor_role }} · {{ e.created_at }}</div>{% endfor %}</details>{% endif %}
+        {% else %}<p class="text-muted small mb-0">The student has not provided bank details yet.</p>{% endif %}
+      </div></section>
+      {% endif %}
+
+      <section class="card asb-card mb-4"><div class="card-body">
+        <h2 class="h5 fw-bold">Funding</h2>
+        {% if pathway_info.funding %}
+        <dl class="row small mb-2">
+          <dt class="col-6">Requested</dt><dd class="col-6">{{ format_amount(application.funding_requested_cents, application.funding_currency) if application.funding_requested_cents else '—' }}</dd>
+          <dt class="col-6">Approved</dt><dd class="col-6">{{ format_amount(application.funding_approved_cents, application.funding_currency) if application.funding_approved_cents else '—' }}</dd>
+          <dt class="col-6">Allocated</dt><dd class="col-6">{{ format_amount(money.allocated, application.funding_currency) }}</dd>
+          <dt class="col-6">Disbursed</dt><dd class="col-6">{{ format_amount(money.disbursed, application.funding_currency) }}</dd>
+          <dt class="col-6">Awaiting payment</dt><dd class="col-6">{{ format_amount(awaiting_cents, application.funding_currency) }}</dd>
+        </dl>
+        {% for a in allocations %}
+          <div class="border rounded-3 p-2 mb-2 small"><strong>{{ format_amount(a.amount_cents, a.currency) }}</strong> from <em>{{ a.pool_name }}</em> · {{ a.status }}
+            <div class="text-muted">{{ (a.created_at or '')[:16] }}{% if a.approved_by %} · approved by {{ a.approved_by }}{% endif %}{% if a.notes %} · {{ a.notes }}{% endif %}</div></div>
+        {% endfor %}
+        {% if allocation and can('manage_funding') and not committed %}
+          <details class="small"><summary class="text-danger">Cancel latest allocation</summary>
+            <form method="post" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="cancel_allocation">
+              <input class="form-control form-control-sm mb-2" name="reason" placeholder="Reason" required><button class="btn btn-sm btn-outline-danger" data-confirm="Cancel this allocation? The money returns to the pool.">Cancel allocation</button></form></details>{% endif %}
+        {% if application.funding_status in ['Approved','Disbursement Pending','Disbursed'] %}
+          {% if not application.funding_approved_cents and can('manage_funding') %}
+          <form method="post" class="border rounded-3 p-2 mb-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="set_approved_amount">
+            <p class="small mb-1">This application was approved before approved amounts were recorded. Enter the approved amount so it can join the funding queue.</p>
+            <div class="row g-1"><div class="col-6"><input class="form-control form-control-sm" name="approved_amount" placeholder="Amount" required aria-label="Approved amount"></div>
+            <div class="col-3"><input class="form-control form-control-sm" name="approved_currency" value="{{ application.funding_currency or 'KES' }}" maxlength="3" aria-label="Currency"></div>
+            <div class="col-3"><button class="btn btn-sm btn-primary w-100">Save</button></div>
+            <div class="col-12"><input class="form-control form-control-sm" name="reason" placeholder="Reason / decision reference" required aria-label="Reason"></div></div></form>
+          {% endif %}
+          {% if can('manage_funding') %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_allocate_funding') }}">Open the funding queue</a>{% endif %}
+          <p class="small text-muted mt-2 mb-0">Funds are allocated to approved applicants in the order they submitted, in batches approved by two administrators.</p>
+        {% else %}<p class="small text-muted mb-0">The applicant joins the funding queue once the funding component is approved with an amount.</p>{% endif %}
+        {% else %}<p class="small text-muted mb-0">This application does not include education funding.</p>{% endif %}
+      </div></section>
+
+      <section class="card asb-card mb-4"><div class="card-body">
+        <h2 class="h5 fw-bold" id="disbursement">Disbursement</h2>
+        <ul class="list-unstyled small mb-3">{% for label, met in prerequisites %}<li><i class="bi {{ 'bi-check-circle-fill text-success' if met else 'bi-x-circle text-danger' }}"></i> {{ label }}</li>{% endfor %}</ul>
+        {% for d in disbursements %}
+        <div class="border rounded-3 p-2 mb-2 small">
+          <div class="d-flex justify-content-between"><strong>{{ format_amount(d.amount_cents, d.currency) }}</strong><span class="badge text-bg-{{ 'success' if d.status == 'Disbursed' else ('secondary' if d.status == 'Cancelled' else 'info') }}">{{ d.status }}</span></div>
+          <div class="text-muted">{% if d.payment_method %}{{ d.payment_method }} · {% endif %}Initiated by {{ d.authorized_by or '—' }} · {{ d.created_at }} · Approved by {{ d.approved_by or 'awaiting second administrator' }}{% if d.transaction_reference %} · Ref {{ d.transaction_reference }} · {{ d.disbursement_date }}{% endif %}</div>
+          {% if d.remarks %}<div>{{ d.remarks }}</div>{% endif %}
+          {% if d.payment_outcome %}<div class="text-danger">{{ d.payment_outcome }}: {{ d.outcome_reason }}</div>{% endif %}
+          {% if d.evidence_stored_name and can('manage_funding') %}<div><a href="{{ url_for('admin_finance_evidence', kind='disbursement', record_id=d.id) }}">Payment evidence</a></div>{% endif %}
+          {% if can('record_disbursements') %}
+            {% if d.status == 'Disbursement Pending' and not d.approved_by_user_id %}
+            <form method="post" class="mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="disburse_approve"><input type="hidden" name="disbursement_id" value="{{ d.id }}">
+              <button class="btn btn-sm btn-success" data-confirm="Approve this disbursement as the second administrator?">Approve payment</button>
+              <span class="small text-muted">Must be a different administrator from the one who initiated it.</span></form>
+            {% endif %}
+            {% if d.status == 'Disbursement Pending' and d.approved_by_user_id %}
+            <form method="post" enctype="multipart/form-data" class="row g-1 mt-1 border-top pt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="disburse_complete"><input type="hidden" name="disbursement_id" value="{{ d.id }}">
+              <div class="col-12 fw-semibold">Record payment made</div>
+              <div class="col-6"><input class="form-control form-control-sm" name="transaction_reference" placeholder="Payment reference" required aria-label="Payment reference"></div>
+              <div class="col-6"><input class="form-control form-control-sm" type="date" name="disbursement_date" max="{{ today }}" value="{{ today }}" required aria-label="Payment date"></div>
+              <div class="col-6"><input class="form-control form-control-sm" name="amount_paid" inputmode="decimal" placeholder="Amount paid" value="{{ '%.2f'|format(d.amount_cents/100) }}" required aria-label="Amount paid"></div>
+              <div class="col-6"><input class="form-control form-control-sm" type="file" name="evidence" accept=".pdf,.jpg,.jpeg,.png" required aria-label="Payment evidence"></div>
+              <div class="col-12"><button class="btn btn-sm btn-success" data-confirm="Record this payment as completed? Check the amount and reference first.">Record Payment</button></div></form>
+            {% endif %}
+            {% if d.status in ['Disbursement Pending', 'Disbursed'] %}
+            <details class="mt-1"><summary>Record failed or reversed payment</summary>
+              <form method="post" enctype="multipart/form-data" class="row g-1 mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="disburse_outcome"><input type="hidden" name="disbursement_id" value="{{ d.id }}">
+                <div class="col-4"><select class="form-select form-select-sm" name="outcome" aria-label="Outcome">{% if d.status == 'Disbursement Pending' %}<option>Failed</option>{% else %}<option>Reversed</option>{% endif %}</select></div>
+                <div class="col-8"><input class="form-control form-control-sm" name="reason" placeholder="Reason (bank notice)" required aria-label="Reason"></div>
+                <div class="col-8"><input class="form-control form-control-sm" type="file" name="evidence" accept=".pdf,.jpg,.jpeg,.png" aria-label="Evidence"></div>
+                <div class="col-4"><button class="btn btn-sm btn-outline-danger w-100">Record</button></div></form></details>
+            {% endif %}
+            <details class="mt-1"><summary>Correct this record</summary>
+              <form method="post" class="row g-1 mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="disburse_correct"><input type="hidden" name="disbursement_id" value="{{ d.id }}">
+                <div class="col-6"><input class="form-control form-control-sm" name="amount" value="{{ '%.2f'|format(d.amount_cents/100) }}" aria-label="Amount"></div>
+                <div class="col-6"><select class="form-select form-select-sm" name="status" aria-label="Status">{% for s in ['Disbursement Pending','Disbursed','Cancelled'] %}<option {{ 'selected' if d.status == s }}>{{ s }}</option>{% endfor %}</select></div>
+                <div class="col-6"><input class="form-control form-control-sm" name="transaction_reference" value="{{ d.transaction_reference or '' }}" placeholder="Transaction reference" aria-label="Transaction reference"></div>
+                <div class="col-6"><input class="form-control form-control-sm" type="date" name="disbursement_date" max="{{ today }}" value="{{ d.disbursement_date or '' }}" aria-label="Date"></div>
+                <div class="col-12"><input class="form-control form-control-sm" name="reason" placeholder="Reason for correction (required)" required aria-label="Correction reason"></div>
+                <div class="col-12"><button class="btn btn-sm btn-outline-warning">Save correction</button></div></form></details>
+          {% endif %}
+        </div>
+        {% endfor %}
+        {% if can('record_disbursements') and allocation and (prerequisites|selectattr('1')|list|length == prerequisites|length) and awaiting_cents > 0 and not open_disb %}
+        <form method="post" class="border-top pt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="disburse_create">
+          <div class="row g-2">
+            <div class="col-7"><label class="form-label small" for="d-amount">Amount</label><input id="d-amount" class="form-control form-control-sm" name="amount" inputmode="decimal" value="{{ '%.2f'|format(awaiting_cents/100) }}" required></div>
+            <div class="col-5"><label class="form-label small" for="d-cur">Currency</label><input id="d-cur" class="form-control form-control-sm" name="currency" value="{{ allocation.currency }}" readonly></div>
+            <div class="col-12"><input class="form-control form-control-sm" name="remarks" placeholder="Remarks (optional)" aria-label="Remarks"></div>
+          </div>
+          <div class="form-check small my-2"><input class="form-check-input" type="checkbox" name="authorized" value="yes" id="d-auth"><label class="form-check-label" for="d-auth">I initiate this disbursement to the verified {{ (bank.disbursement_method if bank else 'bank account')|lower }}. A second administrator must approve it.</label></div>
+          <button class="btn btn-sm btn-primary" data-confirm="Initiate this disbursement? It will be marked Disbursement Pending until a second administrator approves it.">Initiate disbursement</button>
+        </form>{% endif %}
+        {% if disb_history %}<details class="small mt-2"><summary>Disbursement history ({{ disb_history|length }})</summary>{% for h in disb_history %}<div class="border-bottom py-1">{{ h.action }} · {{ h.email }} · {{ h.created_at }}{% if h.reason %}<div class="text-muted">{{ h.reason }}</div>{% endif %}</div>{% endfor %}</details>{% endif %}
+      </div></section>
+
+      <section class="card asb-card mb-4"><div class="card-body">
+        <h2 class="h5 fw-bold">Internal notes</h2>
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="note"><textarea class="form-control mb-2" name="note" rows="2" required aria-label="Internal note"></textarea><button class="btn btn-sm btn-outline-primary">Add note</button></form>
+        {% for n in notes %}<p class="border-top pt-2 mt-2 small mb-0">{{ n.note }}<span class="d-block text-muted">{{ n.email }} · {{ n.created_at }}</span></p>{% endfor %}
+      </div></section>
+
+      <details class="card asb-card"><summary class="card-body fw-semibold">Audit log ({{ audit|length }})</summary><div class="card-body pt-0 small">
+        {% for entry in audit %}<div class="border-top py-1"><strong>{{ entry.action }}</strong> — {{ entry.details }}<span class="d-block text-muted">{{ entry.email or 'Student' }} · {{ entry.created_at }}</span></div>{% else %}<p class="text-muted">No actions recorded yet.</p>{% endfor %}
+      </div></details>
+    </div>
+  </div>
+</div>
+{% endblock %}

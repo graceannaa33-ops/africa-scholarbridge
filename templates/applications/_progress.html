@@ -1,0 +1,33 @@
+{#- Applicant progress tracker (funding pathways) and cycle facts. Expects application, overview, pathway_info. -#}
+{% if application and pathway_info %}
+{% set idx = overview.progress %}
+<section class="card asb-card mb-4" aria-labelledby="progress-title"><div class="card-body">
+  <h2 class="h5 fw-bold" id="progress-title">{{ 'Funding application progress' if pathway_info.funding else 'Application cycle' }}</h2>
+  {% if pathway_info.funding %}<ol class="asb-progress list-unstyled d-flex flex-wrap gap-2 mb-3" aria-label="Funding application stages">
+    {% for label in overview.progress_labels %}
+    {% set state = 'done' if loop.index0 < idx else ('current' if loop.index0 == idx else 'todo') %}
+    <li class="asb-progress-step asb-progress-{{ state }}" {% if state == 'current' %}aria-current="step"{% endif %}>
+      <span class="asb-progress-dot" aria-hidden="true">{% if state == 'done' %}<i class="bi bi-check"></i>{% else %}{{ loop.index }}{% endif %}</span>
+      <span class="small">{% if loop.index0 == 5 and idx >= 5 %}{{ 'Outcome' if application.funding_status == 'Declined' else 'Approved' }}{% else %}{{ label|replace('Approved / Declined', 'Outcome') }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ol>{% endif %}
+  <dl class="row small mb-0">
+    <dt class="col-sm-4">Application cycle</dt>
+    <dd class="col-sm-8">{% if overview.cycle %}{{ overview.cycle.name }}{% elif overview.next_cycle %}{{ overview.next_cycle.name }} <span class="text-muted">(assigned when you submit)</span>{% else %}Assigned when you submit, once a cycle is open{% endif %}</dd>
+    <dt class="col-sm-4">Submitted</dt><dd class="col-sm-8">{{ application.submitted_at or 'Not yet submitted' }}</dd>
+    <dt class="col-sm-4">Verification</dt><dd class="col-sm-8">{{ (application.verification_status or 'Not Started')|student_status }}{% if application.verification_status == 'Issues Found' and application.verification_note %} — {{ application.verification_note }}{% endif %}</dd>
+    {% set dc = overview.cycle or overview.next_cycle %}
+    {% if pathway_info.admission %}
+    <dt class="col-sm-4">Admission decision</dt><dd class="col-sm-8">{{ (application.admission_status or '—')|student_status }}</dd>
+    <dt class="col-sm-4">Expected admission-letter period</dt><dd class="col-sm-8">{% set ll = overview.letters_label(dc) if dc else 'to be announced' %}{{ ll[0]|upper ~ ll[1:] }} <span class="text-muted">— issued by the university; admission is not guaranteed</span></dd>
+    {% endif %}
+    {% if pathway_info.funding %}
+    <dt class="col-sm-4">Funding decision</dt><dd class="col-sm-8">{{ application.funding_status|student_status if application.funding_status in ['Approved','Declined','Disbursement Pending','Disbursed'] else 'Not yet decided' }}</dd>
+    <dt class="col-sm-4">Disbursement status</dt><dd class="col-sm-8">{{ 'Disbursed' if application.funding_status == 'Disbursed' else ('Payment being processed' if application.funding_status == 'Disbursement Pending' else ('Awaiting the scheduled disbursement' if application.funding_status == 'Approved' else 'Not applicable yet')) }}</dd>
+    <dt class="col-sm-4">Expected disbursement period</dt><dd class="col-sm-8">{% set dl = overview.disbursement_label(dc) if dc else 'to be announced' %}{{ dl[0]|upper ~ dl[1:] }}{% if application.funding_status == 'Approved' %} <span class="text-muted">— subject to available funds</span>{% endif %}</dd>
+    {% endif %}
+  </dl>
+  {% if pathway_info.funding %}<p class="small text-muted mt-2 mb-0">Approval is not immediate payment. Funding is paid from funds Africa ScholarBridge has received, during your cycle's disbursement period, and is shown as disbursed only after the payment is recorded.</p>{% endif %}
+</div></section>
+{% endif %}

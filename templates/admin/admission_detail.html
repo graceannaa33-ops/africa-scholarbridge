@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Admission review — {{ record.reference }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between gap-2">
+    <div><h1 class="h3 fw-bold mb-0">{{ record.full_name }}</h1>
+      <p class="small text-muted mb-0">{{ record.reference }} · {{ record.university_name or 'No university selected' }}{% if record.cycle_name %} · {{ record.cycle_name }}{% endif %}</p></div>
+    <div><span class="badge fs-6 text-bg-light border">{{ 'Admission Letter Received' if offer and letters|selectattr('status', 'equalto', 'Active')|list else record.admission_status or '—' }}</span>
+      <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ url_for('admin_admissions') }}">Back to list</a> <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_application_detail', application_id=record.id) }}">Full application</a>{% if can('message_students') %} <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_message_thread', student_id=record.student_id) }}">Message student</a>{% endif %}</div>
+  </div>
+  {% include 'admin/_nav.html' %}
+  <div class="row g-4">
+    <div class="col-lg-6">
+      {% for key, title, items in groups %}
+      <section class="card asb-card mb-3"><div class="card-body">
+        <h2 class="h6 fw-bold">{{ title }}</h2>
+        <dl class="row small mb-0">{% for label, value in items %}<dt class="col-5">{{ label }}</dt><dd class="col-7">{{ value }}</dd>{% endfor %}</dl>
+      </div></section>
+      {% endfor %}
+      <section class="card asb-card mb-3" id="preferences"><div class="card-body">
+        <h2 class="h6 fw-bold">University preferences</h2>
+        <ol class="small ps-3 mb-2"><li><strong>{{ record.university_name or 'Not selected' }}</strong>{% if record.university_country %}, {{ record.university_country }}{% endif %} (current)</li>{% for a in alternatives %}<li>{{ a.name }}, {{ a.country }}{% if a.programme %} · {{ a.programme }}{% endif %}</li>{% endfor %}</ol>
+        {% if can('manage_admissions') and alternatives and not sent and not offer and record.status not in ['Draft', 'Withdrawn'] %}
+        <form method="post" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="use_preference">
+          <div class="col-12"><select class="form-select form-select-sm" name="rank" aria-label="Alternative university">{% for a in alternatives %}<option value="{{ a.rank }}">{{ a.name }}</option>{% endfor %}</select></div>
+          <div class="col-8"><input class="form-control form-control-sm" name="reason" maxlength="500" placeholder="Reason (the student sees it)" aria-label="Reason" required></div><div class="col-4"><button class="btn btn-sm btn-outline-primary w-100" data-confirm="Work on this university instead and notify the student?">Use this one</button></div></form>
+        {% elif not alternatives %}<p class="small text-muted mb-0">No alternative choices were given.</p>{% endif %}
+      </div></section>
+      <section class="card asb-card mb-3" id="communications"><div class="card-body">
+        <h2 class="h6 fw-bold">Communication with the university</h2>
+        {% for c in communications %}<div class="small border-bottom py-1"><strong>{{ c.happened_on }}</strong> · {{ c.direction }} · {{ c.channel }}<div style="white-space:pre-line">{{ c.summary }}</div><div class="text-muted">{{ c.recorded_by or '—' }}</div></div>{% else %}<p class="small text-muted">Nothing recorded yet.</p>{% endfor %}
+        {% if can('manage_admissions') and record.status not in ['Draft', 'Withdrawn'] %}<details class="mt-2"><summary class="small fw-semibold">Add a record</summary><form method="post" class="row g-2 mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="communication">
+          <div class="col-4"><input type="date" class="form-control form-control-sm" name="happened_on" max="{{ today }}" aria-label="Date" required></div>
+          <div class="col-4"><select class="form-select form-select-sm" name="direction" aria-label="Direction"><option>Sent</option><option>Received</option></select></div>
+          <div class="col-4"><select class="form-select form-select-sm" name="channel" aria-label="Channel">{% for c in communication_channels %}<option>{{ c }}</option>{% endfor %}</select></div>
+          <div class="col-12"><textarea class="form-control form-control-sm" name="summary" rows="2" maxlength="2000" placeholder="What was said or agreed" aria-label="Summary" required></textarea></div>
+          <div class="col-12"><button class="btn btn-sm btn-outline-primary">Save record</button></div></form></details>{% endif %}
+      </div></section>
+      <section class="card asb-card mb-3"><div class="card-body">
+        <h2 class="h6 fw-bold">Uploaded documents</h2>
+        <ul class="list-unstyled small mb-0">{% for d in docs %}<li class="d-flex justify-content-between border-bottom py-1"><span>{{ labels.get(d.document_key, d.document_key) }}</span><span class="text-muted">{{ d.status }}</span></li>{% else %}<li class="text-muted">No documents uploaded.</li>{% endfor %}</ul>
+        <p class="small mt-2 mb-0"><a href="{{ url_for('admin_application_detail', application_id=record.id) }}">Open the full application to view and review documents.</a></p>
+      </div></section>
+    </div>
+    <div class="col-lg-6">
+      {% set working = can('manage_admissions') and record.status not in ['Draft', 'Withdrawn'] %}
+      {% if working %}
+      <section class="card asb-card mb-3" id="assessment"><div class="card-body">
+        <h2 class="h6 fw-bold">1. Review the student's application</h2>
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="assessment">
+          {% for key, label in assessment_items %}<div class="row g-2 align-items-center mb-1"><label class="col-7 small" for="as-{{ key }}">{{ label }}</label><div class="col-5"><select id="as-{{ key }}" class="form-select form-select-sm" name="{{ key }}">{% for o in assessment_options %}<option {{ 'selected' if assessment_values.get(key) == o }}>{{ o }}</option>{% endfor %}</select></div></div>{% endfor %}
+          <textarea class="form-control form-control-sm mt-2" name="note" rows="2" maxlength="2000" placeholder="Internal notes (students do not see these)" aria-label="Assessment notes">{{ assessment.note or '' if assessment else '' }}</textarea>
+          <button class="btn btn-sm btn-outline-primary mt-2">Save review</button>
+          {% if assessment %}<span class="small text-muted ms-2">{{ assessment.email or 'Staff' }} · {{ (assessment.updated_at or '')[:16] }}</span>{% endif %}</form>
+      </div></section>
+      <section class="card asb-card mb-3 border-primary"><div class="card-body">
+        <h2 class="h6 fw-bold">2. Africa ScholarBridge processing</h2>
+        <form method="post" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="processing_status">
+          <div class="col-6"><select class="form-select form-select-sm" name="component_status" aria-label="Processing status">{% for s in processing_statuses if not offer or s == 'Applicant Withdrawn' %}<option{% if record.admission_status == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="note" placeholder="Note (needed when asking for information)" aria-label="Note"></div>
+          <div class="col-12"><button class="btn btn-sm {{ 'btn-outline-secondary' if offer else 'btn-primary' }}">Save processing status</button></div></form>
+      </div></section>
+      <section class="card asb-card mb-3" id="submission"><div class="card-body">
+        <h2 class="h6 fw-bold">3. Submission to the university</h2>
+        {% for s in submissions %}<div class="small border-bottom py-1"><strong>{{ s.university_name }}</strong>{% if s.programme %} · {{ s.programme }}{% endif %} · sent {{ s.submitted_on }} · {{ s.channel }}{% if s.university_reference %} · ref {{ s.university_reference }}{% endif %}{% if s.note %}<div>{{ s.note }}</div>{% endif %}<div class="text-muted">Recorded by {{ s.recorded_by or '—' }} · {{ (s.created_at or '')[:16] }}{% if s.evidence_stored_name %} · <a href="{{ url_for('admin_admission_evidence', kind='submission', record_id=s.id) }}">proof</a>{% endif %}</div></div>
+        {% else %}<p class="small text-muted mb-2">{{ 'Sent before submissions were recorded here.' if sent else 'Not sent to the university yet.' }}</p>{% endfor %}
+        {% if not offer %}
+        <details class="mt-2" {{ 'open' if record.admission_status == 'Preparing University Application' }}><summary class="small fw-semibold">Record a submission</summary>
+        <form method="post" enctype="multipart/form-data" class="row g-2 mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="university_submission">
+          <div class="col-5"><label class="form-label small mb-0" for="so">Date sent</label><input id="so" type="date" class="form-control form-control-sm" name="submitted_on" max="{{ today }}" required></div>
+          <div class="col-7"><label class="form-label small mb-0" for="sc">How it was sent</label><select id="sc" class="form-select form-select-sm" name="channel" required><option value="">Choose…</option>{% for c in submission_channels %}<option>{{ c }}</option>{% endfor %}</select></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="university_reference" maxlength="160" placeholder="University's reference (if given)" aria-label="University reference for the submission"></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="note" maxlength="1000" placeholder="Note (internal)" aria-label="Submission note"></div>
+          <div class="col-12"><label class="form-label small mb-0" for="sp">Proof of submission (optional; PDF, JPG, PNG)</label><input id="sp" type="file" class="form-control form-control-sm" name="evidence" accept=".pdf,.jpg,.jpeg,.png"></div>
+          <div class="col-12"><div class="form-check small"><input class="form-check-input" type="checkbox" name="confirm_sent" value="yes" id="cs" required><label class="form-check-label" for="cs">The application was really sent to {{ record.university_name or 'the university' }}.</label></div></div>
+          <div class="col-12"><button class="btn btn-sm btn-primary" data-confirm="Record this submission and notify the student?">Record submission</button></div></form></details>{% endif %}
+      </div></section>
+      <section class="card asb-card mb-3" id="decision"><div class="card-body">
+        <h2 class="h6 fw-bold">4. Record the university's decision</h2>
+        <p class="small text-muted">Only record a decision the university actually made.</p>
+        <p><a class="btn btn-sm btn-primary" href="{{ url_for('admin_admission_letters', application_id=record.id) }}">Upload University Admission Letter</a> <span class="small text-muted">for a place offered. It is compared with the application before the student sees it.</span></p>
+        <p class="small fw-semibold mb-1">No place offered:</p>
+        <form method="post" enctype="multipart/form-data" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="decision">
+          <div class="col-6"><select class="form-select form-select-sm" name="decision" required aria-label="Decision"><option value="">Decision…</option><option value="Rejected by University">Place not offered</option></select></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="university_reference" placeholder="University's reference" required aria-label="University reference"></div>
+          <div class="col-6"><label class="form-label small mb-0" for="dd">Decision date</label><input id="dd" type="date" class="form-control form-control-sm" name="decision_date" max="{{ today }}" required></div>
+          <div class="col-12"><label class="form-label small mb-0" for="de">The university's message (optional; PDF, JPG, PNG)</label><input id="de" type="file" class="form-control form-control-sm" name="evidence" accept=".pdf,.jpg,.jpeg,.png"></div>
+          <div class="col-12"><button class="btn btn-sm btn-primary" data-confirm="Record this university decision and notify the applicant?">Record decision</button></div></form>
+      </div></section>
+      {% endif %}
+      {% if decisions %}
+      <section class="card asb-card mb-3"><div class="card-body">
+        <h2 class="h6 fw-bold">University decisions on record</h2>
+        {% for d in decisions %}<div class="small border-bottom py-1"><strong>{{ d.decision }}</strong>{% if d.university_name %} · {{ d.university_name }}{% endif %} · ref {{ d.university_reference }} · {{ d.decision_date }}{% if d.programme_start_date %} · starts {{ d.programme_start_date }}{% endif %}
+          {% if d.conditions %}<div>Conditions: {{ d.conditions }}</div>{% endif %}
+          <div class="text-muted">Recorded by {{ d.recorded_by or '—' }} · {{ (d.created_at or '')[:16] }}{% if d.evidence_stored_name %} · <a href="{{ url_for('admin_admission_evidence', kind='decision', record_id=d.id) }}">evidence</a>{% elif letters|selectattr('decision_id', 'equalto', d.id)|list %} · letter attached{% else %} · no evidence uploaded{% endif %}</div></div>{% endfor %}
+      </div></section>
+      {% endif %}
+      {% if letters or offer or letter_uploads %}
+      <section class="card asb-card mb-3" id="official-letter"><div class="card-body">
+        <h2 class="h6 fw-bold">Official university letter</h2>
+        {% for l in letters %}<div class="small border-bottom py-1"><a href="{{ url_for('admin_university_letter', letter_id=l.id, view=1) }}" target="_blank" rel="noopener">{{ l.original_name }}</a> · {{ l.university_name or '' }} <span class="badge text-bg-{{ 'success' if l.status == 'Active' else 'secondary' }}">{{ 'Available to the student' if l.status == 'Active' else l.status }}</span><div class="text-muted">{{ l.uploaded_by or '—' }} · {{ (l.uploaded_at or '')[:16] }}{% if l.status_reason %} · {{ l.status_reason }}{% endif %}</div>
+          {% if l.status == 'Active' and can('issue_admission_documents') %}<details><summary>Withdraw</summary><form method="post" class="d-flex gap-1 mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="withdraw_letter"><input type="hidden" name="letter_id" value="{{ l.id }}"><input class="form-control form-control-sm" name="reason" placeholder="Reason" aria-label="Reason for withdrawing the letter" required><button class="btn btn-sm btn-outline-danger">Withdraw</button></form></details>{% endif %}</div>
+        {% else %}<p class="small text-muted">No letter is available to the student yet.</p>{% endfor %}
+        {% for u in letter_uploads %}<div class="small border-top py-1"><a href="{{ url_for('admin_admission_letter', upload_id=u.id) }}">{{ u.uploaded_at[:10] }}: {{ u.original_name }}</a> · {{ u.status }}{% if u.acknowledged_at %} · confirmed by the student {{ u.acknowledged_at[:10] }}{% elif u.opened_at or u.downloaded_at %} · opened by the student{% endif %}</div>{% endfor %}
+        {% if working %}<a class="btn btn-sm btn-outline-primary mt-2" href="{{ url_for('admin_admission_letters', application_id=record.id) }}">Upload University Admission Letter</a>{% endif %}
+      </div></section>
+      {% endif %}
+
+      {% if visa %}<section class="card asb-card mb-3" id="visa-progress"><div class="card-body">
+        <h2 class="h6 fw-bold">Student visa progress</h2>
+        <p class="small mb-2"><span class="badge text-bg-{{ 'success' if visa.approved else 'warning' if visa.refused else 'primary' }}" data-visa-status>{{ visa.status }}</span> {{ 'reported by the student' if visa.reported_by == 'Student' else 'recorded by staff' }}, {{ visa.updated_at[:10] }}</p>
+        {% if working %}<form method="post" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="visa_progress">
+          <div class="col-sm-6"><label class="form-label small mb-0" for="vs">Step</label><select id="vs" class="form-select form-select-sm" name="visa_progress" required>{% for s in visa_steps %}<option {{ 'selected' if s == visa.status }}>{{ s }}</option>{% endfor %}</select></div>
+          <div class="col-sm-6"><label class="form-label small mb-0" for="vn">How do you know?</label><input id="vn" class="form-control form-control-sm" name="note" minlength="5" maxlength="500" required></div>
+          <div class="col-12"><button class="btn btn-sm btn-outline-primary" data-confirm="Record this step and notify the student?">Save visa progress</button></div></form>
+        <p class="small text-muted mt-2 mb-0">Record only what the student told you or what you have seen. Only the immigration authority approves or refuses a visa.</p>{% endif %}
+        <details class="small mt-2"><summary>History ({{ visa_history|length }})</summary>{% for h in visa_history %}<div class="border-bottom py-1">{{ h.status }}{% if h.note %}: {{ h.note }}{% endif %}<div class="text-muted">{{ h.reported_by }}{% if h.email and h.reported_by == 'Staff' %}, {{ h.email }}{% endif %} · {{ h.created_at[:16] }}</div></div>{% endfor %}</details>
+      </div></section>{% endif %}
+      <section class="card asb-card mb-3" id="travel"><div class="card-body">
+        <h2 class="h6 fw-bold">5. Passport, visa and final preparation</h2>
+        <dl class="row small mb-2"><dt class="col-4">Passport</dt><dd class="col-8">{{ travel.passport or 'Not answered' }}{% if travel.passport_expiry %} · expires {{ travel.passport_expiry }}{% endif %}{% if travel.expired %} <strong>(expired)</strong>{% endif %}<div class="text-muted">Copy: {{ travel_docs.get('passport', 'not uploaded') }}</div></dd>
+          <dt class="col-4">Student visa</dt><dd class="col-8">{{ travel.visa or 'Not answered' }}{% if travel.visa_expiry %} · expires {{ travel.visa_expiry }}{% endif %}<div class="text-muted">Copy: {{ travel_docs.get('student_visa', 'not uploaded') }}</div></dd>
+          <dt class="col-4">Student's answer</dt><dd class="col-8">{{ dict(travel_answers).get(travel.answer, 'Not answered') }}</dd>
+          <dt class="col-4">Document stage</dt><dd class="col-8">{{ 'Requested from the student' if travel_stage else 'Not reached yet' }}</dd>
+          <dt class="col-4">Final stage</dt><dd class="col-8">{{ record.final_stage or 'Not recorded' }}</dd></dl>
+        {% if working and not travel_stage %}<form method="post" class="d-flex gap-2 mb-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="request_travel"><input class="form-control form-control-sm" name="reason" maxlength="500" placeholder="Why the university needs them now" aria-label="Reason for requesting passport and visa" required><button class="btn btn-sm btn-outline-primary text-nowrap">Request now</button></form>
+        <p class="small text-muted">Requested automatically after an admission offer.</p>{% endif %}
+        {% if working %}
+        <details class="mb-2"><summary class="small fw-semibold">Update passport and visa status</summary><div class="mt-2 small">{% with form_action = url_for('admin_admission_detail', application_id=record.id), admin_form = True %}{% include '_travel_form.html' %}{% endwith %}</div></details>
+        {% if offer %}<form method="post" class="d-flex gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="final_stage"><select class="form-select form-select-sm" name="final_stage" aria-label="Final stage">{% for s in final_stages %}<option {{ 'selected' if record.final_stage == s }}>{{ s }}</option>{% endfor %}</select><button class="btn btn-sm btn-primary text-nowrap" data-confirm="Record this stage and notify the student?">Record stage</button></form>{% endif %}{% endif %}
+        {% if travel_history %}<details class="small mt-2"><summary>History ({{ travel_history|length }})</summary>{% for h in travel_history %}<div class="border-bottom py-1">{{ h.change }}<div class="text-muted">{{ 'Student' if h.role == 'student' else (h.email or 'Staff') }} · {{ (h.created_at or '')[:16] }}{% if h.note %} · {{ h.note }}{% endif %}</div></div>{% endfor %}</details>{% endif %}
+      </div></section>
+      <section class="card asb-card mb-3"><div class="card-body">
+        <h2 class="h6 fw-bold" id="letter">Africa ScholarBridge admission documents</h2>
+        <p class="small text-muted">Documents created by this website. The university's own letter is uploaded with its decision.</p>
+        <p class="small mb-2">Will be issued as: <strong data-letter-type>{{ 'Authorized University Admission Letter' if official_allowed else 'Admission Status Notice' }}</strong></p>
+        {% if not official_allowed %}<p class="small text-muted">{{ official_reason }} The notice states clearly that it is <strong>not</strong> a letter from the university.</p>{% endif %}
+        {% set draft = admission_documents|selectattr('status', 'equalto', 'Draft')|first %}
+        {% if draft %}
+          <div class="border rounded-3 mb-2"><iframe src="{{ url_for('admin_admission_document_pdf', document_id=draft.id, view=1) }}" title="Draft admission document" class="w-100" style="height: 60vh; border: 0"></iframe></div>
+        {% elif can('manage_admissions') and record.university_name %}
+          {% if record.verification_status != 'Verified' %}<div class="alert alert-warning small py-2">Verify this applicant first. Information on the letter comes from verified records only.</div>
+          {% else %}
+          <form method="post" class="mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="prepare_document"><input type="hidden" name="document_type" value="auto">
+            <button class="btn btn-primary" data-confirm="Create the document from the applicant's stored details? You will see the PDF before it is issued.">Issue Admission Letter</button>
+            <div class="small text-muted mt-1">Name, university, programme, qualification, intake and signatory are filled in automatically. A second senior administrator confirms before the applicant can download it.</div></form>
+          {% endif %}
+        {% endif %}
+        {% for d in admission_documents %}
+        <div class="border rounded-3 p-2 mb-2 small">
+          <div class="d-flex justify-content-between"><strong>{{ d.document_type }}</strong><span class="badge text-bg-{{ 'success' if d.status == 'Issued' else ('warning' if d.status == 'Draft' else 'secondary') }}">{{ d.status }}</span></div>
+          <div class="text-muted">{{ d.reference }} · version {{ d.version }} · code {{ d.verification_code }} · prepared by {{ d.prepared_by or '—' }}{% if d.issued_by %} · issued by {{ d.issued_by }} {{ (d.issued_at or '')[:10] }}{% endif %}</div>
+          {% if d.status_reason %}<div>{{ d.status_reason }}</div>{% endif %}
+          <a href="{{ url_for('admin_admission_document_pdf', document_id=d.id) }}">Download PDF</a>
+          {% if d.status == 'Draft' and can('issue_admission_documents') %}
+            {% if d.prepared_by_user_id != session.get('user_id') %}
+            <form method="post" class="mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="document_id" value="{{ d.id }}">
+              <div class="form-check"><input class="form-check-input" type="checkbox" name="reviewed" value="yes" id="rv{{ d.id }}"><label class="form-check-label" for="rv{{ d.id }}">I reviewed the PDF and its information is correct.</label></div>
+              <div class="d-flex gap-1 mt-1"><button class="btn btn-sm btn-success" name="action" value="issue_document" data-confirm="Issue this document? The applicant will be able to download it and will be notified.">Confirm issuance</button>
+              <input class="form-control form-control-sm" name="reason" placeholder="Reason if rejecting" aria-label="Rejection reason"><button class="btn btn-sm btn-outline-danger" name="action" value="reject_document">Reject draft</button></div></form>
+            {% else %}<div class="text-muted">Waiting for a second senior administrator to review and confirm issuance.</div>{% endif %}
+          {% endif %}
+          {% if d.status == 'Issued' and can('issue_admission_documents') %}
+          <details class="mt-1"><summary>Revoke or correct</summary>
+            <form method="post" class="d-flex gap-1 mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="revoke_document"><input type="hidden" name="document_id" value="{{ d.id }}">
+              <input class="form-control form-control-sm" name="reason" placeholder="Reason for revoking" required aria-label="Revoke reason"><button class="btn btn-sm btn-outline-danger" data-confirm="Revoke this issued document?">Revoke</button></form>
+            {% if can('manage_admissions') %}
+            <form method="post" class="d-flex gap-1 mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="prepare_document"><input type="hidden" name="supersedes_id" value="{{ d.id }}"><input type="hidden" name="document_type" value="{{ d.document_type }}">
+              <input class="form-control form-control-sm" name="reason" placeholder="What is being corrected" required aria-label="Correction reason"><button class="btn btn-sm btn-outline-secondary">Prepare corrected version</button></form>
+            <div class="text-muted">The original stays on record and is marked Superseded when the correction is issued.</div>{% endif %}
+          </details>{% endif %}
+        </div>
+        {% else %}<p class="small text-muted mb-0">No admission documents yet.</p>{% endfor %}
+        {% if history %}<details class="small mt-2"><summary>Document history ({{ history|length }})</summary>{% for h in history %}<div class="border-bottom py-1">{{ h.action }} · {{ h.email or '—' }} · {{ (h.created_at or '')[:16] }}{% if h.reason %} · {{ h.reason }}{% endif %}</div>{% endfor %}</details>{% endif %}
+      </div></section>
+    </div>
+  </div>
+</div>
+{% endblock %}

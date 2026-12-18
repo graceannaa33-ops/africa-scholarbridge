@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}University Admissions — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold mb-3">University Admissions</h1>
+  <div class="row g-3 mb-3">
+    {% for key, label, n in summary %}
+    <div class="col-6 col-md"><a class="asb-stat" href="{{ url_for('admin_admissions', status=key, show='all') }}"><div class="asb-stat-value fs-4">{{ n }}</div><div class="asb-stat-label">{{ label }}</div></a></div>
+    {% endfor %}
+    <div class="col-6 col-md"><a class="asb-stat" href="{{ url_for('admin_admission_documents', status='Draft') }}"><div class="asb-stat-value fs-4">{{ doc_counts.get('Draft', 0) }}</div><div class="asb-stat-label">Documents ready to issue</div></a></div>
+    <div class="col-6 col-md"><a class="asb-stat" href="{{ url_for('admin_admission_documents', status='Issued') }}"><div class="asb-stat-value fs-4">{{ doc_counts.get('Issued', 0) }}</div><div class="asb-stat-label">Documents issued</div></a></div>
+  </div>
+  <form class="row g-2 align-items-end mb-3" method="get">
+    <div class="col-md-4"><label class="form-label small mb-0" for="q">Search</label><input id="q" class="form-control form-control-sm" name="q" value="{{ args.get('q', '') }}" placeholder="Name or reference"></div>
+    <div class="col-md-3"><label class="form-label small mb-0" for="st">Status</label><select id="st" class="form-select form-select-sm" name="status"><option value="">All</option>
+      <option value="awaiting"{% if args.get('status') == 'awaiting' %} selected{% endif %}>Awaiting review</option>
+      <option value="decision_pending"{% if args.get('status') == 'decision_pending' %} selected{% endif %}>University decision pending</option>
+      {% for s in statuses %}<option{% if args.get('status') == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><button class="btn btn-sm btn-primary">Show</button> <a class="btn btn-sm btn-link" href="{{ url_for('admin_admissions') }}">Clear</a><input type="hidden" name="show" value="{{ args.get('show', '') }}"></div>
+    <details class="col-12" {{ 'open' if args.get('university') or args.get('programme') or args.get('cycle') }}><summary class="small">More filters</summary>
+      <div class="row g-2 mt-1">
+        <div class="col-md-4"><label class="form-label small mb-0" for="un">University</label><select id="un" class="form-select form-select-sm" name="university"><option value="">All</option>{% for u in universities %}<option value="{{ u.id }}"{% if args.get('university') == u.id|string %} selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><label class="form-label small mb-0" for="pr">Programme</label><input id="pr" class="form-control form-control-sm" name="programme" value="{{ args.get('programme', '') }}"></div>
+        <div class="col-md-4"><label class="form-label small mb-0" for="cy">Cycle</label><select id="cy" class="form-select form-select-sm" name="cycle"><option value="">All</option>{% for c in cycles %}<option value="{{ c.id }}"{% if args.get('cycle') == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+      </div></details>
+  </form>
+  <ul class="nav nav-pills small mb-2">
+    <li class="nav-item"><a class="nav-link {{ 'active' if args.get('show') != 'all' }}" href="{{ url_for('admin_admissions') }}">Verified applicants</a></li>
+    <li class="nav-item"><a class="nav-link {{ 'active' if args.get('show') == 'all' }}" href="{{ url_for('admin_admissions', show='all') }}">All applicants</a></li>
+  </ul>
+  <div class="table-responsive card asb-card"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Applicant Name</th><th>Application Reference</th><th>University</th><th>Programme</th><th>Verification Status</th><th>Admission Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td class="fw-semibold">{{ r.full_name }}</td>
+      <td class="small">{{ r.reference }}</td>
+      <td class="small">{{ r.university_name or '—' }}</td>
+      <td class="small">{{ r.programme or '—' }}</td>
+      <td class="small"><span class="badge {{ 'text-bg-success' if r.verification_status == 'Verified' else 'text-bg-light border' }}">{{ r.verification_status }}</span></td>
+      <td class="small"><span class="badge {{ 'text-bg-success' if r.admission_status == 'Accepted by University' else ('text-bg-danger' if r.admission_status == 'Rejected by University' else 'text-bg-light border') }}">{{ r.admission_status or '—' }}</span>{% if r.document_status %}<div class="text-muted">{{ r.document_status|replace('Draft ·', 'Awaiting confirmation ·') }}</div>{% endif %}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_admission_detail', application_id=r.id) }}">Open</a></td></tr>
+    {% else %}<tr><td colspan="7" class="text-center text-muted">No {{ 'verified ' if args.get('show') != 'all' }}university applicants match.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

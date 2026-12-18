@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Visa Application Guidance — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:900px">
+  <nav class="small mb-2" aria-label="Breadcrumb"><a href="{{ url_for('my_admission') }}">My University Admission</a></nav>
+  <h1 class="h3 fw-bold">Visa Application Guidance</h1>
+  <p class="text-muted">{{ record.university_name }}{% if country %}, {{ country }}{% endif %}</p>
+  <div class="alert alert-info">You apply for your visa yourself, to the immigration authority of your destination country, and you follow its official procedure. Only that authority can approve or refuse a visa.</div>
+  <section class="card asb-card mb-4"><div class="card-body">
+    <h2 class="h5 fw-bold">Start with the official website</h2>
+    {% if site %}<p><a class="btn btn-primary" href="{{ site[1] }}" target="_blank" rel="noopener noreferrer" data-official-site>{{ site[0] }} <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a></p>
+    {% else %}<p>Search for the immigration authority or the embassy of {{ country or 'your destination country' }}. Use only its government website, and check the address carefully: many other sites look official.</p>{% endif %}
+    <p class="mb-0">Requirements, fees and waiting times change. What that website says counts, not what others tell you. If you do not need a visa for this country, it says so there.</p></div></section>
+  <section class="card asb-card mb-4"><div class="card-body">
+    <h2 class="h5 fw-bold">Step by step</h2>
+    <ol class="mb-0">
+      <li class="mb-2"><strong>Read your admission letter.</strong> Note the start date, the conditions, and the date by which you must accept the place.{% if decision and decision.programme_start_date %} Your programme starts on {{ decision.programme_start_date }}.{% endif %}</li>
+      <li class="mb-2"><strong>Answer the university.</strong> Many countries need a further document from it before you can apply, for example a confirmation of your place. Ask the university which one.</li>
+      <li class="mb-2"><strong>Check your passport.</strong> It must usually be valid for your whole stay.</li>
+      <li class="mb-2"><strong>Collect what the authority asks for.</strong> Often this is proof of money, school certificates, a language test, a medical check and photographs. Use its own list.</li>
+      <li class="mb-2"><strong>Apply early</strong> and pay only on the official website or at the official visa centre. Give true information: a wrong statement can lead to a refusal.</li>
+      <li><strong>Keep copies and tell us where you are</strong> in the form below. When you have the visa, add a copy under <a href="{{ url_for('travel_documents') }}">Passport and visa</a>.</li></ol></div></section>
+  <section class="card asb-card mb-4"><div class="card-body">
+    <h2 class="h5 fw-bold">Need help with a passport or visa application?</h2>
+    <p>You can request private travel-documentation assistance from Global Travel Documentation Centre (GTDC). It helps you prepare; it does not issue passports or visas and cannot influence the decision.</p>
+    <a class="btn btn-outline-primary" href="{{ travel_service_url }}" target="_blank" rel="noopener noreferrer">Request Passport or Visa Assistance <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i><span class="visually-hidden"> (opens in a new tab)</span></a></div></section>
+  {% if visa %}{% with visa_form = True %}{% include '_visa_progress.html' %}{% endwith %}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+{#- One sentence about the current cycle. -#}
+{% if cycle_info.active %}<span class="badge text-bg-success">Open</span> Applications for the <strong>{{ cycle_info.active.name }}</strong> are open until <strong>{{ cycle_info.fmt(cycle_info.active.closes_on) }}</strong>.{% if cycle_info.next %} The next cycle opens on {{ cycle_info.fmt(cycle_info.next.opens_on) }}.{% endif %}
+{% elif cycle_info.next %}<span class="badge text-bg-secondary">Closed</span> The next cycle opens on <strong>{{ cycle_info.fmt(cycle_info.next.opens_on) }}</strong>. You can prepare your application now.
+{% else %}<span class="badge text-bg-secondary">Closed</span> The next opening date will be published here.{% endif %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Express Interest — Africa ScholarBridge{% endblock %}
+{% block content %}
+<section class="container py-4" style="max-width:820px">
+  <nav class="small mb-3" aria-label="Breadcrumb"><a href="{{ url_for('scholarship_detail', opp_id=s.id) }}">{{ s.title }}</a></nav>
+  <h1 class="h3 fw-bold">Express Interest</h1>
+  <section class="card asb-card mb-3"><div class="card-body">
+    <h2 class="h5 fw-bold">Check that it fits you</h2>
+    <dl class="asb-facts mb-0">
+      <dt>Nationality</dt><dd>{{ s.eligible_countries or 'Ask the provider' }}{% if country %}<br><span class="small text-muted">{{ {'listed': country ~ ' is listed.', 'open': 'Open to ' ~ country ~ '.', 'check': 'Ask the provider whether ' ~ country ~ ' is included.', 'not_listed': country ~ ' is not on the list we recorded.'}[match] }}</span>{% endif %}</dd>
+      <dt>Degree</dt><dd>{{ s.education_levels or 'Ask the provider' }}{% if education %}<br><span class="small text-muted">Your current level: {{ education }}</span>{% endif %}</dd>
+      <dt>Requirements</dt><dd>{{ s.requirements or 'Ask the provider' }}</dd>
+      <dt>Documents</dt><dd>{{ s.required_documents or ('Usually: ' ~ common_documents|join(', ')|lower ~ '.') }}</dd>
+    </dl></div></section>
+  <form method="post" class="card asb-card border-primary"><div class="card-body"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p><strong>This is not an application.</strong> It saves the scholarship to your account so you can follow it on your dashboard. Africa ScholarBridge does not send anything to {{ s.org_name }}. You apply to the provider yourself.</p>
+    <label class="form-label fw-semibold" for="note">Note to yourself (optional)</label><textarea class="form-control mb-3" id="note" name="note" rows="2" maxlength="500" placeholder="For example: ask my lecturer for a recommendation letter">{{ interest.note if interest and interest.note else '' }}</textarea>
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="understood" name="understood" value="yes" required><label class="form-check-label" for="understood">I understand that this is not an application to the provider.</label></div>
+    <button class="btn btn-primary fw-semibold">{{ 'Save changes' if interest else 'Express Interest' }}</button> <a class="btn btn-link" href="{{ url_for('scholarship_detail', opp_id=s.id) }}">Cancel</a>
+  </div></form>
+</section>
+{% endblock %}

@@ -1,0 +1,3032 @@
+[
+  {
+    "name": "Equity Group Foundation",
+    "category_groups": [
+      "A",
+      "I"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations",
+      "Corporate foundations and companies"
+    ],
+    "category_group": "A;I",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "KCB Foundation",
+    "category_groups": [
+      "A",
+      "I"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations",
+      "Corporate foundations and companies"
+    ],
+    "category_group": "A;I",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Kenya Education Fund",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Higher Education Loans Board (HELB)",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Universities Fund Kenya",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "National Government Affirmative Action Fund (NGAAF)",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "National Government Constituencies Development Fund (NG-CDF)",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "M-PESA Foundation",
+    "category_groups": [
+      "A",
+      "I"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations",
+      "Corporate foundations and companies"
+    ],
+    "category_group": "A;I",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Safaricom Foundation",
+    "category_groups": [
+      "A",
+      "I"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations",
+      "Corporate foundations and companies"
+    ],
+    "category_group": "A;I",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Kenya Community Development Foundation",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Elimu Scholarship Programme",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "County Government Bursary Programmes",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Presidential Secondary School Bursary",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Open University of Kenya",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Windle International Kenya",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Asante Africa Foundation",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Zawadi Africa Education Fund",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Akili Dada",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Shining Hope for Communities (SHOFCO)",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "The Jomo Kenyatta Foundation",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Kenya Community Education Foundation",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Uwezo Fund",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Aga Khan Education Services",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "German Academic Exchange Service (DAAD) – Nairobi",
+    "category_groups": [
+      "A"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations"
+    ],
+    "category_group": "A",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Inter-University Council for East Africa (IUCEA)",
+    "category_groups": [
+      "A",
+      "D"
+    ],
+    "category_labels": [
+      "Kenyan organisations and foundations",
+      "United Nations and international development organisations"
+    ],
+    "category_group": "A;D",
+    "category_label": "Kenyan organisations and foundations"
+  },
+  {
+    "name": "Mastercard Foundation",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Mandela Rhodes Foundation",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Canon Collins Trust",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Wells Mountain Initiative",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Leadership Academy",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Leadership University",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Institute for Mathematical Sciences (AIMS)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Mo Ibrahim Foundation",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Women in Agricultural Research and Development (AWARD)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Women for Africa Foundation",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Forum for African Women Educationalists (FAWE)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Union",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Development Bank",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Capacity Building Foundation",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Regional Universities Forum for Capacity Building in Agriculture (RUFORUM)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Economic Research Consortium (AERC)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Population and Health Research Center (APHRC)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Partnership for African Social and Governance Research (PASGR)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Academy of Sciences",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Network for Internationalization of Education (ANIE)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "African Union Commission – Pan African University",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Agence Universitaire de la Francophonie (AUF)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Association of African Universities (AAU)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "Ford Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Bill & Melinda Gates Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Open Society Foundations",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Rockefeller Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Carnegie Corporation of New York",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "John D. and Catherine T. MacArthur Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Conrad N. Hilton Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Jacobs Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "LEGO Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Mott Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Robert Bosch Stiftung",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Stiftung Mercator",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "La Caixa Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Aga Khan Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Rotary Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Lions Clubs International Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Islamic Development Bank",
+    "category_groups": [
+      "C",
+      "H"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations",
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "C;H",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "King Abdullah Scholarship initiatives",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Education Cannot Wait",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Global Partnership for Education",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Global Fund for Children",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Malala Fund",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Plan International",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Save the Children",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "World Vision",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Terre des Hommes",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Kindernothilfe",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "SOS Children's Villages",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Luminos Fund",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Room to Read",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "UNESCO",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "UNICEF",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "UNHCR",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "United Nations Development Programme (UNDP)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "UN Women",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "International Labour Organization (ILO)",
+    "category_groups": [
+      "D",
+      "G"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations",
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "D;G",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "International Organization for Migration (IOM)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "World Bank",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "International Finance Corporation (IFC)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "International Fund for Agricultural Development (IFAD)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "World Food Programme (WFP)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "United Nations Population Fund (UNFPA)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "United Nations University (UNU)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "International Telecommunication Union (ITU)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "International Centre for Genetic Engineering and Biotechnology (ICGEB)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "Commonwealth Secretariat",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "German Agency for International Cooperation (GIZ)",
+    "category_groups": [
+      "D",
+      "G"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations",
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "D;G",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "Japan International Cooperation Agency (JICA)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "Korea International Cooperation Agency (KOICA)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "UK Government – Chevening",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Commonwealth Scholarship Commission",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "German Government – DAAD",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "European Union – Erasmus Mundus",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "United States Government – Fulbright",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Japanese Government – MEXT",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Chinese Government Scholarship (China Scholarship Council)",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "South Korean Government – Global Korea Scholarship",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Australian Government – Australia Awards",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "New Zealand Government – Manaaki Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Turkish Government – Türkiye Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Hungarian Government – Stipendium Hungaricum",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "French Government – Eiffel Excellence Scholarship",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Swedish Institute Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Swiss Government Excellence Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Irish Government – Government of Ireland International Education Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Romanian Government Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Brunei Darussalam Government Scholarship",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Malaysian Government – MTCP",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Indian Council for Cultural Relations (ICCR)",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Mexican Government Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Colombian Government – Beca Colombia",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Slovak Government Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Moroccan Government Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Russian Government Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Saudi Government University Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Indonesian Government – KNB Scholarship",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Thailand International Postgraduate Programme (TIPP)",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Brazilian Government – PEC-G and PEC-PG",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Egyptian Government Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Philippine Government Scholarship and Training Programmes",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Azerbaijan – Heydar Aliyev International Education Grant",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Kazakhstan Government Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Poland – Banach Scholarship Programme",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Latvian State Scholarships",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "University of Oxford",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Cambridge",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Imperial College London",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University College London",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Edinburgh",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Manchester",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Sussex",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Bristol",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Warwick",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Glasgow",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Toronto",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of British Columbia",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "McGill University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Alberta",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Waterloo",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Harvard University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Massachusetts Institute of Technology (MIT)",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Stanford University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Yale University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Princeton University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Columbia University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Chicago",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Duke University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Wesleyan University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "King Abdullah University of Science and Technology (KAUST)",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "King Fahd University of Petroleum and Minerals",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Qatar University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Hamad Bin Khalifa University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Khalifa University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "United Arab Emirates University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Tokyo",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Kyoto University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Peking University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Tsinghua University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "National University of Singapore",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Nanyang Technological University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Seoul National University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Yonsei University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "University of Melbourne",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Australian National University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Google Career Certificates",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Microsoft Learn",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Cisco Networking Academy",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Amazon Web Services (AWS)",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "IBM SkillsBuild",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Oracle Academy",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "NVIDIA Deep Learning Institute",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Linux Foundation",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Coursera",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "edX",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "FutureLearn",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Udacity",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Generation",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "ALX Africa",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Andela",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Mastercard Foundation Young Africa Works",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "African Coding Network",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "WorldSkills International",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "British Council",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "EducationUSA",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "African Virtual University",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Commonwealth of Learning",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "UNESCO-UNEVOC",
+    "category_groups": [
+      "G"
+    ],
+    "category_labels": [
+      "Technical, vocational and online education providers"
+    ],
+    "category_group": "G",
+    "category_label": "Technical, vocational and online education providers"
+  },
+  {
+    "name": "Aga Khan Development Network",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Muslim World League",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Al-Fanar Foundation",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Lutheran World Federation",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "World Council of Churches",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Catholic Relief Services",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Jesuit Refugee Service",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Caritas Internationalis",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Adventist Development and Relief Agency (ADRA)",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Compassion International",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Tearfund",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Islamic Relief Worldwide",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "World Assembly of Muslim Youth",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Church World Service",
+    "category_groups": [
+      "H"
+    ],
+    "category_labels": [
+      "Religious and faith-based organisations"
+    ],
+    "category_group": "H",
+    "category_label": "Religious and faith-based organisations"
+  },
+  {
+    "name": "Google.org",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Microsoft Philanthropies",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "IBM Foundation",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Cisco Foundation",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Amazon Future Engineer",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Huawei Seeds for the Future",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Siemens Stiftung",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Toyota Foundation",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Samsung Scholarship Foundation",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Shell Foundation",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Standard Chartered Foundation",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Barclays Lifeskills",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Coca-Cola Foundation",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "PepsiCo Foundation",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Mastercard",
+    "category_groups": [
+      "I"
+    ],
+    "category_labels": [
+      "Corporate foundations and companies"
+    ],
+    "category_group": "I",
+    "category_label": "Corporate foundations and companies"
+  },
+  {
+    "name": "Wellcome Trust",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "Alexander von Humboldt Foundation",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "Volkswagen Foundation",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "European Research Council",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "Marie Skłodowska-Curie Actions",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "The World Academy of Sciences (TWAS)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "International Foundation for Science",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "Fogarty International Center",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "National Institutes of Health (NIH)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "National Science Foundation (NSF)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "Howard Hughes Medical Institute (HHMI)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "L'Oréal-UNESCO For Women in Science",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "International Livestock Research Institute (ILRI)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "CIFOR-ICRAF",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "International Rice Research Institute (IRRI)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "International Maize and Wheat Improvement Center (CIMMYT)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "International Centre of Insect Physiology and Ecology (icipe)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "International Water Management Institute (IWMI)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "International Food Policy Research Institute (IFPRI)",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "CGIAR",
+    "category_groups": [
+      "J"
+    ],
+    "category_labels": [
+      "Research and postgraduate fellowship organisations"
+    ],
+    "category_group": "J",
+    "category_label": "Research and postgraduate fellowship organisations"
+  },
+  {
+    "name": "Allan Gray Orbis Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Beit Trust",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Weidenfeld-Hoffmann Trust",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Gates Cambridge Trust",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Rhodes Trust",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Schwarzman Scholars",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Organization of American States",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "Asian Development Bank",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "Organization for Women in Science for the Developing World (OWSD)",
+    "category_groups": [
+      "D"
+    ],
+    "category_labels": [
+      "United Nations and international development organisations"
+    ],
+    "category_group": "D",
+    "category_label": "United Nations and international development organisations"
+  },
+  {
+    "name": "Heinrich Böll Foundation",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "Konrad-Adenauer-Stiftung",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "KAAD – Catholic Academic Exchange Service",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "American Association of University Women (AAUW)",
+    "category_groups": [
+      "C"
+    ],
+    "category_labels": [
+      "International foundations and charitable organisations"
+    ],
+    "category_group": "C",
+    "category_label": "International foundations and charitable organisations"
+  },
+  {
+    "name": "United States Government – Hubert H. Humphrey Fellowship",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Irish Government – Ireland Fellows Programme",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Malaysian Government – Ministry of Higher Education",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Chilean Government – AGCID",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Czech Government – Ministry of Education, Youth and Sports",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "OeAD – Austria's Agency for Education and Internationalisation",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Research Grants Council of Hong Kong",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "TaiwanICDF (International Cooperation and Development Fund)",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "A*STAR Singapore",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Dutch Ministry of Education, Culture and Science",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "Italian Ministry of Foreign Affairs and International Cooperation",
+    "category_groups": [
+      "E"
+    ],
+    "category_labels": [
+      "Government scholarship providers"
+    ],
+    "category_group": "E",
+    "category_label": "Government scholarship providers"
+  },
+  {
+    "name": "VLIRUOS (Flemish Interuniversity Council)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "ARES (Wallonia-Brussels Federation)",
+    "category_groups": [
+      "B"
+    ],
+    "category_labels": [
+      "African foundations and scholarship organisations"
+    ],
+    "category_group": "B",
+    "category_label": "African foundations and scholarship organisations"
+  },
+  {
+    "name": "University of Sydney",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "ETH Zurich",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "EPFL",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  },
+  {
+    "name": "Lund University",
+    "category_groups": [
+      "F"
+    ],
+    "category_labels": [
+      "Universities and university scholarship programmes"
+    ],
+    "category_group": "F",
+    "category_label": "Universities and university scholarship programmes"
+  }
+]

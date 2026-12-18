@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from '_password.html' import password_field %}
+{% block title %}Backups — Admin{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:900px">
+  <h1 class="h3 fw-bold">Backups</h1>
+  <p class="text-muted">Each backup holds the database and all uploaded files. It is encrypted, read back and compared before it counts.</p>
+  {% if not key %}<div class="alert alert-danger">{{ source }}</div>
+  {% elif not own_key %}<div class="alert alert-warning">These backups do not have a key of their own yet. Set <code>BACKUP_ENCRYPTION_KEY</code> on the server and keep a copy in a password manager.</div>{% endif %}
+  {% if late %}<div class="alert alert-warning" data-backup-late>The newest backup is older than 36 hours, or there is none.</div>{% endif %}
+  <section class="card asb-card mb-4"><div class="card-body"><dl class="row mb-3">
+    <dt class="col-sm-5">Daily backup</dt><dd class="col-sm-7">{{ 'On' if daily else 'Off (AUTO_BACKUP is not 1)' }}</dd>
+    <dt class="col-sm-5">Key fingerprint</dt><dd class="col-sm-7">{{ key or '—' }}</dd>
+    <dt class="col-sm-5">Last copy downloaded</dt><dd class="col-sm-7">{{ last_download[0][:16] if last_download else 'Never' }}</dd></dl>
+    <p class="small">The backups are on the same disk as the website. If that disk is lost, they are lost too. <strong>Download one every week and keep it somewhere else</strong>, away from its key.</p>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" name="action" value="create" {{ 'disabled' if not key }}>Make a backup now</button></form></div></section>
+  {% for name, size, when, sealed in rows %}<section class="card asb-card mb-3" data-backup="{{ name }}"><div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between gap-2"><div><div class="fw-semibold">{{ when }} UTC</div><div class="small text-muted text-break">{{ name }}, {{ '%.1f'|format(size / 1048576) }} MB</div></div>
+      <span class="badge align-self-start text-bg-{{ 'success' if sealed else 'danger' }}">{{ 'Encrypted' if sealed else 'Not encrypted' }}</span></div>
+    <div class="d-flex flex-wrap gap-2 mt-2"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="name" value="{{ name }}"><button class="btn btn-sm btn-outline-primary" name="action" value="verify">Check it again</button></form></div>
+    {% if sealed %}<details class="mt-2"><summary class="small">Download</summary><form method="post" class="row g-2 mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="name" value="{{ name }}">
+      <div class="col-sm-7">{{ password_field('pw' ~ loop.index, 'current_password', 'Your password', 'current-password') }}</div><div class="col-12"><button class="btn btn-sm btn-primary" name="action" value="download">Download</button></div></form></details>
+    {% else %}<p class="small text-muted mt-2 mb-0">Made before version 27. The program never deletes it. On the server, <code>python backup_data.py --encrypt-old</code> makes an encrypted copy; then delete this file yourself.</p>{% endif %}</div></section>
+  {% else %}<p class="text-muted">No backups yet.</p>{% endfor %}
+</div>
+{% endblock %}

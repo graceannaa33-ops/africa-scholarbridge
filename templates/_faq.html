@@ -1,0 +1,11 @@
+{#- Frequently asked questions, shared by the homepage and How It Works. -#}
+<div class="asb-faq">
+  {% for q, a in [
+    ('Does it cost anything to apply?', 'Africa ScholarBridge charges nothing: creating an account and applying are free, and we never ask for PINs, passwords or one-time codes. You do need a passport, and whoever issues it charges its own fees.'),
+    ('Do I need a passport or visa?', 'Every application needs a passport, uploaded before you submit. You do not need a visa to apply. For study abroad, you add your student visa after a university has offered you a place.'),
+    ('What if I do not have a passport yet?', 'Your draft stays saved while you apply to your government. A private assistance record from Global Travel Documentation Centre (GTDC) can also be uploaded for our staff to review. GTDC is a private service that charges its own fee, and its record is not a passport or visa.'),
+    ('How much funding can I request?', 'Up to KES 100,000, or the same value in your own currency. Funding depends on eligibility and on the money Africa ScholarBridge has actually received, so it is not guaranteed.'),
+    ('Who decides about my university place?', 'The university. We check and prepare your application, send it, and show you each step. Choosing a university here is not the same as being admitted.'),
+    ('Does Express Interest apply for a scholarship?', 'No. It keeps the scholarship in your own list. Each provider runs its own application, and nothing is sent to it from here.'),
+  ] %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}
+</div>

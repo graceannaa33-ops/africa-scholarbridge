@@ -1,0 +1,1101 @@
+{
+"version": "2026-12-16.v21",
+"providers": {
+"Equity Group Foundation": [
+"Kenya",
+"Company foundation"
+],
+"KCB Foundation": [
+"Kenya",
+"Company foundation"
+],
+"M-PESA Foundation": [
+"Kenya",
+"Company foundation"
+],
+"Safaricom Foundation": [
+"Kenya",
+"Company foundation"
+],
+"Higher Education Loans Board (HELB)": [
+"Kenya",
+"Government"
+],
+"Universities Fund Kenya": [
+"Kenya",
+"Government"
+],
+"National Government Affirmative Action Fund (NGAAF)": [
+"Kenya",
+"Government"
+],
+"National Government Constituencies Development Fund (NG-CDF)": [
+"Kenya",
+"Government"
+],
+"Elimu Scholarship Programme": [
+"Kenya",
+"Government"
+],
+"County Government Bursary Programmes": [
+"Kenya",
+"Government"
+],
+"Presidential Secondary School Bursary": [
+"Kenya",
+"Government"
+],
+"Uwezo Fund": [
+"Kenya",
+"Government"
+],
+"The Jomo Kenyatta Foundation": [
+"Kenya",
+"Government"
+],
+"Open University of Kenya": [
+"Kenya",
+"University"
+],
+"Kenya Education Fund": [
+"Kenya",
+"Non-profit organisation"
+],
+"Kenya Community Development Foundation": [
+"Kenya",
+"Non-profit organisation"
+],
+"Windle International Kenya": [
+"Kenya",
+"Non-profit organisation"
+],
+"Asante Africa Foundation": [
+"Kenya",
+"Non-profit organisation"
+],
+"Zawadi Africa Education Fund": [
+"Kenya",
+"Non-profit organisation"
+],
+"Akili Dada": [
+"Kenya",
+"Non-profit organisation"
+],
+"Shining Hope for Communities (SHOFCO)": [
+"Kenya",
+"Non-profit organisation"
+],
+"Kenya Community Education Foundation": [
+"Kenya",
+"Non-profit organisation"
+],
+"Aga Khan Education Services": [
+"Kenya",
+"Non-profit organisation"
+],
+"Forum for African Women Educationalists (FAWE)": [
+"Kenya",
+"Non-profit organisation"
+],
+"German Academic Exchange Service (DAAD) – Nairobi": [
+"Kenya",
+"Government"
+],
+"Inter-University Council for East Africa (IUCEA)": [
+"Uganda",
+"Education organisation"
+],
+"Regional Universities Forum for Capacity Building in Agriculture (RUFORUM)": [
+"Uganda",
+"Education organisation"
+],
+"Mastercard Foundation": [
+"Canada",
+"Foundation"
+],
+"Mastercard Foundation Young Africa Works": [
+"Canada",
+"Foundation"
+],
+"Mandela Rhodes Foundation": [
+"South Africa",
+"Foundation"
+],
+"Allan Gray Orbis Foundation": [
+"South Africa",
+"Foundation"
+],
+"African Leadership Academy": [
+"South Africa",
+"Education organisation"
+],
+"Canon Collins Trust": [
+"United Kingdom",
+"Foundation"
+],
+"Mo Ibrahim Foundation": [
+"United Kingdom",
+"Foundation"
+],
+"Beit Trust": [
+"United Kingdom",
+"Foundation"
+],
+"Weidenfeld-Hoffmann Trust": [
+"United Kingdom",
+"Foundation"
+],
+"Gates Cambridge Trust": [
+"United Kingdom",
+"Foundation"
+],
+"Rhodes Trust": [
+"United Kingdom",
+"Foundation"
+],
+"Wellcome Trust": [
+"United Kingdom",
+"Foundation"
+],
+"Shell Foundation": [
+"United Kingdom",
+"Foundation"
+],
+"Standard Chartered Foundation": [
+"United Kingdom",
+"Foundation"
+],
+"Wells Mountain Initiative": [
+"United States of America",
+"Foundation"
+],
+"Ford Foundation": [
+"United States of America",
+"Foundation"
+],
+"Bill & Melinda Gates Foundation": [
+"United States of America",
+"Foundation"
+],
+"Open Society Foundations": [
+"United States of America",
+"Foundation"
+],
+"Rockefeller Foundation": [
+"United States of America",
+"Foundation"
+],
+"Carnegie Corporation of New York": [
+"United States of America",
+"Foundation"
+],
+"John D. and Catherine T. MacArthur Foundation": [
+"United States of America",
+"Foundation"
+],
+"Conrad N. Hilton Foundation": [
+"United States of America",
+"Foundation"
+],
+"Mott Foundation": [
+"United States of America",
+"Foundation"
+],
+"Rotary Foundation": [
+"United States of America",
+"Foundation"
+],
+"Lions Clubs International Foundation": [
+"United States of America",
+"Foundation"
+],
+"Howard Hughes Medical Institute (HHMI)": [
+"United States of America",
+"Foundation"
+],
+"Schwarzman Scholars": [
+"United States of America",
+"Foundation"
+],
+"African Leadership University": [
+"Mauritius",
+"University"
+],
+"African Institute for Mathematical Sciences (AIMS)": [
+"Rwanda",
+"Education organisation"
+],
+"African Women in Agricultural Research and Development (AWARD)": [
+"Kenya",
+"Research organisation"
+],
+"African Economic Research Consortium (AERC)": [
+"Kenya",
+"Research organisation"
+],
+"African Population and Health Research Center (APHRC)": [
+"Kenya",
+"Research organisation"
+],
+"Partnership for African Social and Governance Research (PASGR)": [
+"Kenya",
+"Research organisation"
+],
+"African Academy of Sciences": [
+"Kenya",
+"Research organisation"
+],
+"International Livestock Research Institute (ILRI)": [
+"Kenya",
+"Research organisation"
+],
+"International Centre of Insect Physiology and Ecology (icipe)": [
+"Kenya",
+"Research organisation"
+],
+"CIFOR-ICRAF": [
+"Kenya",
+"Research organisation"
+],
+"African Network for Internationalization of Education (ANIE)": [
+"Kenya",
+"Education organisation"
+],
+"African Virtual University": [
+"Kenya",
+"Education organisation"
+],
+"Women for Africa Foundation": [
+"Spain",
+"Foundation"
+],
+"La Caixa Foundation": [
+"Spain",
+"Foundation"
+],
+"African Union": [
+null,
+"International organisation"
+],
+"African Development Bank": [
+null,
+"International organisation"
+],
+"African Capacity Building Foundation": [
+null,
+"International organisation"
+],
+"African Union Commission – Pan African University": [
+null,
+"International organisation"
+],
+"Agence Universitaire de la Francophonie (AUF)": [
+null,
+"International organisation"
+],
+"Association of African Universities (AAU)": [
+null,
+"International organisation"
+],
+"Education Cannot Wait": [
+null,
+"International organisation"
+],
+"Global Partnership for Education": [
+null,
+"International organisation"
+],
+"Islamic Development Bank": [
+null,
+"International organisation"
+],
+"UNESCO": [
+null,
+"International organisation"
+],
+"UNICEF": [
+null,
+"International organisation"
+],
+"UNHCR": [
+null,
+"International organisation"
+],
+"United Nations Development Programme (UNDP)": [
+null,
+"International organisation"
+],
+"UN Women": [
+null,
+"International organisation"
+],
+"International Organization for Migration (IOM)": [
+null,
+"International organisation"
+],
+"World Bank": [
+null,
+"International organisation"
+],
+"International Finance Corporation (IFC)": [
+null,
+"International organisation"
+],
+"International Fund for Agricultural Development (IFAD)": [
+null,
+"International organisation"
+],
+"World Food Programme (WFP)": [
+null,
+"International organisation"
+],
+"United Nations Population Fund (UNFPA)": [
+null,
+"International organisation"
+],
+"United Nations University (UNU)": [
+null,
+"International organisation"
+],
+"International Telecommunication Union (ITU)": [
+null,
+"International organisation"
+],
+"International Centre for Genetic Engineering and Biotechnology (ICGEB)": [
+null,
+"International organisation"
+],
+"Commonwealth Secretariat": [
+null,
+"International organisation"
+],
+"International Labour Organization (ILO)": [
+null,
+"International organisation"
+],
+"European Union – Erasmus Mundus": [
+null,
+"International organisation"
+],
+"Commonwealth of Learning": [
+null,
+"International organisation"
+],
+"UNESCO-UNEVOC": [
+null,
+"International organisation"
+],
+"The World Academy of Sciences (TWAS)": [
+null,
+"International organisation"
+],
+"European Research Council": [
+null,
+"International organisation"
+],
+"Organization of American States": [
+null,
+"International organisation"
+],
+"Asian Development Bank": [
+null,
+"International organisation"
+],
+"Organization for Women in Science for the Developing World (OWSD)": [
+null,
+"International organisation"
+],
+"Jacobs Foundation": [
+"Switzerland",
+"Foundation"
+],
+"Aga Khan Foundation": [
+"Switzerland",
+"Foundation"
+],
+"Aga Khan Development Network": [
+"Switzerland",
+"Foundation"
+],
+"LEGO Foundation": [
+"Denmark",
+"Foundation"
+],
+"Robert Bosch Stiftung": [
+"Germany",
+"Foundation"
+],
+"Stiftung Mercator": [
+"Germany",
+"Foundation"
+],
+"Siemens Stiftung": [
+"Germany",
+"Foundation"
+],
+"Volkswagen Foundation": [
+"Germany",
+"Foundation"
+],
+"Alexander von Humboldt Foundation": [
+"Germany",
+"Foundation"
+],
+"Heinrich Böll Foundation": [
+"Germany",
+"Foundation"
+],
+"Konrad-Adenauer-Stiftung": [
+"Germany",
+"Foundation"
+],
+"Kindernothilfe": [
+"Germany",
+"Non-profit organisation"
+],
+"KAAD – Catholic Academic Exchange Service": [
+"Germany",
+"Non-profit organisation"
+],
+"King Abdullah Scholarship initiatives": [
+"Saudi Arabia",
+"Government"
+],
+"Saudi Government University Scholarships": [
+"Saudi Arabia",
+"Government"
+],
+"Global Fund for Children": [
+"United States of America",
+"Non-profit organisation"
+],
+"Malala Fund": [
+"United States of America",
+"Non-profit organisation"
+],
+"Luminos Fund": [
+"United States of America",
+"Non-profit organisation"
+],
+"Room to Read": [
+"United States of America",
+"Non-profit organisation"
+],
+"Catholic Relief Services": [
+"United States of America",
+"Non-profit organisation"
+],
+"Adventist Development and Relief Agency (ADRA)": [
+"United States of America",
+"Non-profit organisation"
+],
+"Compassion International": [
+"United States of America",
+"Non-profit organisation"
+],
+"Church World Service": [
+"United States of America",
+"Non-profit organisation"
+],
+"American Association of University Women (AAUW)": [
+"United States of America",
+"Non-profit organisation"
+],
+"Generation": [
+"United States of America",
+"Non-profit organisation"
+],
+"Linux Foundation": [
+"United States of America",
+"Non-profit organisation"
+],
+"Plan International": [
+"United Kingdom",
+"Non-profit organisation"
+],
+"Save the Children": [
+"United Kingdom",
+"Non-profit organisation"
+],
+"World Vision": [
+null,
+"Non-profit organisation"
+],
+"Tearfund": [
+"United Kingdom",
+"Non-profit organisation"
+],
+"Islamic Relief Worldwide": [
+"United Kingdom",
+"Non-profit organisation"
+],
+"Terre des Hommes": [
+"Switzerland",
+"Non-profit organisation"
+],
+"Lutheran World Federation": [
+"Switzerland",
+"Non-profit organisation"
+],
+"World Council of Churches": [
+"Switzerland",
+"Non-profit organisation"
+],
+"SOS Children's Villages": [
+"Austria",
+"Non-profit organisation"
+],
+"Japan International Cooperation Agency (JICA)": [
+"Japan",
+"Government"
+],
+"Japanese Government – MEXT": [
+"Japan",
+"Government"
+],
+"Korea International Cooperation Agency (KOICA)": [
+"South Korea",
+"Government"
+],
+"South Korean Government – Global Korea Scholarship": [
+"South Korea",
+"Government"
+],
+"German Agency for International Cooperation (GIZ)": [
+"Germany",
+"Government"
+],
+"German Government – DAAD": [
+"Germany",
+"Government"
+],
+"UK Government – Chevening": [
+"United Kingdom",
+"Government"
+],
+"Commonwealth Scholarship Commission": [
+"United Kingdom",
+"Government"
+],
+"British Council": [
+"United Kingdom",
+"Government"
+],
+"United States Government – Fulbright": [
+"United States of America",
+"Government"
+],
+"United States Government – Hubert H. Humphrey Fellowship": [
+"United States of America",
+"Government"
+],
+"EducationUSA": [
+"United States of America",
+"Government"
+],
+"Fogarty International Center": [
+"United States of America",
+"Government"
+],
+"National Institutes of Health (NIH)": [
+"United States of America",
+"Government"
+],
+"National Science Foundation (NSF)": [
+"United States of America",
+"Government"
+],
+"Chinese Government Scholarship (China Scholarship Council)": [
+"China",
+"Government"
+],
+"Australian Government – Australia Awards": [
+"Australia",
+"Government"
+],
+"New Zealand Government – Manaaki Scholarships": [
+"New Zealand",
+"Government"
+],
+"Turkish Government – Türkiye Scholarships": [
+"Turkey",
+"Government"
+],
+"Hungarian Government – Stipendium Hungaricum": [
+"Hungary",
+"Government"
+],
+"French Government – Eiffel Excellence Scholarship": [
+"France",
+"Government"
+],
+"Swedish Institute Scholarships": [
+"Sweden",
+"Government"
+],
+"Swiss Government Excellence Scholarships": [
+"Switzerland",
+"Government"
+],
+"Irish Government – Government of Ireland International Education Scholarships": [
+"Ireland",
+"Government"
+],
+"Irish Government – Ireland Fellows Programme": [
+"Ireland",
+"Government"
+],
+"Romanian Government Scholarships": [
+"Romania",
+"Government"
+],
+"Brunei Darussalam Government Scholarship": [
+"Brunei",
+"Government"
+],
+"Malaysian Government – MTCP": [
+"Malaysia",
+"Government"
+],
+"Malaysian Government – Ministry of Higher Education": [
+"Malaysia",
+"Government"
+],
+"Indian Council for Cultural Relations (ICCR)": [
+"India",
+"Government"
+],
+"Mexican Government Scholarships": [
+"Mexico",
+"Government"
+],
+"Colombian Government – Beca Colombia": [
+"Colombia",
+"Government"
+],
+"Slovak Government Scholarships": [
+"Slovakia",
+"Government"
+],
+"Moroccan Government Scholarships": [
+"Morocco",
+"Government"
+],
+"Russian Government Scholarships": [
+"Russia",
+"Government"
+],
+"Indonesian Government – KNB Scholarship": [
+"Indonesia",
+"Government"
+],
+"Thailand International Postgraduate Programme (TIPP)": [
+"Thailand",
+"Government"
+],
+"Brazilian Government – PEC-G and PEC-PG": [
+"Brazil",
+"Government"
+],
+"Chilean Government – AGCID": [
+"Chile",
+"Government"
+],
+"Egyptian Government Scholarships": [
+"Egypt",
+"Government"
+],
+"Philippine Government Scholarship and Training Programmes": [
+"Philippines",
+"Government"
+],
+"Azerbaijan – Heydar Aliyev International Education Grant": [
+"Azerbaijan",
+"Government"
+],
+"Kazakhstan Government Scholarships": [
+"Kazakhstan",
+"Government"
+],
+"Poland – Banach Scholarship Programme": [
+"Poland",
+"Government"
+],
+"Latvian State Scholarships": [
+"Latvia",
+"Government"
+],
+"Czech Government – Ministry of Education, Youth and Sports": [
+"Czechia",
+"Government"
+],
+"OeAD – Austria's Agency for Education and Internationalisation": [
+"Austria",
+"Government"
+],
+"Research Grants Council of Hong Kong": [
+"Hong Kong",
+"Government"
+],
+"TaiwanICDF (International Cooperation and Development Fund)": [
+"Taiwan",
+"Government"
+],
+"A*STAR Singapore": [
+"Singapore",
+"Government"
+],
+"Dutch Ministry of Education, Culture and Science": [
+"Netherlands",
+"Government"
+],
+"Italian Ministry of Foreign Affairs and International Cooperation": [
+"Italy",
+"Government"
+],
+"VLIRUOS (Flemish Interuniversity Council)": [
+"Belgium",
+"Education organisation"
+],
+"ARES (Wallonia-Brussels Federation)": [
+"Belgium",
+"Education organisation"
+],
+"University of Oxford": [
+"United Kingdom",
+"University"
+],
+"University of Cambridge": [
+"United Kingdom",
+"University"
+],
+"Imperial College London": [
+"United Kingdom",
+"University"
+],
+"University College London": [
+"United Kingdom",
+"University"
+],
+"University of Edinburgh": [
+"United Kingdom",
+"University"
+],
+"University of Manchester": [
+"United Kingdom",
+"University"
+],
+"University of Sussex": [
+"United Kingdom",
+"University"
+],
+"University of Bristol": [
+"United Kingdom",
+"University"
+],
+"University of Warwick": [
+"United Kingdom",
+"University"
+],
+"University of Glasgow": [
+"United Kingdom",
+"University"
+],
+"University of Toronto": [
+"Canada",
+"University"
+],
+"University of British Columbia": [
+"Canada",
+"University"
+],
+"McGill University": [
+"Canada",
+"University"
+],
+"University of Alberta": [
+"Canada",
+"University"
+],
+"University of Waterloo": [
+"Canada",
+"University"
+],
+"Harvard University": [
+"United States of America",
+"University"
+],
+"Massachusetts Institute of Technology (MIT)": [
+"United States of America",
+"University"
+],
+"Stanford University": [
+"United States of America",
+"University"
+],
+"Yale University": [
+"United States of America",
+"University"
+],
+"Princeton University": [
+"United States of America",
+"University"
+],
+"Columbia University": [
+"United States of America",
+"University"
+],
+"University of Chicago": [
+"United States of America",
+"University"
+],
+"Duke University": [
+"United States of America",
+"University"
+],
+"Wesleyan University": [
+"United States of America",
+"University"
+],
+"King Abdullah University of Science and Technology (KAUST)": [
+"Saudi Arabia",
+"University"
+],
+"King Fahd University of Petroleum and Minerals": [
+"Saudi Arabia",
+"University"
+],
+"Qatar University": [
+"Qatar",
+"University"
+],
+"Hamad Bin Khalifa University": [
+"Qatar",
+"University"
+],
+"Khalifa University": [
+"United Arab Emirates",
+"University"
+],
+"United Arab Emirates University": [
+"United Arab Emirates",
+"University"
+],
+"University of Tokyo": [
+"Japan",
+"University"
+],
+"Kyoto University": [
+"Japan",
+"University"
+],
+"Peking University": [
+"China",
+"University"
+],
+"Tsinghua University": [
+"China",
+"University"
+],
+"National University of Singapore": [
+"Singapore",
+"University"
+],
+"Nanyang Technological University": [
+"Singapore",
+"University"
+],
+"Seoul National University": [
+"South Korea",
+"University"
+],
+"Yonsei University": [
+"South Korea",
+"University"
+],
+"University of Melbourne": [
+"Australia",
+"University"
+],
+"Australian National University": [
+"Australia",
+"University"
+],
+"University of Sydney": [
+"Australia",
+"University"
+],
+"ETH Zurich": [
+"Switzerland",
+"University"
+],
+"EPFL": [
+"Switzerland",
+"University"
+],
+"Lund University": [
+"Sweden",
+"University"
+],
+"Google Career Certificates": [
+"United States of America",
+"Company"
+],
+"Microsoft Learn": [
+"United States of America",
+"Company"
+],
+"Cisco Networking Academy": [
+"United States of America",
+"Company"
+],
+"Amazon Web Services (AWS)": [
+"United States of America",
+"Company"
+],
+"IBM SkillsBuild": [
+"United States of America",
+"Company"
+],
+"Oracle Academy": [
+"United States of America",
+"Company"
+],
+"NVIDIA Deep Learning Institute": [
+"United States of America",
+"Company"
+],
+"Coursera": [
+"United States of America",
+"Company"
+],
+"edX": [
+"United States of America",
+"Company"
+],
+"Udacity": [
+"United States of America",
+"Company"
+],
+"Andela": [
+"United States of America",
+"Company"
+],
+"Mastercard": [
+"United States of America",
+"Company"
+],
+"FutureLearn": [
+"United Kingdom",
+"Company"
+],
+"ALX Africa": [
+null,
+"Education organisation"
+],
+"African Coding Network": [
+"South Africa",
+"Education organisation"
+],
+"WorldSkills International": [
+null,
+"Education organisation"
+],
+"Muslim World League": [
+"Saudi Arabia",
+"Non-profit organisation"
+],
+"World Assembly of Muslim Youth": [
+"Saudi Arabia",
+"Non-profit organisation"
+],
+"Al-Fanar Foundation": [
+null,
+"Non-profit organisation"
+],
+"Jesuit Refugee Service": [
+null,
+"Non-profit organisation"
+],
+"Caritas Internationalis": [
+null,
+"Non-profit organisation"
+],
+"Google.org": [
+"United States of America",
+"Company foundation"
+],
+"Microsoft Philanthropies": [
+"United States of America",
+"Company foundation"
+],
+"IBM Foundation": [
+"United States of America",
+"Company foundation"
+],
+"Cisco Foundation": [
+"United States of America",
+"Company foundation"
+],
+"Amazon Future Engineer": [
+"United States of America",
+"Company foundation"
+],
+"Coca-Cola Foundation": [
+"United States of America",
+"Company foundation"
+],
+"PepsiCo Foundation": [
+"United States of America",
+"Company foundation"
+],
+"Huawei Seeds for the Future": [
+"China",
+"Company foundation"
+],
+"Toyota Foundation": [
+"Japan",
+"Company foundation"
+],
+"Samsung Scholarship Foundation": [
+"South Korea",
+"Company foundation"
+],
+"Barclays Lifeskills": [
+"United Kingdom",
+"Company foundation"
+],
+"International Foundation for Science": [
+"Sweden",
+"Research organisation"
+],
+"L'Oréal-UNESCO For Women in Science": [
+"France",
+"Foundation"
+],
+"International Rice Research Institute (IRRI)": [
+"Philippines",
+"Research organisation"
+],
+"International Maize and Wheat Improvement Center (CIMMYT)": [
+"Mexico",
+"Research organisation"
+],
+"International Water Management Institute (IWMI)": [
+"Sri Lanka",
+"Research organisation"
+],
+"International Food Policy Research Institute (IFPRI)": [
+"United States of America",
+"Research organisation"
+],
+"CGIAR": [
+null,
+"Research organisation"
+],
+"Marie Skłodowska-Curie Actions": [
+null,
+"International organisation"
+]
+}
+}

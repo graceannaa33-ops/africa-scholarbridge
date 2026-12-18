@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Messages — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Messages</h1>
+  <p class="text-muted">Conversations with students. To start one, open the student's application and choose “Message student”.</p>
+  <div class="table-responsive card asb-card"><table class="table align-middle mb-0"><thead><tr><th>Student</th><th>Latest message</th><th>When (UTC)</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead><tbody>
+    {% for r in rows %}<tr><td><strong>{{ r.full_name }}</strong><div class="small text-muted">{{ r.email }}</div></td>
+      <td class="small">{{ 'Team: ' if r.last_sender == 'staff' }}{{ r.last_body|truncate(110) }}{% if r.unread %} <span class="badge text-bg-warning">{{ r.unread }} new</span>{% endif %}</td><td class="small text-nowrap">{{ (r.last_at or '')[:16] }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_message_thread', student_id=r.id) }}">Open</a></td></tr>
+    {% else %}<tr><td colspan="4" class="text-center text-muted">No messages yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

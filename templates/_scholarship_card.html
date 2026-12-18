@@ -1,0 +1,7 @@
+{#- Expects s (an open scholarship). Everything opens inside Africa ScholarBridge. -#}
+<article class="card asb-card asb-scholarship h-100" data-scholarship-card><div class="card-body d-flex flex-column">
+  <div class="mb-2">{% with status = s.shown_status %}{% include '_scholarship_status.html' %}{% endwith %}{% if s.funding_label != 'Not confirmed' %} <span class="badge text-bg-light border">{{ s.funding_label }}</span>{% endif %}</div>
+  <h3 class="h6 fw-bold mb-1"><a class="asb-uni-name stretched-link" href="{{ url_for('scholarship_detail', opp_id=s.id) }}">{{ s.title }}</a></h3>
+  <p class="small text-muted mb-2">{{ s.org_name }}</p>
+  <p class="small mb-0 mt-auto">{{ s.study_destination or 'Several countries' }}{% if s.education_levels %} · {{ s.education_levels }}{% endif %}</p>
+</div></article>

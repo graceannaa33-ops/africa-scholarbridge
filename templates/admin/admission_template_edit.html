@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Template — {{ university.name }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 900px">
+  <h1 class="h3 fw-bold">{{ university.name }}</h1>
+  {% include 'admin/_nav.html' %}
+  <p class="small text-muted">Template used for an <strong>Authorized University Admission Letter</strong>. Admission Status Notices never use university branding.</p>
+  <form method="post" enctype="multipart/form-data" class="card asb-card"><div class="card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset {% if not can('manage_admission_templates') %}disabled{% endif %}>
+    <h2 class="h6 fw-bold">Written authorization</h2>
+    <div class="row g-2 mb-3">
+      <div class="col-md-4"><label class="form-label small" for="as">Status</label><select id="as" class="form-select form-select-sm" name="authorization_status">{% for s in ['Not authorized', 'Authorized', 'Withdrawn'] %}<option{% if (template.authorization_status if template else 'Not authorized') == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label small" for="ar">Authorization reference</label><input id="ar" class="form-control form-control-sm" name="authorization_reference" value="{{ template.authorization_reference or '' if template else '' }}"></div>
+      <div class="col-md-4"><label class="form-label small" for="ad">Authorization date</label><input id="ad" type="date" class="form-control form-control-sm" name="authorization_date" value="{{ template.authorization_date or '' if template else '' }}"></div>
+      <div class="col-12"><label class="form-label small" for="ae">Signed authorization (PDF, JPG, PNG)</label><input id="ae" type="file" class="form-control form-control-sm" name="authorization_evidence" accept=".pdf,.jpg,.jpeg,.png">
+        {% if template and template.authorization_evidence_stored_name %}<div class="small mt-1"><a href="{{ url_for('admin_admission_evidence', kind='authorization', record_id=template.id) }}">Current evidence: {{ template.authorization_evidence_original_name }}</a></div>{% endif %}</div>
+    </div>
+    <h2 class="h6 fw-bold">Letter details</h2>
+    <div class="row g-2 mb-3">
+      <div class="col-md-6"><label class="form-label small" for="lh">Letterhead line</label><input id="lh" class="form-control form-control-sm" name="letterhead" value="{{ template.letterhead or '' if template else '' }}"></div>
+      <div class="col-md-6"><label class="form-label small" for="ct">Contact details</label><input id="ct" class="form-control form-control-sm" name="contact" value="{{ template.contact or '' if template else '' }}"></div>
+      <div class="col-12"><label class="form-label small" for="adr">Address</label><input id="adr" class="form-control form-control-sm" name="address" value="{{ template.address or '' if template else '' }}"></div>
+      <div class="col-md-6"><label class="form-label small" for="sn">Authorized signatory name</label><input id="sn" class="form-control form-control-sm" name="signatory_name" value="{{ template.signatory_name or '' if template else '' }}"></div>
+      <div class="col-md-6"><label class="form-label small" for="st">Signatory title</label><input id="st" class="form-control form-control-sm" name="signatory_title" value="{{ template.signatory_title or '' if template else '' }}"></div>
+      <div class="col-12"><label class="form-label small" for="wd">Letter wording</label><textarea id="wd" class="form-control form-control-sm" name="wording" rows="5" placeholder="{{ default_wording }}">{{ template.wording or '' if template else '' }}</textarea>
+        <div class="small text-muted">Placeholders: {% for p in placeholders %}<code>{{ '{' ~ p ~ '}' }}</code> {% endfor %}</div></div>
+      <div class="col-md-6"><label class="form-label small" for="lg">University logo (PNG/JPG, only with authorization)</label><input id="lg" type="file" class="form-control form-control-sm" name="logo" accept=".png,.jpg,.jpeg">{% if template and template.logo_stored_name %}<div class="small text-muted">A logo is stored.</div>{% endif %}</div>
+      <div class="col-md-6"><label class="form-label small" for="sg">Signature / stamp (PNG/JPG, only with authorization)</label><input id="sg" type="file" class="form-control form-control-sm" name="signature" accept=".png,.jpg,.jpeg">{% if template and template.signature_stored_name %}<div class="small text-muted">A signature is stored.</div>{% endif %}</div>
+    </div>
+    {% if can('manage_admission_templates') %}<button class="btn btn-primary">Save template</button>{% else %}<p class="small text-muted mb-0">Only senior administrators can change templates.</p>{% endif %}
+    </fieldset>
+  </div></form>
+</div>
+{% endblock %}

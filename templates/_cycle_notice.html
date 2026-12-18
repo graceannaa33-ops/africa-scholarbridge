@@ -1,0 +1,27 @@
+{#- Application-cycle dates. Every page includes this one partial, so dates are always consistent.
+    Optional: show_letters (bool, default true), show_funding (bool, default true). Uses the global cycle_info. -#}
+{% if cycle_info %}
+{% set ci = cycle_info %}
+<section class="asb-cycle-notice card border-0 shadow-sm mb-4" aria-labelledby="cycle-title-{{ notice_id or 'main' }}" data-cycle-notice>
+  <div class="card-body p-4">
+    <h2 class="h5 fw-bold mb-2" id="cycle-title-{{ notice_id or 'main' }}">Application cycles</h2>
+    <p class="mb-3" data-cycle-status>
+      {% if ci.active %}<span class="badge text-bg-success me-1">Open</span> Applications for the <strong>{{ ci.type_label(ci.active)|lower }}</strong> are open until <strong>{{ ci.fmt(ci.active.closes_on) }}</strong>.
+      {% elif ci.next %}<span class="badge text-bg-secondary me-1">Closed</span> Applications are currently closed. The next cycle opens on <strong>{{ ci.fmt(ci.next.opens_on) }}</strong>.
+      {% else %}<span class="badge text-bg-secondary me-1">Closed</span> Applications are currently closed. The next opening date will be published here.{% endif %}
+    </p>
+    {% if ci.cycles %}
+    <div class="table-responsive"><table class="table table-sm align-middle mb-2 asb-cycle-table">
+      <thead><tr><th scope="col">Cycle</th><th scope="col">Applications</th>{% if show_funding is not defined or show_funding %}<th scope="col">Funding disbursement</th>{% endif %}{% if show_letters is not defined or show_letters %}<th scope="col">University admission letters</th>{% endif %}</tr></thead>
+      <tbody>{% for c in ci.cycles %}<tr>
+        <th scope="row">{{ ci.type_label(c) }}</th>
+        <td>{{ ci.application_label(c) }}</td>
+        {% if show_funding is not defined or show_funding %}<td>{{ ci.disbursement_label(c) }}</td>{% endif %}
+        {% if show_letters is not defined or show_letters %}<td>{{ ci.letters_label(c) }}</td>{% endif %}
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    <p class="small text-muted mb-0">These are Africa ScholarBridge processing periods. Funding is not guaranteed and is paid only from funds received; universities make their own admission decisions.</p>
+  </div>
+</section>
+{% endif %}

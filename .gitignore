@@ -1,18 +1,24 @@
-# Never commit secrets, local environments or runtime data
+# Secrets, local environments and runtime data: never commit these
 .env
 instance/
 venv/
 .venv/
+.venv311/
 __pycache__/
 *.pyc
-database/.flask_secret_key
+database/*
+!database/KEEP_EXISTING_DATABASE.txt
+uploads/*
+!uploads/.gitkeep
+backups/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.key
+*.partial
 *.init.lock
-uploads/payment_proofs/*
-uploads/visa_documents/*
-
-# NOTE: templates/ and static/ MUST be committed - the site cannot start
-# without them (TemplateNotFound on Render).
-database/*.db
+*.replaced-*
 vendor/*/*.egg-info/
 vendor/*/build/
-.venv311/
+# templates/ and static/ MUST be committed: the site cannot start without them.

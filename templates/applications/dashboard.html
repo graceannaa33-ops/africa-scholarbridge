@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}My Applications — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1040px">
+  <h1 class="h2 fw-bold mb-3">My Applications</h1>
+  {% if not application %}
+  <div class="card asb-card p-4 text-center">
+    <h2 class="h5">Your application starts here</h2>
+    <p class="text-muted">Apply for university admission, education funding, or both — through one connected application.</p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap"><a class="btn btn-primary" href="{{ url_for('apply_pathway') }}">Start New Application</a><a class="btn btn-outline-primary" href="{{ url_for('universities') }}">Explore Universities</a><a class="btn btn-outline-primary" href="{{ url_for('opportunities') }}">Explore Funding</a></div>
+  </div>
+  {% else %}
+  <div class="card asb-card shadow-sm mb-4"><div class="card-body p-4">
+    <div class="d-flex flex-wrap justify-content-between gap-3 mb-3">
+      <div><div class="small text-muted">Reference</div><div class="h5 fw-bold mb-0">{{ application.reference }}</div></div>
+      <div><div class="small text-muted">Application type</div><div class="fw-semibold">{{ pathway_info.short }}</div></div>
+      <div><div class="small text-muted">Application status</div><span class="badge fs-6 asb-status asb-status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status|student_status }}</span></div>
+      <div><div class="small text-muted">Submitted</div><div class="fw-semibold">{{ application.submitted_at or 'Not yet' }}</div></div>
+    </div>
+    {% include 'applications/_component_status.html' %}
+    {% if application.status_reason and application.status in ['Additional Information Required','Documents Required'] %}
+    <div class="alert alert-warning mt-3 mb-0"><strong>Correction requested:</strong> {{ application.status_reason }}</div>{% endif %}
+    {% if application.university_name %}<p class="small mt-3 mb-0"><i class="bi bi-building"></i> {{ application.university_name }}, {{ application.university_country }}</p>{% endif %}
+    <div class="mt-3"><div class="d-flex justify-content-between small"><span>Completion</span><strong>{{ overview.completion }}%</strong></div>
+      <div class="progress" role="progressbar" aria-label="Application completion" aria-valuenow="{{ overview.completion }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{{ overview.completion }}%"></div></div></div>
+    {% if problems and editable %}<ul class="small text-muted mt-2 mb-0">{% for key, items in problems.items() %}{% for p in items %}<li>{{ p }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      {% if editable %}<a class="btn btn-primary" href="{{ url_for('application_form', step=steps[0][0] if steps else 'choices') }}">{{ 'Continue Application' if application.status == 'Draft' else 'Make Corrections' }}</a>
+        <a class="btn btn-outline-primary" href="{{ url_for('application_review') }}">Review and {{ 'Submit' if application.status == 'Draft' else 'Resubmit' }}</a>{% endif %}
+      {% if application.status == 'Draft' %}<a class="btn btn-outline-secondary" href="{{ url_for('apply_pathway', change=1) }}">Change application type</a>{% endif %}
+      {% if overview.bank and overview.bank.review_status == 'Verification Required' %}<a class="btn btn-warning" href="{{ url_for('application_bank') }}">Correct disbursement details</a>{% endif %}
+      {% if application.status == 'Withdrawn' %}<form method="post" action="{{ url_for('application_restart') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-primary">Reopen as draft</button></form>{% endif %}
+    </div>
+  </div></div>
+
+  {% include 'applications/_progress.html' %}
+  {% if application.status == 'Draft' %}{% include '_cycle_notice.html' %}{% endif %}
+
+  {% if overview.funding_status %}
+  <section class="card asb-card mb-4 border-success"><div class="card-body">
+    <h2 class="h5 fw-bold">Funding</h2>
+    <dl class="row mb-0">
+      <dt class="col-sm-4">Approved funding</dt><dd class="col-sm-8">{{ format_amount(overview.allocation.amount_cents, overview.allocation.currency) if overview.allocation else 'Being allocated' }}</dd>
+      <dt class="col-sm-4">Disbursement status</dt><dd class="col-sm-8"><span class="badge text-bg-info">{{ overview.funding_status|student_status }}</span></dd>
+      <dt class="col-sm-4">Paid to</dt><dd class="col-sm-8">{% if overview.bank %}{{ overview.bank.disbursement_method }} {{ masked_number }} · {{ overview.bank.review_status|student_status }}{% else %}Not provided{% endif %}</dd>
+    </dl>
+    {% if overview.disbursements %}
+    <div class="table-responsive mt-3"><table class="table table-sm"><caption class="caption-top small">Payment history</caption><thead><tr><th>Amount</th><th>Date</th><th>Payment method</th><th>Transaction reference</th><th>Status</th></tr></thead><tbody>
+      {% for d in overview.disbursements %}<tr><td>{{ format_amount(d.amount_cents, d.currency) }}</td><td>{{ d.disbursement_date or '—' }}</td><td>{{ d.payment_method or '—' }}</td><td>{{ d.transaction_reference or '—' }}</td><td>{{ 'Paid' if d.status == 'Disbursed' else ('Being processed' if d.status == 'Disbursement Pending' else d.status|student_status) }}</td></tr>{% endfor %}
+    </tbody></table></div>{% endif %}
+    <p class="small text-muted mb-0">Approval and disbursement are separate: funds are sent only after your details are verified and the payment is approved by two administrators.</p>
+  </div></section>
+  {% endif %}
+
+  <section class="card asb-card mb-4"><div class="card-body">
+    <h2 class="h5 fw-bold">Documents</h2>
+    {% for key, label, requirement in checklist %}{% set doc = documents|selectattr('document_key','equalto',key)|first %}
+    {% if requirement != 'Not applicable' or doc %}
+    <div class="d-flex justify-content-between border-bottom py-2 gap-2"><span>{{ label }} <span class="small text-muted">({{ 'kept on record' if requirement == 'Not applicable' else requirement }})</span>{% if doc %} · <a class="small" href="{{ url_for('student_application_document', document_id=doc.id) }}">Download</a>{% endif %}
+      {% if doc and doc.status == 'Rejected' %}<div class="small text-muted">What to improve: {{ doc.rejection_reason }} — <a href="{{ url_for('application_documents_step') }}">upload a new file</a></div>{% endif %}</span>
+      <span class="badge text-bg-{{ 'success' if doc and doc.status == 'Verified' else ('warning' if (not doc and requirement == 'Required') or (doc and doc.status == 'Rejected') else ('primary' if doc else 'light border')) }} align-self-start">{{ status_labels.get(doc.status, doc.status) if doc else ('To be added' if requirement == 'Required' else 'Not provided') }}</span></div>
+    {% endif %}{% endfor %}
+  </div></section>
+
+  <section class="card asb-card mb-4"><div class="card-body">
+    <h2 class="h5 fw-bold">Application history</h2>
+    {% for item in history %}<div class="border-start border-3 ps-3 py-2 mb-2"><strong>{{ item.status|student_status }}</strong>{% if item.component %} <span class="badge text-bg-light border">{{ {'admission': 'University admission', 'verification': 'Verification'}.get(item.component, 'Funding') }}</span>{% endif %}<div class="small text-muted">{{ item.created_at }}{% if item.note %} · {{ item.note }}{% endif %}</div></div>{% endfor %}
+  </div></section>
+
+  {% if withdrawable %}
+  <details class="card asb-card"><summary class="card-body text-danger">Withdraw this application</summary>
+    <form method="post" action="{{ url_for('application_withdraw') }}" class="card-body pt-0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="wconfirm" name="confirm" value="yes" required><label class="form-check-label" for="wconfirm">I want to withdraw my application. I understand it will not be reviewed.</label></div>
+      <button class="btn btn-outline-danger btn-sm">Withdraw application</button></form></details>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

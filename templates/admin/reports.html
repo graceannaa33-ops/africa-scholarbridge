@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Reports — Admin{% endblock %}
+{% block content %}
+{% macro table(title, rows, money=false) %}
+<div class="col-md-6 col-xl-4"><div class="card asb-card h-100"><div class="card-body">
+  <h2 class="h6 fw-bold">{{ title }}</h2>
+  <table class="table table-sm mb-0">{% for r in rows %}<tr><td>{{ r.label }}</td><td class="text-end fw-semibold">{{ format_amount(r.n, r.label) if money else r.n }}</td></tr>{% else %}<tr><td class="text-muted">No data</td></tr>{% endfor %}</table>
+</div></div></div>
+{% endmacro %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Reports</h1>
+  {% include 'admin/_nav.html' %}
+  {% if can('export_reports') %}
+  <div class="d-flex flex-wrap gap-2 mb-3"><span class="small text-muted align-self-center">Export CSV (opens in Excel):</span>
+    {% for name in ['students','applications','allocations','disbursements','contributions'] %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_report_export', name=name) }}">{{ name|title }}</a>{% endfor %}</div>
+  <p class="small text-muted">Exports never include full bank account numbers. Every export is recorded in the audit log.</p>{% endif %}
+  <p><strong>Registered students:</strong> {{ report.students }}</p>
+  <div class="row g-3">
+    {{ table('Applications by type', report.by_pathway) }}
+    {{ table('Admission decisions', report.by_admission) }}
+    {{ table('Funding decisions', report.by_funding) }}
+    {{ table('Applications by status', report.by_status) }}
+    {{ table('Applications by university country', report.by_country) }}
+    {{ table('Applications by funding category', report.by_category) }}
+    {{ table('Applications by education level', report.by_level) }}
+    {{ table('Bank accounts by verification status', report.bank) }}
+    {{ table('Total funding approved (allocated)', report.allocated, true) }}
+    {{ table('Total funding disbursed', report.disbursed, true) }}
+    {{ table('Contributions received', report.received, true) }}
+    {{ table('Contributions pledged (not available)', report.pledged, true) }}
+    <div class="col-md-6 col-xl-4"><div class="card asb-card h-100"><div class="card-body"><h2 class="h6 fw-bold">Pending disbursements</h2>
+      <table class="table table-sm mb-0">{% for r in report.pending %}<tr><td>{{ r.c }} pending</td><td class="text-end fw-semibold">{{ format_amount(r.n, r.label) }}</td></tr>{% else %}<tr><td class="text-muted">None</td></tr>{% endfor %}</table></div></div></div>
+  </div>
+</div>
+{% endblock %}

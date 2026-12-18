@@ -2,7 +2,7 @@
 {% block title %}System Capacity — Africa ScholarBridge{% endblock %}
 {% block content %}
 <div class="container py-4">
-  <h2 class="fw-bold mb-1"><i class="bi bi-speedometer2"></i> System Capacity</h2>
+  <h1 class="fw-bold mb-1"><i class="bi bi-speedometer2"></i> System Capacity</h1>
   <p class="text-muted mb-4">Early warnings for when the website approaches its infrastructure limits.
     Alerts go to <strong>{{ capacity.config.alert_email if capacity else '—' }}</strong>.</p>
 
@@ -13,10 +13,10 @@
 
   <div class="card asb-card">
     <div class="card-body">
-      <h5 class="fw-bold">Test the alert e-mail</h5>
+      <h2 class="h5 fw-bold">Test the alert e-mail</h2>
       <p class="small text-muted mb-3">Sends one clearly-labelled <strong>[TEST]</strong> e-mail to the alert address and records it
         above. It does not change any thresholds or alert state.</p>
-      <form method="POST" action="{{ url_for('admin_capacity_test_alert') }}">
+      <form method="POST" action="{{ url_for('admin_capacity_test_alert') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-outline-primary">Send test alert e-mail</button>
       </form>
       {% if capacity %}

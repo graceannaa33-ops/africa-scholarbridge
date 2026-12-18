@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }} — Africa ScholarBridge{% endblock %}
+{% block content %}
+<section class="container py-4" data-scholarship-detail>
+  <nav class="small mb-3" aria-label="Breadcrumb"><a href="{{ url_for('scholarships') }}">Scholarships</a> / <a href="{{ url_for('scholarship_provider', org_id=s.org_id) }}">{{ s.org_name }}</a></nav>
+  <div class="mb-2">{% if s.shown_status == 'OPEN' %}{% with status = s.shown_status %}{% include '_scholarship_status.html' %}{% endwith %}{% else %}<span class="badge asb-status" data-scholarship-status>Not accepting applications now</span>{% endif %}</div>
+  <h1 class="h2 fw-bold">{{ s.title }}</h1>
+  <p class="text-muted"><a href="{{ url_for('scholarship_provider', org_id=s.org_id) }}">{{ s.org_name }}</a></p>
+  <div class="row g-4">
+    <div class="col-lg-8 order-2 order-lg-1">
+      <div class="card asb-card"><div class="card-body p-4">
+        {% if s.image_path %}<img class="img-fluid rounded-3 mb-3" src="{{ media_url(s.image_path) }}" alt="" loading="lazy">{% endif %}
+        <p>{{ s.description or '' }}</p>
+        <h2 class="h5 fw-bold mt-4">Who can apply</h2>
+        <p class="mb-1">{{ s.eligible_countries or 'Ask the provider' }}</p>
+        {% if match == 'listed' %}<p class="small"><i class="bi bi-check-circle text-success" aria-hidden="true"></i> {{ country }} is on the list of countries. The provider decides whether you meet the other requirements.</p>
+        {% elif match == 'check' %}<p class="small"><i class="bi bi-info-circle text-primary" aria-hidden="true"></i> Ask the provider whether {{ country }} is included before you prepare an application.</p>
+        {% elif match == 'not_listed' %}<p class="small"><i class="bi bi-info-circle text-primary" aria-hidden="true"></i> {{ country }} is not on the list of countries we recorded. <a href="{{ url_for('scholarships', country=country) }}">See scholarships that include it</a>.</p>{% endif %}
+        {% if s.requirements %}<h2 class="h5 fw-bold mt-4">Requirements</h2><p>{{ s.requirements }}</p>{% endif %}
+        {% if s.eligibility_notes %}<p>{{ s.eligibility_notes }}</p>{% endif %}
+        <h2 class="h5 fw-bold mt-4">What it covers</h2><p>{{ (s.coverage if s.coverage and 'not been confirmed' not in s.coverage) or 'Ask the provider for the current amounts.' }}</p>{% if s.amount %}<p>{{ s.amount }}</p>{% endif %}
+        <h2 class="h5 fw-bold mt-4">Documents</h2>
+        {% if s.required_documents %}<p>{{ s.required_documents }}</p>{% else %}<p class="mb-1">Scholarship providers usually ask for:</p><ul>{% for d in common_documents %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+        <h2 class="h5 fw-bold mt-4">How to apply</h2>
+        {% if s.application_instructions %}<p>{{ s.application_instructions }}</p>{% endif %}
+        <ol>{% for i in instructions %}<li>{{ i }}</li>{% endfor %}</ol>
+      </div></div>
+    </div>
+    <div class="col-lg-4 order-1 order-lg-2">
+      <div class="card asb-card border-primary mb-3"><div class="card-body">
+        <dl class="asb-facts mb-3">
+          {% if s.study_destination %}<dt>Study in</dt><dd>{{ s.study_destination }}</dd>{% endif %}
+          {% if s.education_levels %}<dt>Degree</dt><dd>{{ s.education_levels }}</dd>{% endif %}
+          {% if s.funding_label != 'Not confirmed' %}<dt>Funding</dt><dd>{{ s.funding_label }}</dd>{% endif %}
+        </dl>
+        {% if interest %}<p class="small mb-2"><i class="bi bi-check-circle text-success" aria-hidden="true"></i> You expressed interest. Your record: <strong>{{ interest.status }}</strong></p><a class="btn btn-primary w-100 fw-semibold" href="{{ url_for('my_scholarships') }}">Open My Scholarships</a>
+        {% else %}<a class="btn btn-primary w-100 fw-semibold" href="{{ url_for('scholarship_interest', opp_id=s.id) }}" data-express-interest>Express Interest</a>
+        {% if logged_in_student %}<form method="post" action="{{ url_for('opportunity_toggle_save', opp_id=s.id) }}" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-primary w-100">{{ 'Remove from saved' if saved else 'Save for later' }}</button></form>{% endif %}{% endif %}
+        <p class="small text-muted mt-3 mb-0">This saves it to your list. It is not an application: you apply to the provider yourself.{% if s.shown_status == 'OPEN' %} Ask the provider for its deadline early.{% endif %}</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

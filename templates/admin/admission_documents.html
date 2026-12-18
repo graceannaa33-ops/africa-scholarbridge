@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Admission Documents — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="asb-page-head"><h1 class="h3 fw-bold">Admission Documents</h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_admission_templates') }}">Document templates</a></div>
+  <ul class="nav nav-pills small mb-3">
+    {% for value, label in [('', 'All'), ('Draft', 'Ready to issue'), ('Issued', 'Issued'), ('Revoked', 'Revoked'), ('Superseded', 'Replaced')] %}
+    <li class="nav-item"><a class="nav-link {{ 'active' if status == value }}" href="{{ url_for('admin_admission_documents', status=value or None) }}">{{ label }}{% if value %} <span class="badge {{ 'text-bg-light' if status != value else 'text-bg-light text-primary' }}">{{ counts.get(value, 0) }}</span>{% endif %}</a></li>
+    {% endfor %}
+  </ul>
+  <p class="small text-muted">To prepare a document, open the applicant in University Applications. An Admission Status Notice is never an official university letter.</p>
+  <div class="table-responsive card asb-card"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Applicant</th><th>Document</th><th>Status</th><th>Date</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for d in rows %}<tr>
+      <td>{{ d.full_name }}<div class="small text-muted">{{ d.university_name or '—' }}</div></td>
+      <td class="small">{{ d.document_type }}<div class="text-muted">{{ d.reference }}</div></td>
+      <td><span class="badge text-bg-{{ 'warning' if d.status == 'Draft' else ('success' if d.status == 'Issued' else 'secondary') }}">{{ 'Ready to issue' if d.status == 'Draft' else d.status }}</span></td>
+      <td class="small">{{ (d.issued_at or d.prepared_at or '')[:10] }}</td>
+      <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_admission_document_pdf', document_id=d.id) }}">PDF</a>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_admission_detail', application_id=d.application_id) }}">{{ 'Review' if d.status == 'Draft' else 'View' }}</a></td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-muted">No documents{% if status %} with this status{% endif %}.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

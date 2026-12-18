@@ -1,0 +1,14 @@
+{# Independent admission / funding status badges. Expects application, pathway_info #}
+<div class="row g-2">
+  {% if pathway_info.admission %}
+  <div class="col-sm-6"><div class="border rounded-3 p-3 h-100"><div class="small text-muted">University admission</div>
+    <div class="fw-bold">{{ (application.admission_status or '—')|student_status }}</div>
+    {% if application.admission_note and application.admission_status in ['Additional Information Required','Admission Declined','Admission Approved','Accepted by University','Rejected by University','Applicant Withdrawn'] %}<div class="small text-muted">{{ application.admission_note }}</div>{% endif %}
+    <div class="small text-muted mt-1">Decided by {{ application.university_name or 'the university' }}</div></div></div>
+  {% endif %}
+  {% if pathway_info.funding %}
+  <div class="col-sm-6"><div class="border rounded-3 p-3 h-100"><div class="small text-muted">Education funding</div>
+    <div class="fw-bold">{{ (application.funding_status or '—')|student_status }}</div>
+    {% if application.funding_note and application.funding_status in ['Declined','Referred to Provider'] %}<div class="small text-muted">{{ application.funding_note }}</div>{% endif %}</div></div>
+  {% endif %}
+</div>

@@ -1,73 +1,45 @@
 {% extends "base.html" %}
+{% from '_password.html' import password_field %}
 {% block title %}Register — Africa ScholarBridge{% endblock %}
+{% macro note(key) %}{% if errors.get(key) %}<div class="text-danger small mt-1" id="{{ key }}-error" data-field-error>{{ errors[key] }}</div>{% endif %}{% endmacro %}
 {% block content %}
-<div class="container py-5">
+<div class="container py-4 py-md-5">
   <div class="row justify-content-center">
-    <div class="col-lg-7">
-      <div class="card asb-card shadow-sm">
-        <div class="card-body p-4 p-md-5">
-          <h2 class="fw-bold mb-1">Create Your Student Account</h2>
-          <p class="text-muted mb-4">Join Africa ScholarBridge and start your annual funding application.</p>
-          <form method="POST">
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label class="form-label">Full Name</label>
-                <input type="text" name="full_name" class="form-control" placeholder="e.g. Alex Testperson" required>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Email</label>
-                <input type="email" name="email" class="form-control" placeholder="e.g. alex.test@example.com" required>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Phone Number</label>
-                <input type="text" name="phone" class="form-control" placeholder="e.g. +254 700 000 001">
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Country</label>
-                <input type="text" name="country" class="form-control" placeholder="e.g. Exampleland">
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Citizenship</label>
-                <input type="text" name="citizenship" class="form-control" placeholder="e.g. Exampleland">
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Education Level</label>
-                <select name="education_level" class="form-select">
-                  <option>Undergraduate</option>
-                  <option>Master's</option>
-                  <option>PhD</option>
-                  <option>Vocational/Technical</option>
-                  <option>High School</option>
-                </select>
-                <div class="form-text">Select the level you are currently studying at.</div>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Institution</label>
-                <input type="text" name="institution" class="form-control" placeholder="e.g. Example University">
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Field of Study</label>
-                <input type="text" name="field_of_study" class="form-control" placeholder="e.g. Information Technology">
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Year of Study</label>
-                <input type="text" name="year_of_study" class="form-control" placeholder="e.g. 1st Year">
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Password</label>
-                <input type="password" name="password" class="form-control" required minlength="6">
-                <div class="form-text">At least 6 characters.</div>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Confirm Password</label>
-                <input type="password" name="confirm_password" class="form-control" required minlength="6">
-              </div>
-            </div>
-            <button type="submit" class="btn btn-primary w-100 mt-4 fw-semibold">Create Account</button>
-          </form>
-          <p class="text-center text-muted mt-3 mb-0">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
-        </div>
-      </div>
+    <div class="col-lg-7 col-xl-6">
+      <div class="card asb-card shadow-sm"><div class="card-body p-4 p-md-5">
+        <h1 class="h3 fw-bold mb-1">Create your student account</h1>
+        <p class="text-muted mb-4">Free, and ready to use straight away. Fields marked <span class="text-danger">*</span> are required.</p>
+        {% if errors %}<div class="alert alert-danger" role="alert">Please check the fields marked below. Enter your password again.</div>{% endif %}
+        <form method="POST" novalidate data-register>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-6"><label for="first_name" class="form-label asb-req">First name</label>
+              <input id="first_name" name="first_name" class="form-control{{ ' is-invalid' if errors.get('first_name') }}" maxlength="60" autocomplete="given-name" value="{{ form_data.get('first_name', '') }}" required>{{ note('first_name') }}</div>
+            <div class="col-md-6"><label for="middle_name" class="form-label">Middle name <span class="text-muted">(optional)</span></label>
+              <input id="middle_name" name="middle_name" class="form-control{{ ' is-invalid' if errors.get('middle_name') }}" maxlength="60" autocomplete="additional-name" value="{{ form_data.get('middle_name', '') }}">{{ note('middle_name') }}</div>
+            <div class="col-12"><label for="last_name" class="form-label asb-req">Last name</label>
+              <input id="last_name" name="last_name" class="form-control{{ ' is-invalid' if errors.get('last_name') }}" maxlength="60" autocomplete="family-name" value="{{ form_data.get('last_name', '') }}" required>{{ note('last_name') }}</div>
+            <div class="col-12"><label for="country" class="form-label asb-req">Your African country</label>
+              <select id="country" name="country" class="form-select{{ ' is-invalid' if errors.get('country') }}" required data-country-picker data-flags="{{ url_for('static', filename='vendor/flags/') }}">
+                <option value="">Select your country…</option>
+                {% for c in countries %}<option value="{{ c.name }}" data-iso="{{ c.iso|lower }}" data-code="{{ c.code }}" {{ 'selected' if form_data.get('country') == c.name }}>{{ c.name }} ({{ c.code }})</option>{% endfor %}
+              </select>{{ note('country') }}</div>
+            <div class="col-12"><label for="phone" class="form-label asb-req">Phone number</label>
+              <div class="input-group"><span class="input-group-text asb-dial" data-dial><img alt="" width="24" height="18" data-dial-flag hidden><span data-dial-code>Code</span></span>
+                <input id="phone" type="tel" name="phone" inputmode="tel" class="form-control{{ ' is-invalid' if errors.get('phone') }}" maxlength="24" autocomplete="tel-national" value="{{ form_data.get('phone', '') }}" required aria-describedby="phone-help"></div>
+              {{ note('phone') }}<div class="form-text" id="phone-help">The country code is filled in from your country. Enter the rest of your number.</div></div>
+            <div class="col-12"><label for="email" class="form-label asb-req">Email address</label>
+              <input id="email" type="email" name="email" class="form-control{{ ' is-invalid' if errors.get('email') }}" maxlength="254" autocomplete="email" value="{{ form_data.get('email', '') }}" required aria-describedby="email-help">{{ note('email') }}
+              <div class="form-text" id="email-help">You log in with this address and receive updates there.</div></div>
+            <div class="col-12">{{ password_field('password', 'password', 'Password', 'new-password', errors.get('password'), new=True, help='At least 8 characters, with a letter and a number. A longer password is safer.') }}
+              <div class="small mt-1" role="status" aria-live="polite" data-strength></div></div>
+            <div class="col-12">{{ password_field('confirm_password', 'confirm_password', 'Confirm password', 'new-password', errors.get('confirm_password'), new=True) }}
+              <div class="small mt-1" role="status" aria-live="polite" data-match></div></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg w-100 mt-4 fw-semibold">Create account</button>
+        </form>
+        <p class="text-center text-muted mt-3 mb-0">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+      </div></div>
     </div>
   </div>
 </div>

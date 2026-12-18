@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ step_title }} — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1040px">
+  {% include 'applications/_header.html' %}
+  {% if problems.get(step) %}<div class="alert alert-light border small"><strong>To complete this stage:</strong> {{ problems[step]|join(' ') }}</div>{% endif %}
+
+  <form method="post" class="card asb-card shadow-sm" novalidate data-autosave="{{ url_for('application_autosave', step=step) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-body row g-3 p-4" {% if step == 'academic' %}data-academic-scope{% endif %}>
+
+    {% if step == 'choices' %}
+      {% if pathway_info.admission or pathway_info.funding %}
+      <h2 class="h5 fw-bold col-12 mb-0">{% if pathway_info.admission %}University you want to study at{% else %}University (optional){% endif %}</h2>
+      <p class="col-12 small text-muted mb-0">{% if pathway_info.admission %}Selecting a university is not the same as admission — the university makes the admission decision.{% else %}If you already know where you plan to study, select it. You can leave this blank.{% endif %}</p>
+      {% if application.university_id %}
+      <div class="col-12"><div class="border rounded-3 p-3 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2" data-selected-university>
+        <div><div class="small text-muted">Selected university</div><strong>{{ application.university_name }}</strong> <span class="text-muted">· {{ application.university_country }}</span></div>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('universities', select=pathway_info.slug) }}">Change university</a>
+      </div></div>
+      {% else %}
+      <div class="col-md-6"><label class="form-label fw-semibold" for="c-country">Country</label>
+        <select class="form-select" id="c-country" name="Country of Institution" data-searchable data-university-country>
+          <option value="">Select country…</option>{% for c in country_options %}<option {{ 'selected' if data.get('Country of Institution') == c }}>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label fw-semibold" for="c-uni">University{% if pathway_info.admission %} <span class="text-danger">*</span>{% endif %}</label>
+        <select class="form-select" id="c-uni" name="University Selection" data-searchable data-university-select>
+          <option value="">{{ 'Select university…' if university_options else 'Select a country first' }}</option>
+          {% for u in university_options %}<option {{ 'selected' if data.get('University Selection') == u }}>{{ u }}</option>{% endfor %}</select>
+        <div class="form-text"><a href="{{ url_for('universities') }}">Browse the university directory</a></div></div>
+      {% endif %}
+      {% if pathway_info.admission or data.get('University Selection') %}
+      {% set prog = data.get('Course/Programme', '') %}
+      <div class="col-md-6"><label class="form-label fw-semibold" for="c-prog">Intended programme / course{% if pathway_info.admission %} <span class="text-danger">*</span>{% endif %}</label>
+        {% if university_programmes %}
+        <select class="form-select" id="c-prog" name="Course/Programme" data-searchable data-programme-select>
+          <option value="">Select programme…</option>
+          {% for p in university_programmes %}<option {{ 'selected' if prog == p }}>{{ p }}</option>{% endfor %}
+          <option value="__other__" {{ 'selected' if prog and prog not in university_programmes }}>Other programme (not listed)</option></select>
+        <input class="form-control mt-2" name="Course/Programme Other" maxlength="200" placeholder="Programme name" aria-label="Programme name" value="{{ prog if prog not in university_programmes else '' }}" data-programme-other {% if not prog or prog in university_programmes %}hidden{% endif %}>
+        {% else %}
+        <input class="form-control" id="c-prog" name="Course/Programme Other" maxlength="200" value="{{ prog }}" placeholder="e.g. BSc Computer Science">
+        <div class="form-text">We do not have this university's programme list yet, so type the programme you want. Our team checks it.</div>
+        {% endif %}</div>
+      <div class="col-md-3"><label class="form-label fw-semibold" for="c-level">Level of study{% if pathway_info.admission %} <span class="text-danger">*</span>{% endif %}</label>
+        <select class="form-select" id="c-level" name="Intended Study Level"><option value="">Select…</option>{% if data.get('Intended Study Level') and data.get('Intended Study Level') not in study_levels %}<option selected>{{ data.get('Intended Study Level') }}</option>{% endif %}{% for l in study_levels %}<option {{ 'selected' if data.get('Intended Study Level') == l }}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label fw-semibold" for="c-mode">Mode of study</label>
+        <select class="form-select" id="c-mode" name="Mode of Study"><option value="">Select…</option>{% for m in study_modes %}<option {{ 'selected' if data.get('Mode of Study') == m }}>{{ m }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label fw-semibold" for="c-intake">Intended intake <span class="text-muted fw-normal">(Optional)</span></label>
+        <select class="form-select" id="c-intake" name="Intended Intake Month"><option value="">Select…</option>{% for m in intake_months %}<option {{ 'selected' if data.get('Intended Intake Month') == m }}>{{ m }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label fw-semibold" for="c-intake-year">Intake year <span class="text-muted fw-normal">(Optional)</span></label>
+        <select class="form-select" id="c-intake-year" name="Intended Intake Year"><option value="">Select…</option>{% for y in intake_years %}<option {{ 'selected' if data.get('Intended Intake Year') == y }}>{{ y }}</option>{% endfor %}</select></div>
+      {% endif %}
+      {% endif %}
+
+      {% if pathway_info.admission %}
+      <div class="col-12" id="alternatives"><h2 class="h5 fw-bold mt-3 mb-1">Alternative choices <span class="text-muted fw-normal fs-6">(optional)</span></h2>
+        <p class="small text-muted mb-0">Add up to two other universities, in order of preference. We use them only if your first choice does not work out, and we tell you when we do. <a href="{{ url_for('universities') }}">Browse universities</a></p>
+        <input type="hidden" name="alternatives_shown" value="1"></div>
+      {% for alt in alternatives %}{% set n = alt.n %}
+      <div class="col-md-4"><label class="form-label fw-semibold" for="alt-c{{ n }}">{{ 'Second' if n == 2 else 'Third' }} choice: country</label>
+        <select class="form-select" id="alt-c{{ n }}" data-alt-country="{{ n }}"><option value="">None</option>{% for c in country_options %}<option {{ 'selected' if alt.row and alt.row.country == c }}>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label fw-semibold" for="alt-u{{ n }}">University</label>
+        <select class="form-select" id="alt-u{{ n }}" name="alt_university_{{ n }}" data-alt-university="{{ n }}"><option value="">{{ 'None' if alt.row else 'Select a country first' }}</option>{% for u in alt.options %}<option value="{{ u.id }}" {{ 'selected' if alt.row.university_id == u.id }}>{{ u.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label fw-semibold" for="alt-p{{ n }}">Programme</label>
+        <input class="form-control" id="alt-p{{ n }}" name="alt_programme_{{ n }}" maxlength="200" value="{{ alt.row.programme or '' if alt.row else '' }}" placeholder="e.g. BSc Computer Science"></div>
+      {% endfor %}
+      {% endif %}
+
+      {% if pathway_info.funding %}
+      <h2 class="h5 fw-bold col-12 mt-4 mb-0">Education funding</h2>
+      <div class="col-12">
+        <div class="alert alert-light border mb-0 small">
+          You apply for education funding to <strong>Africa ScholarBridge</strong> through this one application — you do not choose a funding provider or programme.
+          Our team reviews and verifies every application. Funding is allocated only from funds Africa ScholarBridge has actually received, and approved applicants are paid during the scheduled disbursement period of their funding cycle.
+          Applying is free and does not guarantee funding.
+        </div>
+      </div>
+      {% endif %}
+
+    {% elif step == 'personal' %}
+      {% set required = ['Full Legal Name','National ID Number','Date of Birth','Citizenship','Country of Residence','Phone Number with Country Code','Email Address','Residential Address'] %}
+      <p class="col-12 small text-muted mb-0">These details are saved to your profile and shared across your application, so you only enter them once.</p>
+      {% for field in ['Full Legal Name','National ID Number','Date of Birth','Gender (optional)','Citizenship','Country of Residence','Phone Number with Country Code','Email Address','Residential Address'] %}
+      {% set fid = 'p' ~ loop.index %}{% set value = data.get(field, '') %}
+      <div class="{{ 'col-12' if field == 'Residential Address' else 'col-md-6' }}">
+        <label class="form-label fw-semibold" for="{{ fid }}">{{ labels.get(field, field) }}{% if field in required %} <span class="text-danger">*</span>{% endif %}</label>
+        {% if field in ['Citizenship','Country of Residence'] %}
+          <select class="form-select" id="{{ fid }}" name="{{ field }}" data-searchable><option value="">Select…</option>{% for c in all_countries %}<option {{ 'selected' if value == c }}>{{ c }}</option>{% endfor %}</select>
+        {% elif field == 'Gender (optional)' %}
+          <select class="form-select" id="{{ fid }}" name="{{ field }}"><option value="">Select…</option>{% for o in ['Prefer not to say','Female','Male','Other'] %}<option {{ 'selected' if value == o }}>{{ o }}</option>{% endfor %}</select>
+        {% elif field == 'Date of Birth' %}<input class="form-control" type="date" id="{{ fid }}" name="{{ field }}" value="{{ value }}">
+        {% elif field == 'Residential Address' %}<textarea class="form-control" id="{{ fid }}" name="{{ field }}" rows="2" maxlength="500" placeholder="For example: House 12, Kenyatta Avenue, P.O. Box 123, Nakuru, Kenya">{{ value }}</textarea>
+        {% elif field == 'National ID Number' %}<input class="form-control" id="{{ fid }}" name="{{ field }}" value="{{ value }}" maxlength="40" autocomplete="off" placeholder="For example: 12345678"><div class="form-text">If you do not have a national ID yet, use your birth certificate number. Only you and our authorized staff can see it.</div>
+        {% elif field == 'Email Address' %}<input class="form-control" type="email" id="{{ fid }}" name="{{ field }}" value="{{ value }}" autocomplete="email">
+        {% elif field == 'Phone Number with Country Code' %}<input class="form-control" type="tel" id="{{ fid }}" name="{{ field }}" value="{{ phone_display(value) }}" placeholder="+254 712 345678" autocomplete="tel">
+        {% else %}<input class="form-control" id="{{ fid }}" name="{{ field }}" value="{{ value }}" maxlength="160" autocomplete="name">{% endif %}
+      </div>
+      {% endfor %}
+
+    {% elif step == 'academic' %}
+      <div class="col-12"><p class="text-muted mb-0">Tell us about your educational journey. This information helps Africa ScholarBridge understand your qualifications and identify suitable educational opportunities.</p></div>
+      {% include 'applications/_academic_fields.html' %}
+
+    {% elif step == 'funding' %}
+      <div class="col-12"><div class="alert alert-light border mb-0 small">
+        You apply for education funding to <strong>Africa ScholarBridge</strong> through this one application — you do not choose a funding provider or programme.
+        Our team reviews and verifies every application. Funding is allocated only from funds Africa ScholarBridge has actually received, and approved applicants are paid during the scheduled disbursement period of their funding cycle. Applying is free and does not guarantee funding.
+      </div></div>
+      <p class="col-12 small text-muted mb-0">A few quick questions about the support you need. No essays required.</p>
+      <fieldset class="col-12" id="funding-purpose"><legend class="form-label fw-semibold fs-6">{{ labels['Type of Financial Assistance Requested'] }} <span class="text-danger">*</span> <span class="text-muted fw-normal">(tick all that apply)</span></legend>
+        <div class="row g-2">{% for p in purposes %}<div class="col-sm-6 col-lg-4"><input class="btn-check" type="checkbox" name="Type of Financial Assistance Requested" id="purpose-{{ loop.index }}" value="{{ p }}" autocomplete="off" {{ 'checked' if p in chosen_purposes }} {% if p == 'Other' %}data-reveals="other-purpose"{% endif %}><label class="btn btn-outline-primary w-100 text-start" for="purpose-{{ loop.index }}">{{ p }}</label></div>{% endfor %}</div></fieldset>
+      <div class="col-12" id="other-purpose" {% if 'Other' not in chosen_purposes %}hidden{% endif %}><label class="form-label fw-semibold" for="op">What else do you need funding for?</label><input class="form-control" id="op" name="Other Funding Purpose" maxlength="200" value="{{ data.get('Other Funding Purpose', '') }}"></div>
+      {% for field in funding_fields if field not in ['Type of Financial Assistance Requested', 'Other Funding Purpose'] %}
+      {% set fid = 'fu' ~ loop.index %}{% set value = data.get(field, '') %}
+      <div class="col-md-6">
+        <label class="form-label fw-semibold" for="{{ fid }}">{{ labels.get(field, field) }}{% if field in funding_required %} <span class="text-danger">*</span>{% endif %}</label>
+        {% if field in funding_choices %}
+          <select class="form-select" id="{{ fid }}" name="{{ field }}"><option value="">Select…</option>{% for o in funding_choices[field] %}<option {{ 'selected' if value == o }}>{{ o }}</option>{% endfor %}</select>
+        {% elif field == 'Study Destination' %}
+          <select class="form-select" id="{{ fid }}" name="{{ field }}" data-searchable><option value="">Select country…</option>{% for c in all_countries %}<option {{ 'selected' if value == c }}>{{ c }}</option>{% endfor %}</select>
+        {% elif field == 'Currency' %}
+          <select class="form-select" id="{{ fid }}" name="{{ field }}" data-searchable data-amount-currency><option value="">Select…</option>{% for c in currencies %}<option {{ 'selected' if (value or default_currency) == c }}>{{ c }}</option>{% endfor %}</select>
+        {% else %}
+          <input class="form-control" inputmode="decimal" id="{{ fid }}" name="{{ field }}" value="{{ value }}" placeholder="For example: 50000" data-amount-limits='{{ amount_limits|tojson }}' aria-describedby="amount-help">
+          <div class="form-text" id="amount-help">The most you can request is KES {{ '{:,}'.format(kes_limit) }}{% set code = data.get('Currency') or default_currency %}<span data-amount-limit>{% if code and code != 'KES' and code in amount_limits %}, which is {{ code }} {{ '{:,}'.format(amount_limits[code]) }}{% endif %}</span>.</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% endif %}
+    </div>
+    <div class="card-footer bg-white d-flex flex-wrap gap-2 justify-content-between p-3" data-form-actions>
+      <div>{% if prev_step %}<a class="btn btn-outline-secondary" href="{{ url_for('application_form', step=prev_step) }}">Back</a>{% endif %}</div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small text-muted" role="status" aria-live="polite" data-autosave-status></span>
+        <button class="btn btn-outline-secondary" name="action" value="exit">Save and exit</button>
+        <button class="btn btn-primary" name="action" value="continue">Save and Continue</button>
+      </div>
+    </div>
+  </form>
+  <p class="small text-muted mt-2"><span class="text-danger">*</span> Needed before you can submit. Your answers are saved as you go, and you can return later.</p>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+{% include 'applications/_academic_script.html' %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var countrySelect = document.querySelector('[data-university-country]');
+  var uniSelect = document.querySelector('[data-university-select]');
+  if (countrySelect && uniSelect) {
+    countrySelect.addEventListener('change', function () {
+      uniSelect.innerHTML = '<option value="">Loading…</option>';
+      fetch('{{ url_for("api_universities") }}?country=' + encodeURIComponent(countrySelect.value), {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          uniSelect.innerHTML = '';
+          var first = document.createElement('option'); first.value = '';
+          first.textContent = data.universities.length ? 'Select university…' : 'No universities listed for this country';
+          uniSelect.appendChild(first);
+          data.universities.forEach(function (u) { var o = document.createElement('option'); o.textContent = u.name; uniSelect.appendChild(o); });
+          uniSelect.dispatchEvent(new Event('asb:options-changed'));
+        })
+        .catch(function () { uniSelect.innerHTML = '<option value="">Save draft to load universities</option>'; });
+    });
+  }
+  document.querySelectorAll('[data-alt-country]').forEach(function (country) {
+    var uni = document.querySelector('[data-alt-university="' + country.getAttribute('data-alt-country') + '"]');
+    country.addEventListener('change', function () {
+      uni.innerHTML = '<option value="">' + (country.value ? 'Loading…' : 'None') + '</option>';
+      if (!country.value) return;
+      fetch('{{ url_for("api_universities") }}?country=' + encodeURIComponent(country.value), {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          uni.innerHTML = '<option value="">Select university…</option>';
+          data.universities.forEach(function (u) { var o = document.createElement('option'); o.value = u.id; o.textContent = u.name; uni.appendChild(o); });
+        })
+        .catch(function () { uni.innerHTML = '<option value="">Could not load. Choose the country again.</option>'; });
+    });
+  });
+  var progSel = document.querySelector('[data-programme-select]');
+  var progOther = document.querySelector('[data-programme-other]');
+  if (progSel && progOther) progSel.addEventListener('change', function () { progOther.hidden = progSel.value !== '__other__'; });
+})();
+</script>
+{% endblock %}

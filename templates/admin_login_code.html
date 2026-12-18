@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Enter Your Code — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-5"><div class="row justify-content-center"><div class="col-lg-5">
+  <div class="card asb-card shadow-sm"><div class="card-body p-4 p-md-5">
+    <h1 class="h3 fw-bold mb-1">Enter your code</h1>
+    <p class="text-muted">Open the authenticator app on your phone and enter the six digits for Africa ScholarBridge.</p>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label" for="code">Code</label>
+      <input id="code" name="code" class="form-control form-control-lg" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="20" required autofocus aria-describedby="code-help">
+      <div class="form-text" id="code-help">No phone? Enter one of your recovery codes instead.</div>
+      <button class="btn btn-primary w-100 mt-3">Log in</button></form>
+    <p class="small text-muted mt-3 mb-0">Phone and recovery codes lost? Ask a Super Admin to reset your two-step login. <a href="{{ url_for('admin_login') }}">Back to login</a></p>
+  </div></div></div></div></div>
+{% endblock %}

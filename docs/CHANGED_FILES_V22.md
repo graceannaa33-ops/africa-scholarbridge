@@ -1,0 +1,42 @@
+# Files changed in v22.0
+
+Compared with v21.0. A = added, M = modified, D = removed.
+
+- M `IMPLEMENTATION_REPORT.md`
+- M `README.md`
+- M `TEST_RESULTS.txt`
+- M `app.py`
+- M `docs/ADMISSION_AND_FUNDING_WORKFLOW.md`
+- M `docs/DEPLOYMENT.md`
+- M `pathways.py`
+- M `templates/_scholarship_card.html`
+- M `templates/_scholarship_dates.html`
+- M `templates/_scholarship_status.html`
+- M `templates/_travel_assistance.html`
+- M `templates/admin/opportunities.html`
+- M `templates/admin/opportunity_edit.html`
+- M `templates/applications/documents_step.html`
+- M `templates/applications/step.html`
+- M `templates/applications/type_step.html`
+- M `templates/base.html`
+- M `templates/dashboard.html`
+- M `templates/index.html`
+- M `templates/my_dashboard.html`
+- M `templates/my_scholarships.html`
+- M `templates/opportunities.html`
+- M `templates/profile.html`
+- M `templates/scholarship_detail.html`
+- M `templates/scholarship_interest.html`
+- M `templates/scholarship_provider.html`
+- M `templates/scholarship_providers.html`
+- M `templates/travel_documents.html`
+- M `tests/test_application_document_requirements.py`
+- M `tests/test_platform_workflows.py`
+- M `tests/test_v16_worldwide.py`
+- M `tests/test_v17_student_journey.py`
+- M `tests/test_v18_registration_and_cycles.py`
+- M `tests/test_v21_global_scholarships.py`
+- A `tests/test_v22_providers_and_identity.py`
+- M `tests/test_v5_centralized_workflow.py`
+- M `tests/test_v8_academic_and_documents.py`
+- A `docs/CHANGED_FILES_V22.md`

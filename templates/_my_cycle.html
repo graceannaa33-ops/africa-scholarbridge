@@ -1,0 +1,17 @@
+{#- The student's own cycle: dates, statuses and the expected payment period (never a promise of payment). -#}
+{% set mine = overview.cycle if overview else none %}{% set shown = mine or cycle_info.active or cycle_info.next %}
+<section class="card asb-card mb-4" id="cycle" data-my-cycle><div class="card-body">
+  <h2 class="h5 fw-bold">{{ 'Your application cycle' if mine else ('Current application cycle' if cycle_info.active else 'Next application cycle') }}</h2>
+  {% if shown %}
+  <dl class="row small mb-0">
+    <dt class="col-6">Cycle</dt><dd class="col-6">{{ shown.name }}</dd>
+    <dt class="col-6">Applications open</dt><dd class="col-6">{{ cycle_info.fmt(shown.opens_on) or 'To be announced' }}</dd>
+    <dt class="col-6">Applications close</dt><dd class="col-6">{{ cycle_info.fmt(shown.closes_on) or 'To be announced' }}</dd>
+    <dt class="col-6">Application status</dt><dd class="col-6">{{ simple_status }}</dd>
+    {% if application and pathway_info.funding %}
+    <dt class="col-6">Funding assessment</dt><dd class="col-6">{{ funding_view.status if funding_view else 'Not submitted' }}</dd>
+    <dt class="col-6">Expected disbursement</dt><dd class="col-6">{{ cycle_info.disbursement_label(shown) }}<div class="text-muted">Only for students whose funding is approved, and subject to available funds.</div></dd>{% endif %}
+  </dl>
+  {% if not mine and not cycle_info.active %}<p class="small text-muted mt-2 mb-0">Applications are closed at the moment. You can prepare your application now and submit it when the cycle opens.</p>{% endif %}
+  {% else %}<p class="small text-muted mb-0">The next opening date will be published here.</p>{% endif %}
+</div></section>

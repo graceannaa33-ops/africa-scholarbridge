@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Universities Worldwide — Africa ScholarBridge{% endblock %}
+{% block content %}
+<section class="asb-network-hero py-5">
+  <div class="container">
+    <h1 class="fw-bold mb-2">Universities worldwide</h1>
+    <p class="lead mb-0">Explore universities in {{ country_counts|length }} countries and territories. Choose one and apply here, through Africa ScholarBridge. Each university makes its own admission decisions.</p>
+  </div>
+</section>
+<section class="container py-4">
+  {% if select_slug %}
+  <div class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-2" data-select-mode="{{ select_slug }}">
+    <div><strong>Choose your university first.</strong> {{ 'Then complete your admission application.' if select_slug == 'admission' else 'Then complete one combined admission and funding application.' }}</div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('universities', select='cancel') }}">Cancel</a>
+  </div>
+  {% endif %}
+  <form method="GET" class="card asb-card mb-4" role="search" data-auto-filter>
+    <div class="card-body row g-3">
+      <div class="col-lg-6"><label class="form-label fw-semibold" for="uq">University, city or country</label>
+        <input id="uq" class="form-control" type="search" name="q" value="{{ f.q }}" placeholder="e.g. Makerere or Toronto"></div>
+      <div class="col-lg-6"><label class="form-label fw-semibold" for="up">Programme</label>
+        <input id="up" class="form-control" type="search" name="programme" value="{{ f.programme }}" placeholder="e.g. Nursing">
+        <div class="form-text">Searches universities with a published programme list.</div></div>
+      <div class="col-6 col-lg-3"><label class="form-label fw-semibold" for="ucont">Continent</label>
+        <select id="ucont" name="continent" class="form-select" data-continent><option value="">All continents</option>
+          {% for name, n in continents %}<option value="{{ name }}" {{ 'selected' if f.continent == name }}>{{ name }} ({{ '{:,}'.format(n) }})</option>{% endfor %}</select></div>
+      <div class="col-6 col-lg-3"><label class="form-label fw-semibold" for="uc">Country</label>
+        <select id="uc" name="country" class="form-select" data-country><option value="">All countries</option>
+          {% for c in country_counts %}<option value="{{ c.country }}" data-in="{{ c.continent or '' }}" {{ 'selected' if f.country == c.country }}>{{ c.country }} ({{ c.n }})</option>{% endfor %}</select></div>
+      <div class="col-6 col-lg-3"><label class="form-label fw-semibold" for="ud">Degree level</label>
+        <select id="ud" name="degree" class="form-select"><option value="">Any level</option>
+          {% for d in degree_levels %}<option {{ 'selected' if f.degree == d }}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-lg-3"><label class="form-label fw-semibold" for="ua">Subject area</label>
+        <select id="ua" name="area" class="form-select"><option value="">Any subject</option>
+          {% for a in subject_areas %}<option {{ 'selected' if f.area == a }}>{{ a }}</option>{% endfor %}</select></div>
+      <div class="col-12 d-flex flex-wrap gap-2 align-items-end">
+        <div><label class="form-label fw-semibold" for="us">Sort by</label><select id="us" name="sort" class="form-select">{% for k, label in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f.sort == k }}>{{ label }}</option>{% endfor %}</select></div>
+        <button class="btn btn-primary px-4">Search</button>{% if link_args %}<a class="btn btn-link" href="{{ url_for('universities') }}">Clear filters</a>{% endif %}
+      </div>
+    </div>
+  </form>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 fw-bold mb-0" data-result-count>{{ '{:,}'.format(total) }} universit{{ 'y' if total == 1 else 'ies' }} found</h2>
+    {% if total_pages > 1 %}<span class="small text-muted">Page {{ page }} of {{ total_pages }}</span>{% endif %}
+  </div>
+  {% if unconfirmed %}
+  <p class="small text-muted" data-unconfirmed>These results have confirmed {{ 'degree levels and subjects' if f.degree and f.area else ('degree levels' if f.degree else 'subject areas') }}. Another {{ '{:,}'.format(unconfirmed) }} may also fit, but we have not confirmed theirs yet.
+    {% set wider = dict(link_args) %}{% set _ = wider.pop('degree', None) %}{% set _ = wider.pop('area', None) %}<a href="{{ url_for('universities', **wider) }}">Show all of them</a>. Our team confirms the details when you apply.</p>
+  {% endif %}
+  <div class="row g-3">
+    {% for u in universities %}<div class="col-md-6 col-lg-4">{% include '_university_card.html' %}</div>
+    {% else %}<div class="col-12"><div class="card asb-card"><div class="card-body text-center py-5"><h3 class="h5">No universities match yet</h3><p class="text-muted mb-3">Try fewer filters or a shorter search word.</p><a class="btn btn-outline-primary" href="{{ url_for('universities') }}">Clear filters</a></div></div></div>{% endfor %}
+  </div>
+  {% with page_endpoint = 'universities', page_args = link_args, page_label = 'University pages' %}{% include '_pagination.html' %}{% endwith %}
+  <div class="mt-5">{% include '_admission_dates_note.html' %}</div>
+  <p class="small text-muted">Records come from official and curated registers. A listing is not an accreditation or a partnership: check the university's recognition with the education authority in its country before you pay or enrol.</p>
+</section>
+{% endblock %}

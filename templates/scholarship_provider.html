@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ provider.name }} — Scholarship Providers{% endblock %}
+{% block content %}
+<section class="container py-4" style="max-width:940px">
+  <nav class="small mb-3" aria-label="Breadcrumb"><a href="{{ url_for('scholarship_providers') }}">Scholarship providers</a></nav>
+  {% if provider.is_open %}<div class="mb-2"><span class="badge asb-status asb-status-open" data-provider-open>OPEN</span></div>{% endif %}
+  <h1 class="h2 fw-bold">{{ provider.name }}</h1>
+  <p class="text-muted">{{ provider.category }} · {{ provider.country or 'International' }}{% if provider.levels %} · {{ provider.levels }}{% endif %}</p>
+  {% if funds_us %}<section class="card asb-card border-primary mb-4" data-funds-scholarbridge><div class="card-body">
+    <h2 class="h5 fw-bold">Funding through Africa ScholarBridge</h2>
+    <p>{{ provider.name }} has given money to the education fund run by Africa ScholarBridge. You apply to us. We review your application and pay approved students by bank transfer or mobile money.</p>
+    <p class="mb-2"><strong>You need:</strong> your national ID, your passport, your academic documents, and your bank or mobile money details.</p>
+    <a class="btn btn-primary" href="{{ url_for('opportunities') }}">Apply for Education Funding</a></div></section>{% endif %}
+  {% for s in provider.scholarships %}<article class="card asb-card mb-3" data-provider-programme><div class="card-body">
+    <div class="mb-1">{% with status = s.shown_status %}{% include '_scholarship_status.html' %}{% endwith %}</div>
+    <h2 class="h5 fw-bold">{{ s.title }}</h2>
+    {% if s.description %}<p>{{ s.description }}</p>{% endif %}
+    <h3 class="h6 fw-bold">Required documents</h3>
+    {% if s.required_documents %}<p>{{ s.required_documents }}</p>{% else %}<p class="mb-1">Scholarship providers usually ask for:</p><ul>{% for d in common_documents %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+    <h3 class="h6 fw-bold">How to apply</h3>
+    <p>{{ s.application_instructions or instructions[1] }}</p>
+    <a class="btn btn-primary" href="{{ url_for('scholarship_detail', opp_id=s.id) }}">Full details</a>
+  </div></article>
+  {% else %}<section class="card asb-card mb-3"><div class="card-body">
+    <h2 class="h5 fw-bold">Required documents</h2><p class="mb-1">Scholarship providers usually ask for:</p><ul>{% for d in common_documents %}<li>{{ d }}</li>{% endfor %}</ul>
+    <h2 class="h5 fw-bold">How to apply</h2><ol class="mb-0">{% for i in instructions %}<li>{{ i }}</li>{% endfor %}</ol>
+  </div></section>{% endfor %}
+  {% if not funds_us %}<p class="small text-muted">You apply to {{ provider.name }} directly, and it pays its own students. Africa ScholarBridge has a separate <a href="{{ url_for('opportunities') }}">Education Funding application</a>.</p>{% endif %}
+</section>
+{% endblock %}

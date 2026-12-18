@@ -1,0 +1,22 @@
+{#- Passport and visa questions. Expects travel, passport_statuses, visa_statuses, travel_countries, next_page, admin_form. -#}
+<form method="post" action="{{ form_action }}" data-travel-form data-passport-valid="{{ passport_valid }}" data-visa-issued="{{ visa_issued }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if next_page %}<input type="hidden" name="next" value="{{ next_page }}">{% endif %}
+  {% if admin_form %}<input type="hidden" name="action" value="travel_status">{% endif %}
+  <div class="row g-3">
+    {% for part, title, statuses, current, has in [('passport', 'Your passport', passport_statuses, travel.passport, passport_valid), ('visa', 'Your student visa', visa_statuses, travel.visa, visa_issued)] %}
+    <fieldset class="col-md-6"><legend class="form-label fw-semibold fs-6">{{ title if not admin_form else title|replace('Your ', '')|capitalize }}</legend>
+      {% for s in statuses %}<div class="form-check"><input class="form-check-input" type="radio" name="{{ part }}_status" id="{{ part }}-{{ loop.index }}" value="{{ s }}" {{ 'checked' if current == s }} required><label class="form-check-label" for="{{ part }}-{{ loop.index }}">{{ s }}</label></div>{% endfor %}
+      <div class="row g-2 mt-1" data-travel-details="{{ part }}" {% if current != has %}hidden{% endif %}>
+        <div class="col-7"><label class="form-label small mb-1" for="{{ part }}-country">{{ 'Issued by' if part == 'passport' else 'Visa for' }}</label>
+          <select class="form-select form-select-sm" id="{{ part }}-country" name="{{ part }}_country"><option value="">Select country…</option>{% for c in travel_countries %}<option {{ 'selected' if travel[part ~ '_country'] == c }}>{{ c }}</option>{% endfor %}</select></div>
+        <div class="col-5"><label class="form-label small mb-1" for="{{ part }}-expiry">Expiry date</label>
+          <input class="form-control form-control-sm" type="date" id="{{ part }}-expiry" name="{{ part }}_expiry" value="{{ travel[part ~ '_expiry'] or '' }}"></div>
+      </div>
+    </fieldset>
+    {% endfor %}
+  </div>
+  {% if travel.expired %}<p class="small text-warning-emphasis mt-2 mb-0">This passport has expired. A new one is needed before travelling.</p>{% endif %}
+  {% if admin_form %}<input class="form-control form-control-sm mt-3" name="note" maxlength="500" placeholder="How do you know? (required, internal)" aria-label="Note" required>{% endif %}
+  <button class="btn {{ 'btn-sm btn-outline-primary' if admin_form else 'btn-outline-primary' }} mt-3">{{ 'Update status' if admin_form else 'Save details' }}</button>
+</form>

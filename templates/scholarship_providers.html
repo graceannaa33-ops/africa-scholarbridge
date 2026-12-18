@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Scholarship Providers — Africa ScholarBridge{% endblock %}
+{% block content %}
+<section class="asb-network-hero"><div class="container"><h1>Education funding providers</h1><p class="mb-0">This directory identifies the organisations behind education funding. A provider is an organisation—not an individual scholarship—and may offer or administer several scholarships, or have no currently listed opportunity.</p></div></section>
+<section class="container py-4">
+  <ul class="nav nav-pills mb-3 gap-2"><li class="nav-item"><a class="nav-link" href="{{ url_for('scholarships') }}">Scholarships</a></li><li class="nav-item"><a class="nav-link active" aria-current="page" href="{{ url_for('scholarship_providers') }}">Providers</a></li>{% if logged_in_student %}<li class="nav-item"><a class="nav-link" href="{{ url_for('my_scholarships') }}">My Scholarships</a></li>{% endif %}</ul>
+  <form method="GET" class="mb-4" role="search">
+    <div class="d-flex gap-2"><label class="visually-hidden" for="pq">Provider name</label><input id="pq" class="form-control form-control-lg" type="search" name="q" value="{{ q }}" placeholder="Provider name"><button class="btn btn-primary px-3 px-sm-4">Search</button></div>
+    <details class="mt-2" {{ 'open' if region or category or listed_only }}><summary class="fw-semibold text-primary py-2">Filter</summary><div class="row g-3 pt-1">
+      <div class="col-sm-6"><label class="form-label" for="pr">Region</label><select id="pr" class="form-select" name="region"><option value="">All regions</option>{% for x in regions %}<option {{ 'selected' if region == x }}>{{ x }}</option>{% endfor %}</select></div>
+      <div class="col-sm-6"><label class="form-label" for="pc">Type</label><select id="pc" class="form-select" name="category"><option value="">All types</option>{% for x in categories %}<option {{ 'selected' if category == x }}>{{ x }}</option>{% endfor %}</select></div>
+      <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="listed" value="1" id="pl" {{ 'checked' if listed_only }}><label class="form-check-label" for="pl">Only open providers</label></div></div>
+      <div class="col-12 d-flex flex-wrap gap-2"><button class="btn btn-primary">Show results</button><a class="btn btn-outline-secondary" href="{{ url_for('scholarship_providers') }}">Clear</a></div></div></details>
+  </form>
+  <h2 class="h5 fw-bold mb-1">{{ count }} provider{{ 's' if count != 1 }}</h2><p class="small text-muted mb-3">Each card names one organisation. Open a provider to see its available scholarship information.</p>
+  <div class="row g-3">{% for p in providers %}<div class="col-md-6 col-lg-4"><article class="card asb-card asb-scholarship h-100" data-scholarship-provider><div class="card-body d-flex flex-column">
+    <div class="mb-2"><span class="badge asb-status asb-status-open" data-provider-directory-open{% if p.is_open %} data-provider-open{% else %} data-provider-profile{% endif %}>OPEN</span>{% if p.funds_us %} <span class="badge text-bg-light border" data-provider-funds>Funds Africa ScholarBridge</span>{% endif %}{% if p.scholarships|length > 1 %} <span class="badge text-bg-light border">{{ p.scholarships|length }} scholarships</span>{% endif %}</div>
+    <h3 class="h6 fw-bold mb-1"><a class="asb-uni-name stretched-link" href="{{ url_for('scholarship_provider', org_id=p.id) }}">{{ p.name }}</a></h3>
+    <p class="small text-muted mb-2">{{ p.category }}</p>
+    <p class="small mb-0 mt-auto">{{ p.country or 'International' }}{% if p.levels %} · {{ p.levels }}{% endif %}{% if p.funding_info %} · {{ p.funding_info }}{% endif %}</p>
+  </div></article></div>{% else %}<div class="col-12"><p class="text-muted">No providers found. Try a different search.</p></div>{% endfor %}</div>
+</section>
+{% endblock %}

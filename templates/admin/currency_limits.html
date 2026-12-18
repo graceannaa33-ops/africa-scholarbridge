@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Amount Limit and Exchange Rates — Admin{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:900px">
+  <h1 class="h3 fw-bold">Amount limit and exchange rates</h1>
+  <p class="text-muted">A student can request up to KES {{ '{:,}'.format(kes_limit) }}. In another currency the limit is what that is worth, rounded down. Rates do not update by themselves: check the main ones from time to time, for example on the Central Bank of Kenya website.</p>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-responsive card asb-card mb-3"><table class="table align-middle mb-0">
+      <thead><tr><th scope="col">Currency</th><th scope="col">1 KES buys</th><th scope="col" class="text-end">Most a student can request</th><th scope="col">Rate from</th></tr></thead>
+      <tbody>{% for r in rows %}<tr><th scope="row">{{ r.code }}</th><td><input class="form-control form-control-sm" style="max-width:160px" inputmode="decimal" name="rate_{{ r.code }}" value="{{ r.rate }}" aria-label="{{ r.code }} for 1 KES"></td><td class="text-end">{{ r.code }} {{ '{:,}'.format(r.limit) }}</td><td class="small text-muted">{{ r.date }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <button class="btn btn-primary">Save rates</button> <a class="btn btn-outline-secondary" href="{{ url_for('admin_settings') }}">Back to Settings</a>
+  </form>
+</div>
+{% endblock %}

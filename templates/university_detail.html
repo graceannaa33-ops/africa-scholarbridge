@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ university.name }} — Africa ScholarBridge{% endblock %}
+{% block content %}
+<section class="container py-4">
+  <nav class="small mb-3" aria-label="Breadcrumb"><a href="{{ url_for('universities') }}">Universities</a> / {% if university.continent %}<a href="{{ url_for('universities', continent=university.continent) }}">{{ university.continent }}</a> / {% endif %}<a href="{{ url_for('universities', country=university.country) }}">{{ university.country }}</a></nav>
+  {% if university.image_path %}<img class="asb-uni-cover mb-3" src="{{ media_url(university.image_path) }}" alt="{{ university.name }}">{% endif %}
+  <div class="d-flex gap-3 align-items-center mb-4">
+    {% if university.logo_path %}<img src="{{ media_url(university.logo_path) }}" alt="{{ university.name }} logo" class="asb-uni-logo asb-uni-logo-lg">{% else %}<div class="asb-uni-logo asb-uni-logo-lg asb-uni-initial" aria-hidden="true">{{ university.name|replace('University of ', '')|replace('The ', '')|first }}</div>{% endif %}
+    <div><h1 class="h2 fw-bold mb-1">{{ university.name }}</h1>
+      <p class="text-muted mb-0"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ university.location }}, {{ university.country }}</p></div>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-8 order-2 order-lg-1">
+      <section class="card asb-card mb-3"><div class="card-body p-4">
+        <h2 class="h5 fw-bold">About</h2>
+        <p>{{ university.description or (university.name ~ ' is located in ' ~ university.location ~ ', ' ~ university.country ~ '.') }}</p>
+        <dl class="row mb-0">
+          {% if university.institution_type %}<dt class="col-sm-4">Type</dt><dd class="col-sm-8">{{ university.institution_type }}</dd>{% endif %}
+          {% if university.founded_year %}<dt class="col-sm-4">Founded</dt><dd class="col-sm-8">{{ university.founded_year }}</dd>{% endif %}
+          <dt class="col-sm-4">Degree levels</dt><dd class="col-sm-8">{{ university.education_levels or 'Not confirmed yet. Our team checks this when you apply.' }}</dd>
+        </dl>
+      </div></section>
+      <section class="card asb-card mb-3"><div class="card-body p-4">
+        <h2 class="h5 fw-bold">International students</h2>
+        <p>{{ university.international_info or 'You can apply from any African country. You need a passport to apply. The student visa comes after an offer.' }}</p>
+      </div></section>
+      <section class="card asb-card mb-3"><div class="card-body p-4" data-requirements>
+        <h2 class="h5 fw-bold">Admission requirements</h2>
+        {% if university.admission_info %}<p>{{ university.admission_info }}</p>{% endif %}
+        <p class="small text-muted mb-0">Entry requirements, language tests, fees and dates differ by programme. Our team checks them for you during the review and tells you if anything else is needed.</p>
+      </div></section>
+      <section class="card asb-card mb-3"><div class="card-body p-4" data-programme-list>
+        <h2 class="h5 fw-bold">Programmes{% if programmes %} ({{ programmes|length }}){% endif %}</h2>
+        {% if areas %}<div class="d-flex flex-wrap gap-2 mb-3" aria-label="Subject areas">{% for a in areas %}<a class="badge rounded-pill asb-area text-decoration-none" href="{{ url_for('universities', area=a, country=university.country) }}">{{ a }}</a>{% endfor %}</div>{% endif %}
+        {% if programmes %}
+        {% if programmes|length > 12 %}<label class="visually-hidden" for="prog-find">Find a programme</label><input id="prog-find" class="form-control mb-3" type="search" placeholder="Find a programme" data-programme-find>{% endif %}
+        <ul class="row list-unstyled mb-0 asb-prog-scroll" tabindex="0" aria-label="Programme list">{% for p in programmes %}<li class="col-md-6 small py-1">{{ p }}</li>{% endfor %}</ul>
+        <p class="small text-muted mt-3 mb-0">Programmes change. Our team confirms that yours is open for your intake.</p>
+        {% else %}<p class="small text-muted mb-0">{{ 'These are the subject areas taught here. ' if areas }}A programme list has not been published here yet. You can type the programme you want when you apply.</p>{% endif %}
+      </div></section>
+      {% if sources %}<p class="small text-muted">Sources: {{ sources|join('; ') }}.{% if university.verified_on %} Checked {{ university.verified_on }}.{% endif %} <a href="{{ url_for('contact') }}">Suggest a correction</a></p>{% endif %}
+    </div>
+    <aside class="col-lg-4 order-1 order-lg-2">
+      <div class="card asb-card border-primary mb-3"><div class="card-body">
+        {% if alternative == 'add' %}
+        <form method="post" action="{{ url_for('university_add_alternative', university_id=university.id) }}" class="mb-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-outline-primary w-100 fw-semibold" data-add-alternative>Add as an alternative choice</button></form>
+        {% elif alternative == 'chosen' %}<p class="mb-2 fw-semibold"><i class="bi bi-check-circle text-success" aria-hidden="true"></i> This university is in your application</p>{% endif %}
+        {% if select_slug %}
+        <form method="post" action="{{ url_for('university_select', university_id=university.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="pathway" value="{{ select_slug }}">
+          {% if programmes %}<label class="form-label small" for="sel-prog">Programme (you can also choose it in the application)</label>
+          <select id="sel-prog" class="form-select mb-2" name="programme"><option value="">Choose later</option>{% for p in programmes %}<option>{{ p }}</option>{% endfor %}</select>{% endif %}
+          <button class="btn btn-primary w-100 fw-semibold" data-select-university="{{ university.id }}">Select This University</button>
+        </form>
+        {% else %}
+        <a class="btn btn-primary w-100 fw-semibold" href="{{ url_for('university_apply', university_id=university.id) }}">Apply to study here</a>
+        <p class="small text-muted mt-2 mb-0">Apply for University Admission, Education Funding, or Both. This university stays selected.</p>
+        {% endif %}
+      </div></div>
+      <div class="card asb-card mb-3"><div class="card-body" data-how-it-works>
+        <h2 class="h6 fw-bold">How it works</h2>
+        <ol class="small ps-3 mb-0"><li>Choose this university and your programme.</li><li>Complete one application on Africa ScholarBridge.</li><li>Our team reviews it, prepares it and manages it with the university.</li><li>Follow every step on your dashboard.</li></ol>
+      </div></div>
+      {% if scholarships %}<div class="card asb-card mb-3"><div class="card-body"><h2 class="h6 fw-bold">Open scholarships for {{ university.country }}</h2>
+        <ul class="list-unstyled small mb-0">{% for s in scholarships %}<li class="mb-2"><a href="{{ url_for('scholarship_detail', opp_id=s.id) }}">{{ s.title }}</a></li>{% endfor %}</ul></div></div>{% endif %}
+      {% if same_place %}<div class="card asb-card d-none d-lg-block"><div class="card-body"><h2 class="h6 fw-bold">More in {{ university.country }}</h2>
+        <ul class="list-unstyled small mb-0">{% for o in same_place %}<li class="mb-1"><a href="{{ url_for('university_detail', university_id=o.id) }}">{{ o.name }}</a></li>{% endfor %}</ul></div></div>{% endif %}
+    </aside>
+  </div>
+  <div class="mt-4">{% include '_admission_dates_note.html' %}</div>
+  <p class="small text-muted border-top pt-3 mt-2 mb-0">Applying through Africa ScholarBridge is free. Selecting this university does not mean you have been admitted — the admission decision is made by the university.</p>
+</section>
+{% endblock %}

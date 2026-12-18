@@ -1,0 +1,14 @@
+{# Stage indicator. Expects: stages [(key,title)], stage (key), problems (dict key->messages) #}
+<nav aria-label="Application steps" class="mb-4">
+  <ol class="asb-stepper list-unstyled d-flex flex-wrap gap-2 mb-0">
+    {% for key, title in stages %}
+    {% set done = key != 'review' and key not in problems and not (key == 'funding' and 'disbursement' in problems) %}
+    <li>
+      <a href="{{ url_for('application_form', step=key) }}" class="asb-stepper-item {{ 'active' if key == stage }} {{ 'done' if done }}" {% if key == stage %}aria-current="step"{% endif %}>
+        <span class="asb-stepper-num">{% if done and key != stage %}<i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Complete:</span>{% else %}{{ loop.index }}{% endif %}</span>
+        <span class="asb-stepper-label">{{ title }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</nav>

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Applications — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Applications</h1>
+  {% include 'admin/_nav.html' %}
+  {% set quick = [('', 'All'), ('awaiting_review', 'To review & verify'), ('corrections', 'Waiting for student'), ('funding_decision', 'Funding decision needed')] %}
+  <ul class="nav nav-tabs small mb-3" aria-label="Quick views">
+    {% for value, text in quick %}<li class="nav-item"><a class="nav-link {{ 'active' if status == value and not disbursement }}" href="{{ url_for('admin_applications', status=value or None) }}">{{ text }}</a></li>{% endfor %}
+    <li class="nav-item"><a class="nav-link {{ 'active' if disbursement == 'awaiting' }}" href="{{ url_for('admin_applications', disbursement='awaiting') }}">Approved — to be paid</a></li>
+  </ul>
+  {% set more_active = university_id or country or applicant_country or verification or funding_decision or (disbursement and disbursement != 'awaiting') or bank %}
+  <form class="row g-2 mb-3" role="search" aria-label="Filter applications">
+    {% macro sel(id, name, label, current, options, any_label) -%}
+    <div class="col-6 col-md-3 col-xl-2"><label class="form-label small mb-0" for="{{ id }}">{{ label }}</label><select id="{{ id }}" class="form-select form-select-sm" name="{{ name }}"><option value="">{{ any_label }}</option>
+      {% for value, text in options %}<option value="{{ value }}" {{ 'selected' if current|string == value|string }}>{{ text }}</option>{% endfor %}</select></div>
+    {%- endmacro %}
+    <div class="col-12 col-md-6 col-xl-4"><label class="form-label small mb-0" for="aq">Search</label><input id="aq" class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Student name, email or reference"></div>
+    {{ sel('ap', 'pathway', 'Application type', pathway, pathway_options, 'All types') }}
+    {{ sel('acy', 'cycle', 'Cycle', cycle_id, [('none', 'Not yet associated')] + cycle_options, 'All cycles') }}
+    {{ sel('as', 'status', 'Status', status, [('awaiting_review', 'To review & verify'), ('corrections', 'Waiting for student'), ('funding_decision', 'Funding decision needed')] + status_options, 'All statuses') }}
+    <div class="col-6 col-md-3 col-xl-2 d-flex align-items-end gap-2"><button class="btn btn-sm btn-primary">Filter</button><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_applications') }}">Clear</a></div>
+    <details class="col-12" {{ 'open' if more_active }}><summary class="small">More filters</summary>
+      <div class="row g-2 mt-1">
+        {{ sel('au', 'university', 'University', university_id, university_options, 'Any university') }}
+        {{ sel('ac', 'country', 'University country', country, country_options, 'Any') }}
+        {{ sel('aac', 'applicant_country', 'Applicant country', applicant_country, applicant_country_options, 'Any') }}
+        {{ sel('av', 'verification', 'Verification', verification, verification_options, 'Any') }}
+        {{ sel('af', 'funding', 'Funding decision', funding_decision, funding_options, 'Any') }}
+        {{ sel('ad', 'disbursement', 'Payment', disbursement, [('awaiting', 'Approved — awaiting payment'), ('Disbursement Pending', 'Payment in progress'), ('Disbursed', 'Paid')], 'Any') }}
+        {{ sel('ab', 'bank', 'Bank / mobile money', bank, bank_options, 'Any') }}
+      </div>
+    </details>
+  </form>
+  <p class="small text-muted">{{ applications|length }} application{{ '' if applications|length == 1 else 's' }} shown (most recent 500).</p>
+  <div class="table-responsive card asb-card"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Applicant</th><th>Reference</th><th>Type</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for a in applications %}<tr>
+      <td class="fw-semibold">{{ a.full_name }}</td>
+      <td class="small">{{ a.reference }}</td>
+      <td class="small">{{ pathway_label(a.pathway) }}</td>
+      <td><span class="badge asb-status asb-status-{{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span></td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_application_detail', application_id=a.id) }}">Review</a></td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-muted">No applications found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

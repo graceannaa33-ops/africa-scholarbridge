@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Settings — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold mb-3">Settings</h1>
+  <div class="list-group">
+    {% for i in items %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ url_for(i.endpoint) }}" data-settings-link>
+      <span><span class="fw-semibold">{{ i.title }}</span><br><span class="small text-muted">{{ i.text }}</span></span><span aria-hidden="true">›</span></a>
+    {% else %}<p class="text-muted">There are no settings available for your role.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

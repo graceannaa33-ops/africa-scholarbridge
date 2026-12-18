@@ -9,17 +9,17 @@
     <div class="col-lg-5">
       <div class="card asb-card">
         <div class="card-body">
-          <h5 class="fw-bold">Create New Cycle</h5>
-          <form method="POST">
+          <h2 class="h5 fw-bold">Create New Cycle</h2>
+          <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="create">
-            <div class="mb-2"><label class="form-label">Name</label><input type="text" name="name" class="form-control" placeholder="2027/2028 Funding Cycle" required></div>
-            <div class="mb-2"><label class="form-label">Year</label><input type="text" name="year" class="form-control" placeholder="2027/2028" required></div>
+            <div class="mb-2"><label for="f-name" class="form-label">Name</label><input id="f-name" type="text" name="name" class="form-control" placeholder="2027/2028 Funding Cycle" required></div>
+            <div class="mb-2"><label for="f-year" class="form-label">Year</label><input id="f-year" type="text" name="year" class="form-control" placeholder="2027/2028" required></div>
             <div class="row g-2">
-              <div class="col-6"><label class="form-label small">Open Date</label><input type="date" name="open_date" class="form-control"></div>
-              <div class="col-6"><label class="form-label small">Close Date</label><input type="date" name="close_date" class="form-control"></div>
-              <div class="col-6"><label class="form-label small">Review Start</label><input type="date" name="review_start" class="form-control"></div>
-              <div class="col-6"><label class="form-label small">Matching Start</label><input type="date" name="matching_start" class="form-control"></div>
-              <div class="col-6"><label class="form-label small">Notification Date</label><input type="date" name="notification_date" class="form-control"></div>
+              <div class="col-6"><label for="f-open-date" class="form-label small">Open Date</label><input id="f-open-date" type="date" name="open_date" class="form-control"></div>
+              <div class="col-6"><label for="f-close-date" class="form-label small">Close Date</label><input id="f-close-date" type="date" name="close_date" class="form-control"></div>
+              <div class="col-6"><label for="f-review-start" class="form-label small">Review Start</label><input id="f-review-start" type="date" name="review_start" class="form-control"></div>
+              <div class="col-6"><label for="f-matching-start" class="form-label small">Matching Start</label><input id="f-matching-start" type="date" name="matching_start" class="form-control"></div>
+              <div class="col-6"><label for="f-notification-date" class="form-label small">Notification Date</label><input id="f-notification-date" type="date" name="notification_date" class="form-control"></div>
             </div>
             <button type="submit" class="btn btn-primary w-100 mt-3">Create Cycle</button>
           </form>
@@ -29,9 +29,9 @@
     <div class="col-lg-7">
       <div class="card asb-card">
         <div class="card-body">
-          <h5 class="fw-bold">Existing Cycles</h5>
+          <h2 class="h5 fw-bold">Existing Cycles</h2>
           <table class="table table-sm">
-            <thead><tr><th>Cycle</th><th>Status</th><th>Applications</th><th></th></tr></thead>
+            <thead><tr><th>Cycle</th><th>Status</th><th>Applications</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
             <tbody>
             {% for c in cycles %}
               <tr>
@@ -39,9 +39,9 @@
                 <td>{{ c.status }}</td>
                 <td>{{ cycle_stats.get(c.id, 0) }}</td>
                 <td class="d-flex gap-1">
-                  <form method="POST"><input type="hidden" name="action" value="set_current"><input type="hidden" name="cycle_id" value="{{ c.id }}">
+                  <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="set_current"><input type="hidden" name="cycle_id" value="{{ c.id }}">
                     <button class="btn btn-sm btn-outline-success">Make Current &amp; Open</button></form>
-                  <form method="POST"><input type="hidden" name="action" value="close"><input type="hidden" name="cycle_id" value="{{ c.id }}">
+                  <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="close"><input type="hidden" name="cycle_id" value="{{ c.id }}">
                     <button class="btn btn-sm btn-outline-secondary">Close</button></form>
                 </td>
               </tr>

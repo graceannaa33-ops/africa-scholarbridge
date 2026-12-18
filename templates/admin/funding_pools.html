@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Funding Pools — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Funding Pools</h1>
+  {% include 'admin/_nav.html' %}
+  <p class="small text-muted">A pool's available balance is <strong>received</strong> contributions assigned to it minus active allocations. Pledged contributions never count as available money.</p>
+  <div class="row g-4">
+    <div class="col-lg-4"><div class="card asb-card"><div class="card-body">
+      <h2 class="h5 fw-bold">Create pool</h2>
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
+        <label class="form-label small" for="pn">Name</label><input id="pn" class="form-control mb-2" name="name" maxlength="160" required>
+        <label class="form-label small" for="pc">Currency</label><select id="pc" class="form-select mb-2" name="currency" data-searchable required>{% for c in currencies %}<option>{{ c }}</option>{% endfor %}</select>
+        <label class="form-label small" for="po">Linked funding programme (optional)</label><select id="po" class="form-select mb-2" name="opportunity_id"><option value="">—</option>{% for p in programmes %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}</select>
+        <label class="form-label small" for="pcy">Cycle</label><select id="pcy" class="form-select mb-2" name="cycle_id"><option value="">General pool (any cycle)</option>{% for c in cycles %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+        <label class="form-label small" for="ppa">Partial allocation</label><select id="ppa" class="form-select mb-2" name="allow_partial"><option value="1">Allowed — fund part of an approved amount when money runs short</option><option value="0">Not allowed — the next applicant waits for the full amount</option></select>
+        <label class="form-label small" for="pd">Description</label><textarea id="pd" class="form-control mb-2" name="description" rows="2"></textarea>
+        <label class="form-label small" for="pr">Allocation criteria</label><textarea id="pr" class="form-control mb-3" name="eligibility_rules" rows="3" placeholder="e.g. Undergraduate students in East Africa with demonstrated need"></textarea>
+        <button class="btn btn-primary w-100">Create pool</button></form>
+    </div></div></div>
+    <div class="col-lg-8"><div class="table-responsive card asb-card"><table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Pool</th><th class="text-end">Verified received</th><th class="text-end">Allocated</th><th class="text-end">Disbursed</th><th class="text-end">Available</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+      <tbody>{% for p in pools %}<tr>
+        <td>{{ p.name }}<div class="small text-muted">{{ cycles|selectattr('id', 'equalto', p.cycle_id)|map(attribute='name')|first or 'General pool' }} · partial allocation {{ 'allowed' if p.allow_partial else 'not allowed' }}{% if p.eligibility_rules %} · {{ p.eligibility_rules[:80] }}{% endif %}</div></td>
+        <td class="text-end small">{{ format_amount(p.received, p.currency) }}</td><td class="text-end small">{{ format_amount(p.allocated, p.currency) }}</td>
+        <td class="text-end small">{{ format_amount(p.disbursed, p.currency) }}</td><td class="text-end fw-semibold">{{ format_amount(p.available, p.currency) }}</td>
+        <td>{{ p.status }}</td>
+        <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="pool_id" value="{{ p.id }}"><button class="btn btn-sm btn-outline-secondary">{{ 'Close' if p.status == 'Active' else 'Reopen' }}</button></form></td></tr>
+      {% else %}<tr><td colspan="7" class="text-center text-muted">No funding pools yet.</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+</div>
+{% endblock %}

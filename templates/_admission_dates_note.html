@@ -1,0 +1,10 @@
+{#- University admission through Africa ScholarBridge: processing periods. Uses the global cycle_info. -#}
+<div class="alert alert-light border mb-4" data-admission-dates>
+  <h2 class="h6 fw-bold">How university applications work</h2>
+  <p class="small mb-2">University applications are submitted through Africa ScholarBridge in two cycles each year:</p>
+  <ul class="small mb-2">
+    {% for c in cycle_info.cycles if cycle_info %}<li><strong>{{ cycle_info.type_label(c) }}:</strong> applications {{ cycle_info.application_label(c) }}; admission letters expected {{ cycle_info.letters_label(c) }}.</li>
+    {% endfor %}  </ul>
+  {% if cycle_info %}{% set ci = cycle_info %}<p class="small mb-2">{% if ci.active %}Applications are open until <strong>{{ ci.fmt(ci.active.closes_on) }}</strong>.{% elif ci.next %}Applications are closed. The next cycle opens on <strong>{{ ci.fmt(ci.next.opens_on) }}</strong>.{% endif %}</p>{% endif %}
+  <p class="small text-muted mb-0">These are Africa ScholarBridge processing periods, not university deadlines. Each university keeps full authority over its admission decisions and may have its own requirements; applying does not guarantee admission.</p>
+</div>

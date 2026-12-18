@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Messages with {{ student.full_name }} — Admin{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:850px">
+  <a href="{{ url_for('admin_messages') }}">← All messages</a>
+  <h1 class="h3 fw-bold mt-2 mb-0">{{ student.full_name }}</h1>
+  <p class="small text-muted">{{ student.email }}{% if record %} · <a href="{{ url_for('admin_application_detail', application_id=record.id) }}">{{ record.reference }}</a>{% endif %}</p>
+  <div class="card asb-card mb-3"><div class="card-body">
+    {% for m in messages %}<div class="asb-message {{ 'is-mine' if m.sender == 'staff' }}"><div class="asb-message-body">{{ m.body }}</div><div class="small text-muted">{{ student.full_name if m.sender == 'student' else (m.staff_name or 'Staff') }} · {{ (m.created_at or '')[:16] }} UTC{% if m.sender == 'staff' %} · {{ 'read' if m.read_at else 'not read yet' }}{% endif %}</div></div>
+    {% else %}<p class="text-muted mb-0">No messages yet.</p>{% endfor %}
+  </div></div>
+  <form method="post" class="card asb-card"><div class="card-body"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label fw-semibold" for="mb">Reply</label><textarea id="mb" class="form-control mb-3" name="body" rows="4" maxlength="{{ message_max }}" required></textarea>
+    <button class="btn btn-primary">Send message</button></div></form>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{#- Student visa progress. Expects visa; visa_form=True adds the student's own report. -#}
+<section class="card asb-card mb-4" id="visa-progress" aria-labelledby="visa-title" data-visa-progress="{{ visa.status }}"><div class="card-body">
+  <h2 class="h5 fw-bold mb-1" id="visa-title">Student visa progress</h2>
+  <p class="mb-1"><span class="badge text-bg-{{ 'success' if visa.approved else 'warning' if visa.refused else 'primary' }}">{{ visa.status }}</span> {{ visa.text }}</p>
+  <p class="small text-muted">{{ 'Recorded when you opened the guidance' if visa.reported_by == 'Student' and visa.status not in visa.choices else 'As you told us' if visa.reported_by == 'Student' else 'Recorded by our team' }}, {{ visa.updated_at[:10] }}</p>
+  <ol class="asb-visa-steps">{% for s in visa.steps %}<li class="is-{{ s.state }}" {% if s.state == 'now' %}aria-current="step"{% endif %}><i class="bi {{ {'done': 'bi-check-circle-fill', 'now': 'bi-record-circle-fill', 'next': 'bi-circle'}[s.state] }}" aria-hidden="true"></i><span>{{ s.title }}<span class="visually-hidden"> ({{ {'done': 'done', 'now': 'current', 'next': 'later'}[s.state] }})</span></span></li>{% endfor %}</ol>
+  {% if visa_form %}<form method="post" action="{{ url_for('my_visa_progress') }}" class="row g-2 align-items-end mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-sm-7"><label class="form-label" for="vp">Tell us where you are now</label><select id="vp" class="form-select" name="visa_progress" required><option value="">Choose…</option>{% for c in visa.choices %}<option {{ 'selected' if c == visa.status }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="col-sm-5"><button class="btn btn-primary">Save my progress</button></div></form>{% endif %}
+  <p class="small text-muted mt-3 mb-0">Only the immigration authority of your destination country can approve or refuse a visa. Africa ScholarBridge does not issue visas.</p>
+</div></section>

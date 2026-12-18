@@ -1,0 +1,10 @@
+{#- Result of the automatic passport and visa check, for staff. Expects doc. -#}
+{% if doc and doc.document_kind %}{% set notes = doc.check_notes|from_json %}
+{% if doc.document_kind.startswith('Temporary') %}<div class="alert alert-warning small py-2 my-2" data-document-kind>
+  <strong>PRIVATE APPLICATION-ASSISTANCE RECORD</strong> ({{ doc.document_kind }}). Not a government-issued passport or visa, and not valid for travel. Do not send it to a university as one.
+  <dl class="row mb-1 mt-2">{% for label, value in [('GTDC application reference', doc.record_gtdc_reference), ('Record number', doc.record_reference), ('Verification reference', doc.record_verification), ('Issued', doc.record_issued), ('Expires', doc.record_expires)] %}<dt class="col-6 col-sm-5">{{ label }}</dt><dd class="col-6 col-sm-7 mb-0 text-break">{{ value or 'Not read' }}</dd>{% endfor %}</dl>
+  {% if doc.confirmed_with_gtdc_at %}<p class="mb-0"><i class="bi bi-check2-circle" aria-hidden="true"></i> A member of staff confirmed it on the GTDC website on {{ doc.confirmed_with_gtdc_at[:10] }}.</p>
+  {% else %}<p class="mb-0"><a href="https://globaltraveldocumentation.co.ke/verify" target="_blank" rel="noopener noreferrer">Open the GTDC verification page</a> and enter the verification reference. No online check has been made by this system.</p>{% endif %}
+{% elif doc.document_kind == 'Not checked automatically' %}<div class="alert alert-warning small py-2 my-2" data-document-kind><strong>Needs a manual check.</strong> The automatic reader could not confirm this document.
+{% else %}<div class="small text-muted my-1" data-document-kind>Recognised as: {{ doc.document_kind }}{% if doc.record_expires %}, expires {{ doc.record_expires }}{% endif %}. Please still check that it is genuine.
+{% endif %}{% if notes and not doc.confirmed_with_gtdc_at %}<ul class="mb-0 mt-1 ps-3" data-check-notes>{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}

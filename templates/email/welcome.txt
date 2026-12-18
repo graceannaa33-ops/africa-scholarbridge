@@ -1,0 +1,31 @@
+Dear {{ name }},
+
+Welcome to Africa ScholarBridge!
+
+We are delighted to welcome you to our platform, where African students can explore international university opportunities, education funding and scholarship opportunities.
+
+Your account has been successfully created.
+
+You can now:
+
+- Explore universities around the world.
+- Discover education funding and scholarship opportunities.
+- Explore international study opportunities.
+- Complete your student profile.
+- Start and manage your applications.
+- Track application progress through your dashboard.
+
+Open your dashboard: {{ site_url }}/my-dashboard
+
+Please ensure that the information and documents you provide are accurate and belong to you.
+
+Remember that university admission decisions are made by the respective universities. Funding opportunities depend on eligibility, availability and the applicable selection process.
+
+Thank you for choosing Africa ScholarBridge.
+
+Kind regards,
+
+Africa ScholarBridge Team
+{{ site_url }}/
+
+You receive this message because an account was created with this email address. If that was not you, reply to this message or write to us at {{ site_url }}/contact

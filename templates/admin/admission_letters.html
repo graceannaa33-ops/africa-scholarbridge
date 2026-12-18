@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Admission Letters — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Admission letters from universities</h1>
+  {% if can('manage_admissions') %}
+  <section class="card asb-card border-primary mb-4"><div class="card-body">
+    <h2 class="h5 fw-bold">Upload University Admission Letter</h2>
+    <p class="small text-muted">Upload the letter exactly as the university sent it. The file is never changed. The student sees nothing until you have compared it and issued it.</p>
+    <form method="post" enctype="multipart/form-data" class="row g-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-lg-6"><label class="form-label" for="ap">Student application and university</label><select id="ap" class="form-select" name="application_id" data-searchable><option value="">Find the applicant from the letter</option>{% for c in candidates %}<option value="{{ c.id }}" {{ 'selected' if chosen == c.id|string }}>{{ c.full_name }} · {{ c.reference }} · {{ c.university_name }}</option>{% endfor %}</select></div>
+      <div class="col-lg-6"><label class="form-label asb-req" for="lf">Admission letter</label><input id="lf" type="file" class="form-control" name="letter" accept=".pdf,.jpg,.jpeg,.png" required aria-describedby="lf-help"><div class="form-text" id="lf-help">PDF, JPG or PNG, up to 8 MB. A scan can take up to a minute to read.</div></div>
+      <div class="col-sm-6"><label class="form-label" for="rd">Received on</label><input id="rd" type="date" class="form-control" name="received_on" max="{{ today }}" value="{{ today }}"></div>
+      <div class="col-sm-6"><label class="form-label" for="nt">Note for staff (optional)</label><input id="nt" class="form-control" name="note" maxlength="1000" placeholder="For example: sent by email from the admissions office"></div>
+      <div class="col-12"><button class="btn btn-primary">Upload and compare</button></div></form></div></section>{% endif %}
+  <h2 class="h5 fw-bold">Letters received</h2>
+  <div class="table-responsive card asb-card" tabindex="0" role="region" aria-label="Letters received"><table class="table align-middle mb-0 small"><thead><tr><th scope="col">Student</th><th scope="col">University</th><th scope="col">Letter</th><th scope="col">Notice</th><th scope="col">Student confirmed</th><th scope="col">Visa progress</th></tr></thead><tbody>
+    {% for r in rows %}<tr data-letter-row="{{ r.id }}"><td><a class="fw-semibold" href="{{ url_for('admin_admission_letter', upload_id=r.id) }}">{{ r.full_name }}</a><div class="text-muted">{{ r.reference }}</div></td><td>{{ r.university_name or '—' }}</td>
+      <td><span class="badge text-bg-{{ {'Issued': 'success', 'Waiting for confirmation': 'warning'}.get(r.status, 'secondary') }}">{{ r.status }}</span><div class="text-muted text-nowrap">{{ (r.issued_at or r.uploaded_at)[:10] }}</div></td>
+      <td>{% if r.email_status %}{% set e = r.email_status.split('|') %}{{ 'Not certain' if e[1] and e[1] in uncertain else e[0] }}{% else %}—{% endif %}</td>
+      <td>{{ r.acknowledged_at[:10] if r.acknowledged_at else 'Opened' if r.opened_at or r.downloaded_at else '—' if r.status != 'Issued' else 'Not yet' }}</td><td>{{ r.visa_status or '—' }}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted">No letters yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

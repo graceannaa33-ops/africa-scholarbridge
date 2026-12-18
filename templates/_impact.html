@@ -1,0 +1,6 @@
+{#- Facts about the organisation. The beneficiary figure appears only when staff confirmed its records. -#}
+<section class="asb-impact py-4" aria-label="Africa ScholarBridge in numbers"><div class="container"><div class="row g-3 justify-content-center text-center">
+  <div class="col-6 col-md-3"><div class="asb-impact-value">{{ site_content.founded_year }}</div><div>Established</div></div>
+  {% if site_content.beneficiaries_published %}<div class="col-12 col-md-5 order-first order-md-0" data-beneficiaries><div class="asb-impact-value">{{ '{:,}'.format(site_content.beneficiaries) }}</div><div>{{ site_content.beneficiaries_label }}</div><div class="small opacity-75">According to Africa ScholarBridge's own records</div></div>{% endif %}
+  <div class="col-6 col-md-3"><div class="asb-impact-value">{{ african_country_count }}</div><div>African countries and territories can register</div></div>
+</div></div></section>

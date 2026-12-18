@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Open Providers — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="asb-page-head"><h1 class="h3 fw-bold">Open Providers</h1><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('scholarship_providers') }}">See the student page</a></div>
+  {% include 'admin/_nav.html' %}
+  <p>{{ open_count }} of {{ total }} providers show OPEN to students.</p>
+  <form method="GET" class="row g-2 mb-3" role="search">
+    <div class="col-12 col-sm"><label class="visually-hidden" for="oq">Provider name</label><input id="oq" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Provider name"></div>
+    <div class="col-7 col-sm-auto"><label class="visually-hidden" for="os">Show</label><select id="os" class="form-select" name="show"><option value="">All providers</option><option value="open" {{ 'selected' if show == 'open' }}>Open</option><option value="not" {{ 'selected' if show == 'not' }}>Not open</option></select></div>
+    <div class="col-5 col-sm-auto"><button class="btn btn-primary w-100">Search</button></div>
+  </form>
+  <div class="card asb-card"><ul class="list-group list-group-flush">
+    {% for p in providers %}<li class="list-group-item d-flex align-items-center gap-3" data-open-row>
+      <div class="flex-grow-1"><div class="fw-semibold">{{ p.name }}</div><div class="small text-muted">{{ p.category }} · {{ p.country or 'International' }}{% if p.levels %} · {{ p.levels }}{% endif %}</div></div>
+      {% if p.is_open %}<span class="badge asb-status asb-status-open">OPEN</span>{% else %}<span class="small text-muted text-nowrap">Not open</span>{% endif %}
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_open_provider', org_id=p.id) }}" aria-label="Edit {{ p.name }}">Edit</a>
+    </li>{% else %}<li class="list-group-item text-muted">No providers found.</li>{% endfor %}
+  </ul></div>
+</div>
+{% endblock %}

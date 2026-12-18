@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Review and Submission — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1040px">
+  {% include 'applications/_header.html' %}
+  {% if problems %}
+  <div class="alert alert-warning" role="alert"><strong>Nearly there. Please complete these items before you submit:</strong>
+    <ul class="mb-0">{% for key, title in steps %}{% for p in problems.get(key, []) %}<li>{{ title }}: {{ p }} <a href="{{ url_for('application_form', step=key) }}">Complete this</a></li>{% endfor %}{% endfor %}</ul></div>
+  {% else %}<div class="alert alert-success">Everything required is complete. Check your answers, then submit.</div>{% endif %}
+
+  {% if pathway_info.funding %}
+  <section class="card asb-card mb-3"><div class="card-body small">
+    <h2 class="h6 fw-bold">Education funding — centralized application</h2>
+    <p class="mb-1">Your funding application goes to Africa ScholarBridge. You are not applying to a specific provider or programme.</p>
+    <p class="mb-0">{% if submission_cycle %}On submission it will be associated with the <strong>{{ submission_cycle.name }}</strong>{% if submission_cycle.closes_on %} (applications close {{ cycle_info.fmt(submission_cycle.closes_on) }}){% endif %}; funding disbursement: {{ cycle_info.disbursement_label(submission_cycle) }}.{% elif application.cycle_id %}This application stays in its original funding cycle.{% else %}<span class="text-danger">No funding cycle is accepting submissions at the moment. Your draft is saved and can be submitted when the next cycle opens.</span>{% endif %}</p>
+  </div></section>
+  {% endif %}
+  {% for key, title, rows in groups %}
+  <section class="card asb-card mb-3"><div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">{{ title }}</h2><a class="btn btn-sm btn-outline-primary" href="{{ url_for('application_form', step=key) }}">Edit</a></div>
+    <div class="card-body py-2">{% for label, value in rows %}<div class="row border-bottom py-2"><div class="col-md-4 fw-semibold small">{{ label }}</div><div class="col small">{{ value or '—' }}</div></div>{% endfor %}</div></section>
+  {% endfor %}
+  {% if historical %}<section class="card asb-card mb-3"><div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Earlier answers kept on record (no longer required)</h2></div>
+    <div class="card-body py-2">{% for label, value in historical %}<div class="row border-bottom py-2"><div class="col-md-4 fw-semibold small">{{ label }}</div><div class="col small">{{ value }}</div></div>{% endfor %}</div></section>{% endif %}
+  {% if extra %}<section class="card asb-card mb-3"><div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Other answers saved earlier</h2></div>
+    <div class="card-body py-2">{% for label, value in extra %}<div class="row border-bottom py-2"><div class="col-md-4 fw-semibold small">{{ label }}</div><div class="col small">{{ value }}</div></div>{% endfor %}</div></section>{% endif %}
+
+  {% if pathway_info.admission %}
+  <section class="card asb-card mb-3"><div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Alternative choices</h2><a class="btn btn-sm btn-outline-primary" href="{{ url_for('application_form', step='choices') }}#alternatives">Edit</a></div>
+    <div class="card-body py-2 small">{% for a in alternatives %}<div class="row border-bottom py-2"><div class="col-md-4 fw-semibold">{{ 'Second' if a.rank == 2 else 'Third' }} choice</div><div class="col">{{ a.name }}, {{ a.country }}{% if a.programme %} · {{ a.programme }}{% endif %}</div></div>{% else %}<p class="text-muted mb-0 py-2">None added. This is optional.</p>{% endfor %}</div></section>
+  <section class="card asb-card mb-3"><div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Passport and Visa</h2><a class="btn btn-sm btn-outline-primary" href="{{ url_for('application_documents_step') }}#doc-passport">Edit</a></div>
+    <div class="card-body py-2 small"><p class="mb-0 py-2">A student visa is not needed to apply. You can add it later, under Passport and Visa.</p></div></section>
+  {% endif %}
+
+  <section class="card asb-card mb-3"><div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Supporting Documents</h2><a class="btn btn-sm btn-outline-primary" href="{{ url_for('application_documents_step') }}">Edit</a></div>
+    <div class="card-body py-2">{% for key, label, requirement in checklist if requirement != 'Not applicable' %}{% set doc = documents|selectattr('document_key','equalto',key)|first %}
+      <div class="d-flex justify-content-between border-bottom py-2 small"><span>{{ label }} <span class="text-muted">({{ requirement }})</span></span><span class="badge text-bg-{{ ('warning' if doc.status == 'Rejected' else 'success' if doc.status == 'Verified' else 'primary') if doc else ('warning' if requirement == 'Required' else 'light border') }}">{{ status_labels.get(doc.status, doc.status) if doc else ('To be added' if requirement == 'Required' else 'Not provided') }}</span></div>{% endfor %}</div></section>
+
+  {% if pathway_info.funding %}
+  <section class="card asb-card mb-3"><div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Disbursement Details</h2><a class="btn btn-sm btn-outline-primary" href="{{ url_for('application_bank') }}">Edit</a></div>
+    <div class="card-body py-2 small">{% if bank %}
+      <div class="row border-bottom py-2"><div class="col-md-4 fw-semibold">Method</div><div class="col">{{ bank.disbursement_method }}</div></div>
+      <div class="row border-bottom py-2"><div class="col-md-4 fw-semibold">Account holder</div><div class="col">{{ bank.account_holder_name }}{% if bank.account_ownership %} ({{ bank.account_ownership }}){% endif %}</div></div>
+      <div class="row border-bottom py-2"><div class="col-md-4 fw-semibold">{{ 'Provider' if bank.disbursement_method == 'Mobile Money' else 'Bank' }}</div><div class="col">{{ bank.bank_name }}, {{ bank.country }}</div></div>
+      <div class="row border-bottom py-2"><div class="col-md-4 fw-semibold">{{ 'Number' if bank.disbursement_method == 'Mobile Money' else 'Account' }}</div><div class="col">{{ masked_number }}{% if bank.disbursement_method != 'Mobile Money' %} · {{ account_types.get(bank.account_type, bank.account_type) }} · {{ bank.currency }}{% endif %}</div></div>
+      <div class="row py-2"><div class="col-md-4 fw-semibold">Ownership confirmation</div><div class="col">{% if bank.ownership_confirmed_at %}<i class="bi bi-check-circle text-success"></i> Confirmed {{ bank.ownership_confirmed_at }}{% else %}Not confirmed{% endif %}</div></div>
+    {% else %}<p class="text-danger mb-0 py-2">Not provided yet.</p>{% endif %}</div></section>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('application_submit') }}" class="card asb-card border-primary p-4 mt-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p class="small">You are submitting to <strong>Africa ScholarBridge</strong>.{% if pathway_info.admission %} We review your application, prepare it and then send it to the university. Your dashboard shows when that happens.{% endif %}</p>
+    <h2 class="h5 fw-bold">Declarations</h2>
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="d1" name="declaration_accuracy" value="yes" required><label class="form-check-label" for="d1">I confirm that the information provided is accurate.</label></div>
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="d2" name="declaration_guarantee" value="yes" required><label class="form-check-label" for="d2">I understand that submitting does not guarantee admission or funding. Universities make their own admission decisions, and funding depends on eligibility and available funds. Each decision is made and tracked separately.</label></div>
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="d3" name="declaration_consent" value="yes" required><label class="form-check-label" for="d3">I consent to the processing of my information as explained in the <a href="{{ url_for('privacy') }}" target="_blank">privacy policy</a>.</label></div>
+    <button class="btn btn-primary btn-lg align-self-start" {{ 'disabled' if problems }} data-confirm="Submit your application now? You can only change it again if our team requests corrections.">Submit {{ 'both application components' if pathway_info.admission and pathway_info.funding else 'Application' }}</button>
+  </form>
+</div>
+{% endblock %}

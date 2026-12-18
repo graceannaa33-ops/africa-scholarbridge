@@ -1,0 +1,21 @@
+Dear {{ name }},
+
+Congratulations!
+
+Africa ScholarBridge is pleased to inform you that an admission letter has been received from {{ university }} regarding your application.
+
+Your admission letter is now available in your student dashboard.
+
+Please log in to your account to review and download your admission letter:
+{{ site_url }}/my-admission
+
+We recommend carefully checking the admission details, programme information and any instructions provided by the university.
+
+Your next important step is to review the applicable student visa requirements and begin the visa application process.
+
+Congratulations on reaching this important milestone!
+
+Kind regards,
+
+Africa ScholarBridge Team
+{{ site_url }}/

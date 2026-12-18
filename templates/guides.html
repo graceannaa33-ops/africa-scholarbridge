@@ -1,22 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Scholarship & Funding Guides — Africa ScholarBridge{% endblock %}
+{% block title %}Help &amp; Application Guidelines — Africa ScholarBridge{% endblock %}
 {% block content %}
 <div class="container py-4">
-  <h2 class="fw-bold mb-1">Scholarship &amp; Funding Guides</h2>
+  <h1 class="h2 fw-bold mb-1">Help &amp; Student Application Guidelines</h1>
   <p class="text-muted mb-4">Learn how education funding works and how to put together a strong application.</p>
 
   <div class="accordion" id="guidesAccordion">
     {% set guides = [
+      ('How to apply to Africa ScholarBridge', 'Choose University Admission, Education Funding, or Both. Then complete the stages shown for your choice: personal information, academic background, university and programme preferences (admission), funding requirements and payment details (funding), supporting documents, and review and submission. Save your progress at any time.'),
+      ('Do I need a passport or visa?', 'Every application needs a passport, and your draft stays saved until you have one. You do not need a visa to apply. For study abroad, you add it after a university has offered you a place.'),
+      ('What happens after I submit?', 'Your application is reviewed. You may be asked for more information or documents; you will see the reason in My Applications and can correct and resubmit. If approved, funding is allocated and paid after your bank details are verified.'),
+      ('Why are bank or mobile money details needed?', 'Only to send approved funding to you. Provide an account in your name, or one you are legally authorized to use. We never ask for PINs, card numbers, passwords or one-time codes.'),
       ('How Scholarships Work', 'A scholarship is funding awarded based on merit, need, or specific criteria that does not need to be repaid. It usually covers tuition, and sometimes living costs.'),
       ('How Sponsorship Works', 'A sponsorship is funding provided by an organization or individual, often in exchange for future commitments such as working for the sponsor or your home community after graduation.'),
       ('How Grants Work', 'Grants are typically awarded for a specific purpose - such as research or community projects - and do not need to be repaid.'),
       ('How Fellowships Work', 'Fellowships support advanced study or research, often including a stipend, and are common at graduate and postgraduate levels.'),
       ('How to Prepare Applications', 'Start early, read eligibility criteria carefully, gather documents in advance, and tailor your personal statement to each opportunity.'),
-      ('How to Write a Personal Statement', 'Be specific about your goals, connect your story to the funding providers mission, and proofread carefully. Avoid generic statements.'),
+      ('How to Write a Personal Statement', 'Be specific about your goals, connect your story to the provider\'s mission, and proofread carefully. Avoid generic statements.'),
       ('How to Prepare Documents', 'Keep certified copies of transcripts and certificates, request recommendation letters early, and keep a personal document folder up to date.'),
-      ('How to Identify Legitimate Opportunities', 'Verify the providers official website, cross-check the opportunity on multiple trusted sources, and be cautious of unsolicited offers.'),
+      ('How to Identify Legitimate Opportunities', 'Check the provider through its own official channels, compare what several trusted sources say, and be careful with offers you did not ask for.'),
       ('How to Avoid Scams', 'Legitimate scholarships never ask you to pay to apply. See our full Scam Alerts page for common warning signs.'),
-      ('How to Meet Deadlines', 'Use the Africa ScholarBridge Funding Calendar, set personal reminders well ahead of the official deadline, and submit early whenever possible.'),
+      ('How to Meet Deadlines', 'Check each deadline on the Scholarships page, set personal reminders and submit early whenever possible.'),
     ] %}
     {% for title, body in guides %}
     <div class="accordion-item">

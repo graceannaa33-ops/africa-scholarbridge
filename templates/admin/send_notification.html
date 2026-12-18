@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Send Notification — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Send notification</h1>
+  <p class="text-muted">The message appears on each student's dashboard and notification page. Do not include private information.</p>
+  <div class="row g-4">
+    <div class="col-lg-5"><div class="card asb-card"><div class="card-body"><form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label fw-semibold" for="aud">Send to</label>
+      <select id="aud" class="form-select mb-3" name="audience" required><option value="">Choose…</option>
+        {% for key, item in audiences.items() %}<option value="{{ key }}" {{ 'selected' if chosen == key }}>{{ item[0] }} ({{ counts[key] }})</option>{% endfor %}
+        <option value="one" {{ 'selected' if chosen == 'one' }}>One student (enter the email below)</option></select>
+      <label class="form-label fw-semibold" for="sem">Student email (for one student only)</label>
+      <input id="sem" class="form-control mb-3" type="email" name="student_email" value="{{ email }}">
+      <label class="form-label fw-semibold" for="msg">Message</label>
+      <textarea id="msg" class="form-control mb-3" name="message" rows="5" minlength="5" maxlength="500" required>{{ message }}</textarea>
+      <button class="btn btn-primary" data-confirm="Send this notification now?">Send notification</button>
+    </form></div></div></div>
+    <div class="col-lg-7"><h2 class="h5 fw-bold">Sent</h2>
+      {% for b in history %}<div class="border-bottom py-2"><div>{{ b.message }}</div><div class="small text-muted">{{ b.audience }} · {{ b.recipients }} recipient{{ 's' if b.recipients != 1 }} · {{ b.sender or 'Staff' }} · {{ (b.created_at or '')[:16] }}</div></div>
+      {% else %}<p class="text-muted">No notifications have been sent yet.</p>{% endfor %}</div>
+  </div>
+</div>
+{% endblock %}

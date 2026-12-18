@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Supporting Documents — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:960px">
+  {% include 'applications/_header.html' %}
+  {% set needed = requirements|selectattr(3, 'equalto', 'Required')|list %}
+  <section class="card asb-card mb-3" aria-labelledby="checklist-title"><div class="card-body">
+    <h2 class="h5 fw-bold" id="checklist-title">Your required documents</h2>
+    {% if travel_required %}<p class="small text-muted mb-2" data-why-travel>{{ why_travel }}</p>{% endif %}
+    <ul class="asb-checklist" data-checklist>
+    {% for key, label, help, requirement in needed %}{% set doc = uploaded_documents|selectattr('document_key','equalto',key)|first %}
+      {% set state = 'missing' if not doc else 'rejected' if doc.status == 'Rejected' or key in unusable else 'accepted' if doc.status == 'Verified' else 'pending' %}
+      <li data-check="{{ key }}" data-state="{{ state }}"><i class="bi {{ {'missing': 'bi-circle', 'pending': 'bi-hourglass-split', 'accepted': 'bi-check-circle-fill', 'rejected': 'bi-x-circle-fill'}[state] }}" aria-hidden="true"></i><a href="#doc-{{ key }}">{{ label }}</a><span class="asb-check-state">{{ {'missing': 'Not uploaded', 'pending': 'Uploaded, pending review', 'accepted': 'Accepted', 'rejected': 'New copy needed'}[state] }}</span></li>{% endfor %}
+    </ul></div></section>
+  {% if travel_blocked or placement_waits %}<section class="mb-3" id="travel">
+    {% if placement_waits %}<p class="mb-3" data-placement-note><span class="badge text-bg-primary">University part only</span> You can continue without a passport. We assess your funding, and the university part starts when your passport is uploaded.</p>{% endif %}
+    {% if travel_blocked %}{% include '_travel_assistance.html' %}{% endif %}</section>{% endif %}
+  <p class="text-muted small" id="upload-rules">Upload each required document. PDF, JPG, JPEG or PNG, up to 8 MB. Your files are private.{% if travel_required or pathway_info.admission %} Passports and visas are checked when you upload them, which can take up to a minute.{% endif %}</p>
+  <div class="card asb-card"><div class="card-body p-0">
+  {% for key, label, help, requirement in requirements %}
+    {% set doc = uploaded_documents|selectattr('document_key','equalto',key)|first %}
+    {% if requirement != 'Not applicable' or doc %}
+    {% set state = 'none' if not doc else ('accepted' if doc.status == 'Verified' else ('rejected' if doc.status == 'Rejected' else 'review')) %}
+    <div class="p-3 border-bottom {{ 'bg-light' if requirement == 'Not applicable' }}" id="doc-{{ key }}" data-document="{{ key }}"{% if key in ['passport', 'student_visa'] and requirement != 'Not applicable' %} data-travel-upload="{{ 'passport' if key == 'passport' else 'visa' }}" data-keep{% endif %}>
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <div>
+          <strong>{{ label }}</strong>
+          <span class="badge {{ 'text-bg-dark' if requirement == 'Required' else ('text-bg-secondary' if requirement == 'Not applicable' else 'text-bg-light border') }}">{{ 'Kept on record' if requirement == 'Not applicable' else requirement }}</span>
+          <div class="small text-muted">{{ help if requirement != 'Not applicable' else 'No longer requested. Your earlier upload is kept on record.' }}</div>
+        </div>
+        <span class="badge align-self-start {{ {'none': 'text-bg-light border', 'review': 'text-bg-primary', 'accepted': 'text-bg-success', 'rejected': 'text-bg-warning'}[state] }}" data-doc-status>
+          {{ ('Not added' if requirement == 'Optional' else 'To be added') if state == 'none' else status_labels.get(doc.status, doc.status) }}</span>
+      </div>
+      {% if doc %}
+      <div class="small mt-2 d-flex flex-wrap align-items-center gap-2">
+        <span class="text-truncate" style="max-width: 18rem">{{ doc.original_name }}</span>
+        <a class="btn btn-sm btn-link px-0" href="{{ url_for('student_application_document', document_id=doc.id, view=1) }}" target="_blank" rel="noopener">Preview</a>
+        {% if editable and doc.status != 'Verified' %}
+        <form method="post" action="{{ url_for('application_document_remove', document_id=doc.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-link text-danger px-0" data-confirm="Remove {{ label }}?">Remove</button></form>
+        {% endif %}
+      </div>
+      {% if doc.status == 'Rejected' and doc.rejection_reason %}<div class="alert alert-warning small py-2 mt-2 mb-0">What to improve: {{ doc.rejection_reason }}. Please upload a new copy; everything else in your application is kept.</div>{% endif %}
+      {% endif %}
+      {% if key in unusable and doc.status != 'Rejected' %}<div class="alert alert-warning small py-2 mt-2 mb-0" data-unusable>{{ unusable[key] }}.</div>{% endif %}
+      {% include '_temporary_record.html' %}
+      {% if can_upload.get(key) and (not doc or doc.status != 'Verified' or editable) %}
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('application_upload') }}" class="asb-upload mt-2" data-upload>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="document_key" value="{{ key }}">
+        <label class="visually-hidden" for="file-{{ key }}">Choose file for {{ label }}</label>
+        <input id="file-{{ key }}" class="form-control form-control-sm" type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required aria-describedby="upload-rules">
+        <button class="btn btn-sm {{ 'btn-primary' if not doc or doc.status == 'Rejected' else 'btn-outline-primary' }}">{{ 'Replace' if doc else 'Upload' }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% endfor %}
+  {% set listed = requirements|map(attribute=0)|list %}
+  {% for doc in uploaded_documents if doc.document_key not in listed %}
+    <div class="p-3 border-bottom bg-light small" data-document="{{ doc.document_key }}">
+      <strong>{{ doc.document_key|replace('_', ' ')|title }}</strong> <span class="badge text-bg-secondary">Kept on record</span>
+      <div class="text-muted">Uploaded with an earlier version of the form. {{ doc.original_name }} ·
+        <a href="{{ url_for('student_application_document', document_id=doc.id, view=1) }}" target="_blank" rel="noopener">Preview</a></div>
+    </div>
+  {% endfor %}
+  </div></div>
+
+  <div class="d-flex justify-content-between align-items-start gap-3 mt-3">
+    <a class="btn btn-outline-secondary" href="{{ url_for('application_form', step=prev_step) }}">Back</a>
+    {% if travel_blocked %}<div class="text-end"><button class="btn btn-primary" type="button" disabled aria-describedby="travel-blocked">Continue</button>
+      <div class="small text-danger mt-1" id="travel-blocked">Upload your {{ travel_blocked|join(' and ')|lower }} to continue. Your draft is saved.</div></div>
+    {% else %}<a class="btn btn-primary" href="{{ url_for('application_form', step=next_step) }}">Continue</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

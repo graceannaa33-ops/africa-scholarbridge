@@ -1,0 +1,722 @@
+[
+  {
+    "source_number": 1,
+    "name": "University of Melbourne",
+    "country": "Australia",
+    "location": "Melbourne, Victoria"
+  },
+  {
+    "source_number": 2,
+    "name": "University of Sydney",
+    "country": "Australia",
+    "location": "Sydney, New South Wales"
+  },
+  {
+    "source_number": 3,
+    "name": "University of New South Wales",
+    "country": "Australia",
+    "location": "Sydney, New South Wales"
+  },
+  {
+    "source_number": 4,
+    "name": "Australian National University",
+    "country": "Australia",
+    "location": "Canberra, ACT"
+  },
+  {
+    "source_number": 5,
+    "name": "Monash University",
+    "country": "Australia",
+    "location": "Melbourne, Victoria"
+  },
+  {
+    "source_number": 6,
+    "name": "University of Queensland",
+    "country": "Australia",
+    "location": "Brisbane, Queensland"
+  },
+  {
+    "source_number": 7,
+    "name": "University of Western Australia",
+    "country": "Australia",
+    "location": "Perth, Western Australia"
+  },
+  {
+    "source_number": 8,
+    "name": "University of Adelaide",
+    "country": "Australia",
+    "location": "Adelaide, South Australia"
+  },
+  {
+    "source_number": 9,
+    "name": "University of Technology Sydney",
+    "country": "Australia",
+    "location": "Sydney, New South Wales"
+  },
+  {
+    "source_number": 10,
+    "name": "RMIT University",
+    "country": "Australia",
+    "location": "Melbourne, Victoria"
+  },
+  {
+    "source_number": 11,
+    "name": "Macquarie University",
+    "country": "Australia",
+    "location": "Sydney, New South Wales"
+  },
+  {
+    "source_number": 12,
+    "name": "Curtin University",
+    "country": "Australia",
+    "location": "Perth, Western Australia"
+  },
+  {
+    "source_number": 13,
+    "name": "Deakin University",
+    "country": "Australia",
+    "location": "Melbourne, Victoria"
+  },
+  {
+    "source_number": 14,
+    "name": "Queensland University of Technology",
+    "country": "Australia",
+    "location": "Brisbane, Queensland"
+  },
+  {
+    "source_number": 15,
+    "name": "Griffith University",
+    "country": "Australia",
+    "location": "Brisbane, Queensland"
+  },
+  {
+    "source_number": 16,
+    "name": "University of Wollongong",
+    "country": "Australia",
+    "location": "Wollongong, New South Wales"
+  },
+  {
+    "source_number": 17,
+    "name": "La Trobe University",
+    "country": "Australia",
+    "location": "Melbourne, Victoria"
+  },
+  {
+    "source_number": 18,
+    "name": "University of Newcastle",
+    "country": "Australia",
+    "location": "Newcastle, New South Wales"
+  },
+  {
+    "source_number": 19,
+    "name": "Swinburne University of Technology",
+    "country": "Australia",
+    "location": "Melbourne, Victoria"
+  },
+  {
+    "source_number": 20,
+    "name": "Flinders University",
+    "country": "Australia",
+    "location": "Adelaide, South Australia"
+  },
+  {
+    "source_number": 21,
+    "name": "University of Tasmania",
+    "country": "Australia",
+    "location": "Hobart, Tasmania"
+  },
+  {
+    "source_number": 22,
+    "name": "Western Sydney University",
+    "country": "Australia",
+    "location": "Sydney, New South Wales"
+  },
+  {
+    "source_number": 23,
+    "name": "James Cook University",
+    "country": "Australia",
+    "location": "Townsville, Queensland"
+  },
+  {
+    "source_number": 24,
+    "name": "Murdoch University",
+    "country": "Australia",
+    "location": "Perth, Western Australia"
+  },
+  {
+    "source_number": 25,
+    "name": "University of Toronto",
+    "country": "Canada",
+    "location": "Toronto, Ontario"
+  },
+  {
+    "source_number": 26,
+    "name": "McGill University",
+    "country": "Canada",
+    "location": "Montreal, Quebec"
+  },
+  {
+    "source_number": 27,
+    "name": "University of British Columbia",
+    "country": "Canada",
+    "location": "Vancouver, British Columbia"
+  },
+  {
+    "source_number": 28,
+    "name": "University of Alberta",
+    "country": "Canada",
+    "location": "Edmonton, Alberta"
+  },
+  {
+    "source_number": 29,
+    "name": "University of Waterloo",
+    "country": "Canada",
+    "location": "Waterloo, Ontario"
+  },
+  {
+    "source_number": 30,
+    "name": "University of Montreal",
+    "country": "Canada",
+    "location": "Montreal, Quebec"
+  },
+  {
+    "source_number": 31,
+    "name": "McMaster University",
+    "country": "Canada",
+    "location": "Hamilton, Ontario"
+  },
+  {
+    "source_number": 32,
+    "name": "University of Ottawa",
+    "country": "Canada",
+    "location": "Ottawa, Ontario"
+  },
+  {
+    "source_number": 33,
+    "name": "Queen's University",
+    "country": "Canada",
+    "location": "Kingston, Ontario"
+  },
+  {
+    "source_number": 34,
+    "name": "Western University",
+    "country": "Canada",
+    "location": "London, Ontario"
+  },
+  {
+    "source_number": 35,
+    "name": "University of Calgary",
+    "country": "Canada",
+    "location": "Calgary, Alberta"
+  },
+  {
+    "source_number": 36,
+    "name": "Simon Fraser University",
+    "country": "Canada",
+    "location": "Burnaby, British Columbia"
+  },
+  {
+    "source_number": 37,
+    "name": "Dalhousie University",
+    "country": "Canada",
+    "location": "Halifax, Nova Scotia"
+  },
+  {
+    "source_number": 38,
+    "name": "University of Victoria",
+    "country": "Canada",
+    "location": "Victoria, British Columbia"
+  },
+  {
+    "source_number": 39,
+    "name": "York University",
+    "country": "Canada",
+    "location": "Toronto, Ontario"
+  },
+  {
+    "source_number": 40,
+    "name": "University of Saskatchewan",
+    "country": "Canada",
+    "location": "Saskatoon, Saskatchewan"
+  },
+  {
+    "source_number": 41,
+    "name": "University of Manitoba",
+    "country": "Canada",
+    "location": "Winnipeg, Manitoba"
+  },
+  {
+    "source_number": 42,
+    "name": "Concordia University",
+    "country": "Canada",
+    "location": "Montreal, Quebec"
+  },
+  {
+    "source_number": 43,
+    "name": "Université Laval",
+    "country": "Canada",
+    "location": "Quebec City, Quebec"
+  },
+  {
+    "source_number": 44,
+    "name": "University of Guelph",
+    "country": "Canada",
+    "location": "Guelph, Ontario"
+  },
+  {
+    "source_number": 45,
+    "name": "Carleton University",
+    "country": "Canada",
+    "location": "Ottawa, Ontario"
+  },
+  {
+    "source_number": 46,
+    "name": "Toronto Metropolitan University",
+    "country": "Canada",
+    "location": "Toronto, Ontario"
+  },
+  {
+    "source_number": 47,
+    "name": "University of New Brunswick",
+    "country": "Canada",
+    "location": "Fredericton, New Brunswick"
+  },
+  {
+    "source_number": 48,
+    "name": "Memorial University of Newfoundland",
+    "country": "Canada",
+    "location": "St. John's, Newfoundland and Labrador"
+  },
+  {
+    "source_number": 49,
+    "name": "Technical University of Munich",
+    "country": "Germany",
+    "location": "Munich, Bavaria"
+  },
+  {
+    "source_number": 50,
+    "name": "Ludwig Maximilian University of Munich",
+    "country": "Germany",
+    "location": "Munich, Bavaria"
+  },
+  {
+    "source_number": 51,
+    "name": "Heidelberg University",
+    "country": "Germany",
+    "location": "Heidelberg, Baden-Württemberg"
+  },
+  {
+    "source_number": 52,
+    "name": "Freie Universität Berlin",
+    "country": "Germany",
+    "location": "Berlin"
+  },
+  {
+    "source_number": 53,
+    "name": "Humboldt University of Berlin",
+    "country": "Germany",
+    "location": "Berlin"
+  },
+  {
+    "source_number": 54,
+    "name": "RWTH Aachen University",
+    "country": "Germany",
+    "location": "Aachen, North Rhine-Westphalia"
+  },
+  {
+    "source_number": 55,
+    "name": "Karlsruhe Institute of Technology",
+    "country": "Germany",
+    "location": "Karlsruhe, Baden-Württemberg"
+  },
+  {
+    "source_number": 56,
+    "name": "University of Bonn",
+    "country": "Germany",
+    "location": "Bonn, North Rhine-Westphalia"
+  },
+  {
+    "source_number": 57,
+    "name": "University of Freiburg",
+    "country": "Germany",
+    "location": "Freiburg, Baden-Württemberg"
+  },
+  {
+    "source_number": 58,
+    "name": "University of Tübingen",
+    "country": "Germany",
+    "location": "Tübingen, Baden-Württemberg"
+  },
+  {
+    "source_number": 59,
+    "name": "University of Göttingen",
+    "country": "Germany",
+    "location": "Göttingen, Lower Saxony"
+  },
+  {
+    "source_number": 60,
+    "name": "University of Hamburg",
+    "country": "Germany",
+    "location": "Hamburg"
+  },
+  {
+    "source_number": 61,
+    "name": "Technical University of Berlin",
+    "country": "Germany",
+    "location": "Berlin"
+  },
+  {
+    "source_number": 62,
+    "name": "University of Cologne",
+    "country": "Germany",
+    "location": "Cologne, North Rhine-Westphalia"
+  },
+  {
+    "source_number": 63,
+    "name": "University of Stuttgart",
+    "country": "Germany",
+    "location": "Stuttgart, Baden-Württemberg"
+  },
+  {
+    "source_number": 64,
+    "name": "University of Münster",
+    "country": "Germany",
+    "location": "Münster, North Rhine-Westphalia"
+  },
+  {
+    "source_number": 65,
+    "name": "Goethe University Frankfurt",
+    "country": "Germany",
+    "location": "Frankfurt, Hesse"
+  },
+  {
+    "source_number": 66,
+    "name": "University of Erlangen-Nuremberg",
+    "country": "Germany",
+    "location": "Erlangen, Bavaria"
+  },
+  {
+    "source_number": 67,
+    "name": "TU Dresden",
+    "country": "Germany",
+    "location": "Dresden, Saxony"
+  },
+  {
+    "source_number": 68,
+    "name": "University of Würzburg",
+    "country": "Germany",
+    "location": "Würzburg, Bavaria"
+  },
+  {
+    "source_number": 69,
+    "name": "University of Mannheim",
+    "country": "Germany",
+    "location": "Mannheim, Baden-Württemberg"
+  },
+  {
+    "source_number": 70,
+    "name": "University of Leipzig",
+    "country": "Germany",
+    "location": "Leipzig, Saxony"
+  },
+  {
+    "source_number": 71,
+    "name": "University of Duisburg-Essen",
+    "country": "Germany",
+    "location": "Essen, North Rhine-Westphalia"
+  },
+  {
+    "source_number": 72,
+    "name": "University of Bremen",
+    "country": "Germany",
+    "location": "Bremen"
+  },
+  {
+    "source_number": 73,
+    "name": "University of Oxford",
+    "country": "United Kingdom",
+    "location": "Oxford, England"
+  },
+  {
+    "source_number": 74,
+    "name": "University of Cambridge",
+    "country": "United Kingdom",
+    "location": "Cambridge, England"
+  },
+  {
+    "source_number": 75,
+    "name": "Imperial College London",
+    "country": "United Kingdom",
+    "location": "London, England"
+  },
+  {
+    "source_number": 76,
+    "name": "University College London",
+    "country": "United Kingdom",
+    "location": "London, England"
+  },
+  {
+    "source_number": 77,
+    "name": "King's College London",
+    "country": "United Kingdom",
+    "location": "London, England"
+  },
+  {
+    "source_number": 78,
+    "name": "University of Edinburgh",
+    "country": "United Kingdom",
+    "location": "Edinburgh, Scotland"
+  },
+  {
+    "source_number": 79,
+    "name": "University of Manchester",
+    "country": "United Kingdom",
+    "location": "Manchester, England"
+  },
+  {
+    "source_number": 80,
+    "name": "London School of Economics",
+    "country": "United Kingdom",
+    "location": "London, England"
+  },
+  {
+    "source_number": 81,
+    "name": "University of Bristol",
+    "country": "United Kingdom",
+    "location": "Bristol, England"
+  },
+  {
+    "source_number": 82,
+    "name": "University of Warwick",
+    "country": "United Kingdom",
+    "location": "Coventry, England"
+  },
+  {
+    "source_number": 83,
+    "name": "University of Glasgow",
+    "country": "United Kingdom",
+    "location": "Glasgow, Scotland"
+  },
+  {
+    "source_number": 84,
+    "name": "University of Birmingham",
+    "country": "United Kingdom",
+    "location": "Birmingham, England"
+  },
+  {
+    "source_number": 85,
+    "name": "University of Leeds",
+    "country": "United Kingdom",
+    "location": "Leeds, England"
+  },
+  {
+    "source_number": 86,
+    "name": "University of Southampton",
+    "country": "United Kingdom",
+    "location": "Southampton, England"
+  },
+  {
+    "source_number": 87,
+    "name": "University of Sheffield",
+    "country": "United Kingdom",
+    "location": "Sheffield, England"
+  },
+  {
+    "source_number": 88,
+    "name": "Durham University",
+    "country": "United Kingdom",
+    "location": "Durham, England"
+  },
+  {
+    "source_number": 89,
+    "name": "University of Nottingham",
+    "country": "United Kingdom",
+    "location": "Nottingham, England"
+  },
+  {
+    "source_number": 90,
+    "name": "University of St Andrews",
+    "country": "United Kingdom",
+    "location": "St Andrews, Scotland"
+  },
+  {
+    "source_number": 91,
+    "name": "Queen Mary University of London",
+    "country": "United Kingdom",
+    "location": "London, England"
+  },
+  {
+    "source_number": 92,
+    "name": "University of York",
+    "country": "United Kingdom",
+    "location": "York, England"
+  },
+  {
+    "source_number": 93,
+    "name": "Newcastle University",
+    "country": "United Kingdom",
+    "location": "Newcastle upon Tyne, England"
+  },
+  {
+    "source_number": 94,
+    "name": "University of Liverpool",
+    "country": "United Kingdom",
+    "location": "Liverpool, England"
+  },
+  {
+    "source_number": 95,
+    "name": "Cardiff University",
+    "country": "United Kingdom",
+    "location": "Cardiff, Wales"
+  },
+  {
+    "source_number": 96,
+    "name": "University of Exeter",
+    "country": "United Kingdom",
+    "location": "Exeter, England"
+  },
+  {
+    "source_number": 97,
+    "name": "Massachusetts Institute of Technology (MIT)",
+    "country": "United States of America",
+    "location": "Cambridge, Massachusetts"
+  },
+  {
+    "source_number": 98,
+    "name": "Stanford University",
+    "country": "United States of America",
+    "location": "Stanford, California"
+  },
+  {
+    "source_number": 99,
+    "name": "Harvard University",
+    "country": "United States of America",
+    "location": "Cambridge, Massachusetts"
+  },
+  {
+    "source_number": 100,
+    "name": "California Institute of Technology",
+    "country": "United States of America",
+    "location": "Pasadena, California"
+  },
+  {
+    "source_number": 101,
+    "name": "Princeton University",
+    "country": "United States of America",
+    "location": "Princeton, New Jersey"
+  },
+  {
+    "source_number": 102,
+    "name": "Yale University",
+    "country": "United States of America",
+    "location": "New Haven, Connecticut"
+  },
+  {
+    "source_number": 103,
+    "name": "University of Chicago",
+    "country": "United States of America",
+    "location": "Chicago, Illinois"
+  },
+  {
+    "source_number": 104,
+    "name": "University of Pennsylvania",
+    "country": "United States of America",
+    "location": "Philadelphia, Pennsylvania"
+  },
+  {
+    "source_number": 105,
+    "name": "Cornell University",
+    "country": "United States of America",
+    "location": "Ithaca, New York"
+  },
+  {
+    "source_number": 106,
+    "name": "Columbia University",
+    "country": "United States of America",
+    "location": "New York City, New York"
+  },
+  {
+    "source_number": 107,
+    "name": "Johns Hopkins University",
+    "country": "United States of America",
+    "location": "Baltimore, Maryland"
+  },
+  {
+    "source_number": 108,
+    "name": "University of California, Berkeley",
+    "country": "United States of America",
+    "location": "Berkeley, California"
+  },
+  {
+    "source_number": 109,
+    "name": "University of California, Los Angeles",
+    "country": "United States of America",
+    "location": "Los Angeles, California"
+  },
+  {
+    "source_number": 110,
+    "name": "University of Michigan",
+    "country": "United States of America",
+    "location": "Ann Arbor, Michigan"
+  },
+  {
+    "source_number": 111,
+    "name": "Northwestern University",
+    "country": "United States of America",
+    "location": "Evanston, Illinois"
+  },
+  {
+    "source_number": 112,
+    "name": "Duke University",
+    "country": "United States of America",
+    "location": "Durham, North Carolina"
+  },
+  {
+    "source_number": 113,
+    "name": "Carnegie Mellon University",
+    "country": "United States of America",
+    "location": "Pittsburgh, Pennsylvania"
+  },
+  {
+    "source_number": 114,
+    "name": "New York University",
+    "country": "United States of America",
+    "location": "New York City, New York"
+  },
+  {
+    "source_number": 115,
+    "name": "University of Washington",
+    "country": "United States of America",
+    "location": "Seattle, Washington"
+  },
+  {
+    "source_number": 116,
+    "name": "University of Texas at Austin",
+    "country": "United States of America",
+    "location": "Austin, Texas"
+  },
+  {
+    "source_number": 117,
+    "name": "University of California, San Diego",
+    "country": "United States of America",
+    "location": "San Diego, California"
+  },
+  {
+    "source_number": 118,
+    "name": "Brown University",
+    "country": "United States of America",
+    "location": "Providence, Rhode Island"
+  },
+  {
+    "source_number": 119,
+    "name": "University of Wisconsin–Madison",
+    "country": "United States of America",
+    "location": "Madison, Wisconsin"
+  },
+  {
+    "source_number": 120,
+    "name": "Pennsylvania State University",
+    "country": "United States of America",
+    "location": "University Park, Pennsylvania"
+  }
+]

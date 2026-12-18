@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Staff Roles — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Staff Roles</h1>
+  {% include 'admin/_nav.html' %}
+  <details class="card asb-card mb-3"><summary class="card-body fw-semibold">Add a staff account</summary><div class="card-body pt-0"><form method="post" class="row g-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="add">
+    <div class="col-md-6"><label class="form-label" for="sn">Full name</label><input class="form-control" id="sn" name="full_name" maxlength="120" required></div><div class="col-md-6"><label class="form-label" for="se">Email</label><input class="form-control" type="email" id="se" name="email" maxlength="254" required></div>
+    <div class="col-md-6"><label class="form-label" for="sr">Role</label><select class="form-select" id="sr" name="admin_role">{% for r in roles %}<option>{{ r }}</option>{% endfor %}</select></div><div class="col-md-6"><label class="form-label" for="sp">First password</label><input class="form-control" type="password" id="sp" name="password" minlength="12" autocomplete="new-password" required><div class="form-text">At least 12 characters. Give it to the person privately; they change it under My account.</div></div>
+    <div class="col-12"><button class="btn btn-primary" data-confirm="Add this staff account? The person can open private student records that their role allows.">Add staff account</button></div></form></div></details>
+  <p class="small text-muted">Give each person their own account. Payments need two different people, so never share one.</p>
+  <div class="table-responsive card asb-card mb-4"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Two-step login</th><th class="text-end">Access</th></tr></thead>
+    <tbody>{% for s in staff %}<tr><td>{{ s.full_name }}</td><td>{{ s.email }}</td>
+      <td><form method="post" class="d-flex gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="admin_id" value="{{ s.id }}">
+        <select class="form-select form-select-sm" name="admin_role" aria-label="Role for {{ s.full_name }}">{% for r in roles %}<option {{ 'selected' if s.admin_role == r }}>{{ r }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-primary">Save</button></form></td>
+      <td>{% if s.two_step %}<span class="badge text-bg-success">On</span>{% if s.user_id != session.get('user_id') %} <form method="post" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="admin_id" value="{{ s.id }}"><input type="hidden" name="admin_role" value="{{ s.admin_role }}"><button class="btn btn-sm btn-link" name="action" value="reset_two_step" data-confirm="Reset two-step login for {{ s.full_name }}? Do this only after you spoke to the person.">Reset</button></form>{% endif %}{% else %}<span class="badge text-bg-warning">Off</span>{% endif %}</td>
+      <td class="text-end"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="admin_id" value="{{ s.id }}"><input type="hidden" name="admin_role" value="{{ s.admin_role }}"><input type="hidden" name="access" value="{{ 'off' if s.is_active else 'on' }}">{% if not s.is_active %}<span class="badge text-bg-secondary me-2">Access off</span>{% endif %}<button class="btn btn-sm btn-outline-secondary" data-confirm="{{ 'Switch off access for' if s.is_active else 'Switch on access for' }} {{ s.full_name }}?">{{ 'Switch off access' if s.is_active else 'Switch on access' }}</button></form></td></tr>{% endfor %}</tbody></table></div>
+  <h2 class="h5 fw-bold">What each role can do</h2>
+  <div class="table-responsive card asb-card"><table class="table table-sm mb-0"><thead><tr><th>Permission</th>{% for r in roles %}<th class="text-center">{{ r }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for perm, allowed in matrix.items() %}<tr><td class="small">{{ perm|replace('_', ' ')|capitalize }}</td>{% for r in roles %}<td class="text-center">{{ '✓' if r in allowed else '' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

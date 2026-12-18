@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Admission Document Templates — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Admission Document Templates</h1>
+  {% include 'admin/_nav.html' %}
+  <div class="alert alert-light border small">Africa ScholarBridge must never impersonate a university. A university's name, logo, letterhead, signatory, signature or stamp may be used on an admission letter <strong>only</strong> when that university's written authorization is recorded here (reference, date and evidence). Without it, only an <strong>Admission Status Notice</strong> issued by Africa ScholarBridge can be produced.</div>
+  <form class="d-flex gap-2 mb-3" style="max-width:520px"><label class="visually-hidden" for="tq">Find a university</label><input id="tq" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Find any university by name"><button class="btn btn-outline-primary">Search</button></form>
+  {% if not q %}<p class="small text-muted">Showing universities that have applicants or a template.</p>{% endif %}
+  <div class="table-responsive card asb-card"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>University</th><th>Country</th><th class="text-end">Admission applicants</th><th>Authorization</th><th>Updated</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td class="small">{{ r.name }}</td><td class="small">{{ r.country }}</td><td class="text-end small">{{ r.applicants }}</td>
+      <td class="small"><span class="badge {{ 'text-bg-success' if r.authorization_status == 'Authorized' else 'text-bg-light border' }}">{{ r.authorization_status or 'No template' }}</span></td>
+      <td class="small">{{ (r.updated_at or '')[:10] }}</td>
+      <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_admission_template_edit', university_id=r.id) }}">{{ 'Edit' if r.authorization_status else 'Set up' }}</a></td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted text-center py-3">No universities to show yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

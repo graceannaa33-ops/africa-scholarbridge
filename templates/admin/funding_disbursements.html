@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Disbursements — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="asb-page-head"><h1 class="h3 fw-bold">Disbursements</h1>
+    {% if can('view_bank_details') %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_bank_verification') }}">Verify bank / mobile money details{% if bank_to_verify %} <span class="badge text-bg-warning">{{ bank_to_verify }}</span>{% endif %}</a>{% endif %}</div>
+  <ul class="nav nav-pills small mb-3">
+    <li class="nav-item"><a class="nav-link {{ 'active' if show == 'awaiting' }}" href="{{ url_for('admin_funding_disbursements', show='awaiting') }}">Awaiting payment</a></li>
+    <li class="nav-item"><a class="nav-link {{ 'active' if show != 'awaiting' }}" href="{{ url_for('admin_funding_disbursements') }}">All</a></li>
+  </ul>
+  <div class="table-responsive card asb-card mb-2"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Applicant</th><th>Reference</th><th class="text-end">To pay</th><th>Pay to</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for i in items %}
+      {% set step = 'Paid' if i.awaiting <= 0 and not i.pending else ('Awaiting second approval' if i.latest and i.latest.status == 'Disbursement Pending' and not i.latest.approved_by_user_id else ('Approved — record payment' if i.latest and i.latest.status == 'Disbursement Pending' else ('Verify payment details' if i.bank_status != 'Verified' else 'Ready to pay'))) %}
+      <tr>
+      <td class="fw-semibold">{{ i.full_name }}</td><td class="small">{{ i.reference }}</td>
+      <td class="text-end small fw-semibold">{{ format_amount(i.awaiting + i.pending, i.currency) }}<div class="text-muted fw-normal">of {{ format_amount(i.allocated, i.currency) }}</div></td>
+      <td class="small">{{ i.destination or 'Not provided' }}{% if i.bank_status != 'Verified' %}<div class="text-warning-emphasis">{{ i.bank_status }}</div>{% endif %}</td>
+      <td class="small"><span class="badge {{ 'text-bg-success' if step == 'Paid' else ('text-bg-primary' if 'record' in step or step == 'Ready to pay' else 'text-bg-warning') }}">{{ step }}</span></td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_application_detail', application_id=i.id) }}#disbursement">{{ 'Record Payment' if step in ('Approved — record payment', 'Ready to pay') else 'View' }}</a></td></tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted">No students {% if show == 'awaiting' %}awaiting payment{% else %}with allocated funds{% endif %}.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="small text-muted">Payments are made outside this system. Each payment is approved by a second administrator, then recorded with its reference, amount and proof.</p>
+
+  <details class="mt-3"><summary class="h6 fw-bold">Recent payment records</summary>
+  <div class="table-responsive card asb-card mt-2"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Applicant</th><th class="text-end">Amount</th><th>Status</th><th>Payment reference</th><th>Date</th><th>Proof</th></tr></thead>
+    <tbody>{% for d in recent %}<tr>
+      <td class="small">{{ d.full_name }} · {{ d.reference }}</td><td class="text-end small">{{ format_amount(d.amount_cents, d.currency) }}</td>
+      <td class="small">{{ d.status }}{% if d.payment_outcome %} — {{ d.payment_outcome }}{% if d.outcome_reason %}: {{ d.outcome_reason }}{% endif %}{% endif %}</td>
+      <td class="small">{{ d.transaction_reference or '—' }}</td><td class="small">{{ d.disbursement_date or (d.created_at or '')[:10] }}</td>
+      <td class="small">{% if d.evidence_stored_name %}<a href="{{ url_for('admin_finance_evidence', kind='disbursement', record_id=d.id) }}">Download</a>{% else %}—{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted small">No payments recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+  <a class="small" href="{{ url_for('admin_disbursements') }}">All disbursement records</a></details>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Verify an admission document — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 640px">
+  <h1 class="h3 fw-bold">Verify an admission document</h1>
+  <p class="text-muted">Enter the verification code printed on a document issued by Africa ScholarBridge.</p>
+  <form method="get" class="d-flex gap-2 mb-4"><input class="form-control" name="code" value="{{ code }}" placeholder="Verification code" aria-label="Verification code" required><button class="btn btn-primary">Check</button></form>
+  {% if code %}
+    {% if view %}
+    <div class="card asb-card border-{{ 'success' if view.status == 'Issued' else 'danger' }}"><div class="card-body">
+      <h2 class="h5 fw-bold">{{ 'Valid document' if view.status == 'Issued' else ('This document has been revoked' if view.status == 'Revoked' else 'This document was replaced by a newer version') }}</h2>
+      <dl class="row small mb-0">
+        <dt class="col-5">Document</dt><dd class="col-7">{{ view.document_type }}</dd>
+        <dt class="col-5">Reference</dt><dd class="col-7">{{ view.reference }} (version {{ view.version }})</dd>
+        <dt class="col-5">Issued</dt><dd class="col-7">{{ view.issued }}</dd>
+        <dt class="col-5">Applicant</dt><dd class="col-7">{{ view.student }}</dd>
+        <dt class="col-5">University</dt><dd class="col-7">{{ view.university }}</dd>
+        <dt class="col-5">Issued by</dt><dd class="col-7">Africa ScholarBridge</dd>
+        {% if view.reason %}<dt class="col-5">Reason</dt><dd class="col-7">{{ view.reason }}</dd>{% endif %}
+      </dl>
+      {% if view.document_type == 'Admission Status Notice' %}<p class="small text-muted mt-2 mb-0">An Admission Status Notice reports processing status. It is not a university admission letter.</p>{% endif %}
+    </div></div>
+    {% else %}<div class="alert alert-danger">No issued document matches this code.</div>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

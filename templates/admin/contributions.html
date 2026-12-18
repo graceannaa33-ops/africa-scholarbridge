@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Provider Contributions — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="asb-page-head"><h1 class="h3 fw-bold">Provider Contributions</h1>
+    <a class="btn btn-sm btn-primary" href="#record">Record Contribution</a></div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="asb-stat"><div class="asb-stat-value fs-5">{% for t in totals %}<div>{{ format_amount(t.total, t.currency) }}</div>{% else %}0{% endfor %}</div><div class="asb-stat-label">Received and verified</div></div></div>
+    <div class="col-md-4"><div class="asb-stat"><div class="asb-stat-value fs-5">{% for t in pending_totals %}<div>{{ format_amount(t.total, t.currency) }}</div>{% else %}0{% endfor %}</div><div class="asb-stat-label">Awaiting verification (not yet usable)</div></div></div>
+    <div class="col-md-4"><a class="asb-stat" href="{{ url_for('admin_allocate_funding') }}"><div class="asb-stat-value fs-5">{% set ns = namespace(by={}) %}{% for a in available %}{% set _ = ns.by.update({a.currency: ns.by.get(a.currency, 0) + a.available}) %}{% endfor %}{% for c, v in ns.by.items() %}<div>{{ format_amount(v, c) }}</div>{% else %}0{% endfor %}</div><div class="asb-stat-label">Available to allocate</div></a></div>
+  </div>
+
+  <h2 class="h5 fw-bold">Contributions</h2>
+  <div class="table-responsive card asb-card mb-2"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Provider</th><th>Reference</th><th class="text-end">Amount</th><th>Received</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for c in rows %}<tr>
+      <td class="fw-semibold">{{ c.org_name }}<div class="small text-muted fw-normal">{{ c.pool_name or '—' }} · {{ c.cycle_name or 'General pool' }}</div></td>
+      <td class="small">{{ c.contribution_reference or ('#' ~ c.id) }}{% if c.evidence_stored_name %} · <a href="{{ url_for('admin_finance_evidence', kind='contribution', record_id=c.id) }}">evidence</a>{% endif %}</td>
+      <td class="text-end small fw-semibold">{{ format_amount(c.amount_cents, c.currency) }}</td>
+      <td class="small">{{ c.received_date or ('Pledged only' if c.status == 'Pledged' else c.status) }}</td>
+      <td class="small">
+        {% if c.status not in ('Received', 'Pledged') %}<span class="badge text-bg-secondary">{{ c.status }}</span>
+        {% elif c.status == 'Pledged' %}<span class="badge text-bg-light border">Pledged</span>
+        {% else %}<span class="badge {{ 'text-bg-success' if c.verification_status == 'Verified' else ('text-bg-danger' if c.verification_status == 'Not Verified' else 'text-bg-warning') }}">{{ c.verification_status }}</span>{% endif %}
+      </td>
+      <td class="small text-end">
+        {% if c.status == 'Received' and c.verification_status != 'Verified' %}
+          {% if c.recorded_by_user_id != session.get('user_id') %}
+          <form method="post" class="d-inline-flex gap-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="contribution_id" value="{{ c.id }}">
+            <button class="btn btn-sm btn-success" name="action" value="verify" data-confirm="Confirm that {{ format_amount(c.amount_cents, c.currency) }} from {{ c.org_name }} is in the account?">Approve</button>
+            <button class="btn btn-sm btn-outline-danger" name="action" value="reject_verification" data-confirm="Mark this contribution as not verified?">Reject</button></form>
+          {% else %}<span class="text-muted">Needs another admin</span>{% endif %}
+        {% endif %}
+        <details class="d-inline-block text-start"><summary class="text-muted">More</summary>
+          <div class="border rounded-3 p-2 mt-1 bg-white" style="min-width: 260px">
+            <div class="text-muted mb-1">Recorded by {{ c.recorded_by or '—' }}{% if c.receipt_reference %} · transfer {{ c.receipt_reference }}{% endif %}{% if c.verified_by %} · verified by {{ c.verified_by }}{% endif %}</div>
+            {% if c.verification_note %}<div class="mb-1">{{ c.verification_note }}</div>{% endif %}
+            {% if c.status == 'Pledged' %}
+            <form method="post" class="mb-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="receive"><input type="hidden" name="contribution_id" value="{{ c.id }}">
+              <input type="date" class="form-control form-control-sm mb-1" name="received_date" max="{{ today }}" required aria-label="Date received">
+              <input class="form-control form-control-sm mb-1" name="receipt_reference" placeholder="Transfer reference" required>
+              <button class="btn btn-sm btn-outline-primary w-100">Mark as received</button></form>
+            {% endif %}
+            {% if c.status in ('Received', 'Pledged') and c.verification_status != 'Verified' %}
+            <form method="post" class="d-flex gap-1 mb-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="assign"><input type="hidden" name="contribution_id" value="{{ c.id }}">
+              <select class="form-select form-select-sm" name="pool_id" aria-label="Pool">{% for p in pools if p.currency == c.currency %}<option value="{{ p.id }}"{% if p.id == c.pool_id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+              <button class="btn btn-sm btn-outline-secondary">Move</button></form>
+            <form method="post" class="d-flex gap-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="cancel"><input type="hidden" name="contribution_id" value="{{ c.id }}">
+              <input class="form-control form-control-sm" name="reason" placeholder="Reason" required aria-label="Reason"><button class="btn btn-sm btn-outline-danger" data-confirm="Cancel this contribution record?">Cancel</button></form>
+            {% endif %}
+            {% if c.status == 'Received' and c.verification_status == 'Verified' %}
+            <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="adjust"><input type="hidden" name="contribution_id" value="{{ c.id }}">
+              <div class="fw-semibold mb-1">Correct the amount</div>
+              <div class="d-flex gap-1 mb-1"><select class="form-select form-select-sm" name="direction" aria-label="Direction"><option value="decrease">Decrease</option><option value="increase">Increase</option></select>
+              <input class="form-control form-control-sm" name="amount" placeholder="Amount" required aria-label="Amount"></div>
+              <input class="form-control form-control-sm mb-1" name="reason" placeholder="Reason" required aria-label="Reason">
+              <button class="btn btn-sm btn-outline-secondary w-100">Send for approval</button></form>
+            {% endif %}
+          </div></details>
+      </td></tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted">No contributions recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="small text-muted">Money can be allocated only after a second administrator approves (verifies) it. Records are never edited; corrections need a second administrator.</p>
+
+  {% if adjustments %}
+  <h2 class="h6 fw-bold mt-3">Corrections</h2>
+  <div class="table-responsive card asb-card mb-4"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Contribution</th><th class="text-end">Change</th><th>Reason</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>{% for j in adjustments %}<tr>
+      <td class="small">{{ j.org_name }} · {{ j.contribution_reference or ('#' ~ j.contribution_id) }}</td>
+      <td class="text-end small">{{ '+' if j.amount_delta_cents > 0 else '−' }}{{ format_amount(j.amount_delta_cents|abs) }}</td>
+      <td class="small">{{ j.reason }} <span class="text-muted">({{ j.created_by or '—' }})</span></td><td class="small">{{ j.status }}</td>
+      <td class="text-end">{% if j.status == 'Pending' and j.created_by_user_id != session.get('user_id') %}
+        <form method="post" class="d-inline-flex gap-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="adjustment_id" value="{{ j.id }}">
+          <button class="btn btn-sm btn-success" name="action" value="adjust_approve" data-confirm="Approve this correction?">Approve</button><button class="btn btn-sm btn-outline-danger" name="action" value="adjust_reject">Reject</button></form>
+      {% elif j.status == 'Pending' %}<span class="small text-muted">Needs another admin</span>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% endif %}
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-7" id="record"><div class="card asb-card"><div class="card-body">
+      <h2 class="h5 fw-bold">Record Contribution</h2>
+      {% if not pools %}<div class="alert alert-warning small">Create a funding pool first (Administrator Settings → Funding pools).</div>{% endif %}
+      <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
+        <p class="small text-muted mb-2">Fields marked <span class="text-danger">*</span> are required.</p>
+        <label class="form-label small asb-req" for="c-org">Funding provider</label>
+        <select id="c-org" class="form-select mb-2" name="organization_id" data-searchable required><option value="">Select…</option>{% for o in orgs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
+        <div class="row g-2">
+          <div class="col-sm-5"><label class="form-label small asb-req" for="c-amt">Amount</label><input id="c-amt" class="form-control mb-2" name="amount" inputmode="decimal" placeholder="250000.00" required></div>
+          <div class="col-sm-3"><label class="form-label small asb-req" for="c-cur">Currency</label><select id="c-cur" class="form-select mb-2" name="currency" required>{% for c in currencies %}<option{% if c == 'KES' %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+          <div class="col-sm-4"><label class="form-label small asb-req" for="c-date">Date received</label><input id="c-date" type="date" class="form-control mb-2" name="received_date" max="{{ today }}" value="{{ today }}"></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-sm-6"><label class="form-label small asb-req" for="c-ref">Contribution reference</label><input id="c-ref" class="form-control mb-2" name="contribution_reference" maxlength="120" required></div>
+          <div class="col-sm-6"><label class="form-label small asb-req" for="c-tr">Bank transfer reference</label><input id="c-tr" class="form-control mb-2" name="receipt_reference" maxlength="160"></div>
+        </div>
+        <label class="form-label small asb-req" for="c-pool">Funding pool</label>
+        <select id="c-pool" class="form-select mb-2" name="pool_id" required>{% if pools|length != 1 %}<option value="">Select…</option>{% endif %}{% for p in pools %}<option value="{{ p.id }}">{{ p.name }} · {{ p.currency }} · {{ p.cycle_name or 'General pool' }}</option>{% endfor %}</select>
+        <details class="mb-3"><summary class="small">Optional details</summary>
+          <div class="mt-2">
+            <label class="form-label small" for="c-st">Money status</label>
+            <select id="c-st" class="form-select mb-2" name="status"><option value="Received">Received in our account</option><option value="Pledged">Promised only (pledged) — not counted</option></select>
+            <label class="form-label small" for="c-ev">Receipt or evidence (PDF, JPG or PNG)</label><input id="c-ev" type="file" class="form-control mb-2" name="evidence" accept=".pdf,.jpg,.jpeg,.png">
+            <label class="form-label small" for="c-ag">Agreement reference</label><input id="c-ag" class="form-control mb-2" name="agreement_reference" maxlength="160">
+            <label class="form-label small" for="c-n">Notes</label><textarea id="c-n" class="form-control" name="notes" rows="2" maxlength="2000"></textarea>
+          </div></details>
+        <button class="btn btn-primary"{% if not pools %} disabled{% endif %}>Record Contribution</button>
+      </form>
+    </div></div></div>
+    <div class="col-lg-5">
+      <details class="card asb-card"><summary class="card-body py-2 fw-semibold">Totals by provider and cycle</summary>
+        <div class="card-body pt-0">
+          <table class="table table-sm mb-3"><tbody>{% for r in by_provider %}<tr><td>{{ r.name }}</td><td class="text-end fw-semibold">{{ format_amount(r.total, r.currency) }}</td></tr>{% else %}<tr><td class="text-muted small">No verified contributions yet.</td></tr>{% endfor %}</tbody></table>
+          <table class="table table-sm mb-0"><tbody>{% for r in by_cycle %}<tr><td>{{ r.cycle }}</td><td class="text-end fw-semibold">{{ format_amount(r.total, r.currency) }}</td></tr>{% endfor %}</tbody></table>
+        </div></details>
+    </div>
+  </div>
+</div>
+{% endblock %}

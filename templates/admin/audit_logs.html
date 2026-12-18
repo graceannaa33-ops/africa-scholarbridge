@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Audit Logs</h1>
+  {% include 'admin/_nav.html' %}
+  <ul class="nav nav-tabs mb-3">{% for s in ['', 'Administration', 'Applications', 'Bank details', 'Disbursements'] %}<li class="nav-item"><a class="nav-link {{ 'active' if source == s }}" href="{{ url_for('admin_audit_logs', source=s) if s else url_for('admin_audit_logs') }}">{{ s or 'All' }}</a></li>{% endfor %}</ul>
+  <div class="table-responsive card asb-card"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>When (UTC)</th><th>Area</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+    <tbody>{% for e in entries %}<tr><td class="small text-nowrap">{{ e.created_at }}</td><td class="small">{{ e.source }}</td><td class="small">{{ e.actor or '—' }}</td><td class="small">{{ e.action }}</td><td class="small">{{ e.target or '—' }}</td><td class="small text-muted">{{ (e.detail or '')[:160] }}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted">No entries.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

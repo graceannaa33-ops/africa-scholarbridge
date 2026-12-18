@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}My Scholarships — Africa ScholarBridge{% endblock %}
+{% block content %}
+<section class="container py-4" style="max-width:940px">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h1 class="h3 fw-bold mb-0">My Scholarships</h1><a class="btn btn-outline-primary" href="{{ url_for('scholarships') }}">Find scholarships</a></div>
+  <p class="text-muted">Your own list. Nothing here has been sent to a provider, and the progress is what you record yourself.</p>
+  {% for i in items %}
+  <article class="card asb-card mb-3" data-my-scholarship><div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">{% if i.s.shown_status == 'OPEN' %}{% with status = 'OPEN' %}{% include '_scholarship_status.html' %}{% endwith %}{% else %}<span class="badge asb-status">{{ 'Not open now' if i.s.shown_status else 'No longer listed' }}</span>{% endif %}<span class="small text-muted">{{ 'Interest expressed ' ~ cycle_info.fmt(i.interest.created_at[:10]) if i.interest else 'Saved' }}</span></div>
+    <h2 class="h6 fw-bold mb-1">{% if i.s.shown_status %}<a class="asb-uni-name" href="{{ url_for('scholarship_detail', opp_id=i.s.id) }}">{{ i.s.title }}</a>{% else %}{{ i.s.title }}{% endif %}</h2>
+    <p class="small text-muted mb-2">{{ i.s.org_name }}</p>
+    {% if i.interest %}<form method="post" action="{{ url_for('my_scholarship_update', opp_id=i.s.id) }}" class="row g-2 align-items-end"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4"><label class="form-label small mb-1" for="st{{ i.s.id }}">My progress</label><select class="form-select form-select-sm" id="st{{ i.s.id }}" name="status">{% for x in statuses %}<option {{ 'selected' if i.interest.status == x }}>{{ x }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label small mb-1" for="nt{{ i.s.id }}">My note</label><input class="form-control form-control-sm" id="nt{{ i.s.id }}" name="note" maxlength="500" value="{{ i.interest.note or '' }}"></div>
+      <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Save</button></div></form>
+    {% elif i.s.shown_status %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('scholarship_interest', opp_id=i.s.id) }}">Express Interest</a>{% endif %}
+    <form method="post" action="{{ url_for('my_scholarship_update', opp_id=i.s.id) }}" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="remove"><button class="btn btn-sm btn-link text-danger p-0" data-confirm="Remove {{ i.s.title }} from your list?">Remove</button></form>
+  </div></article>
+  {% else %}<div class="card asb-card"><div class="card-body text-center py-5"><h2 class="h5">Your list is empty</h2><p class="text-muted mb-3">Open a scholarship and choose Express Interest or Save for later.</p><a class="btn btn-primary" href="{{ url_for('scholarships') }}">Find scholarships</a></div></div>{% endfor %}
+</section>
+{% endblock %}

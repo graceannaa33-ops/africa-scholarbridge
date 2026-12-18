@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from '_password.html' import password_field %}
+{% block title %}My Account — Admin{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:620px">
+  <h1 class="h3 fw-bold">My Account</h1><p class="text-muted">{{ account.email }} · {{ admin_role }}</p>
+  <section class="card asb-card"><div class="card-body"><h2 class="h5 fw-bold">Change password</h2><p class="small text-muted">At least {{ minimum }} characters. Other devices are signed out.</p>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">{{ password_field('cur', 'current_password', 'Current password', 'current-password') }}</div>
+      <div class="mb-3">{{ password_field('new', 'new_password', 'New password', 'new-password') }}</div>
+      <div class="mb-3">{{ password_field('con', 'confirm_password', 'Confirm new password', 'new-password') }}</div>
+      <button class="btn btn-primary">Change password</button></form></div></section>
+  <section class="card asb-card mt-4"><div class="card-body"><h2 class="h5 fw-bold">Two-step login</h2>
+    <p class="small text-muted">{{ 'On. A code from your phone is needed after your password.' if two_step else 'Off. Switch it on: a password alone does not protect private student records well enough.' }}</p>
+    <a class="btn btn-{{ 'outline-primary' if two_step else 'primary' }}" href="{{ url_for('admin_two_step') }}">{{ 'Manage' if two_step else 'Set up' }}</a></div></section>
+</div>
+{% endblock %}

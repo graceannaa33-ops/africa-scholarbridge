@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from '_password.html' import password_field %}
+{% block title %}My Profile — Africa ScholarBridge{% endblock %}
+{% block content %}
+<section class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div><h1 class="h2 fw-bold mb-1">My Profile</h1>
+      <p class="text-muted mb-0">Your personal details, academic background and account settings. They are shared with your application, so you only enter them once.</p></div>
+    <a class="btn btn-outline-primary" href="{{ url_for('dashboard') }}">Back to My Dashboard</a>
+  </div>
+  <nav aria-label="Profile sections" class="asb-dash-nav mb-4">
+    {% for anchor, label in [('personal','Personal Information'),('academic','Academic Profile'),('settings','Account Settings')] %}
+    <a class="btn btn-sm btn-outline-secondary" href="#{{ anchor }}">{{ label }}</a>{% endfor %}
+  </nav>
+  <div class="d-flex justify-content-between small mb-1"><span>Profile completion</span><strong>{{ profile_completion }}%</strong></div>
+  <div class="progress mb-4" role="progressbar" aria-label="Profile completion" aria-valuenow="{{ profile_completion }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width:{{ profile_completion }}%"></div></div>
+
+  <section id="personal" class="card asb-card mb-4"><div class="card-body">
+    <h2 class="h5 fw-bold">Personal Information</h2>
+    <form method="post" action="{{ url_for('dashboard_personal') }}" class="row g-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for field in ['Full Legal Name','National ID Number','Date of Birth','Gender (optional)','Citizenship','Country of Residence','Phone Number with Country Code','Email Address','Residential Address'] %}
+      {% set fid = 'dp' ~ loop.index %}{% set value = profile.get(field, '') %}
+      <div class="{{ 'col-12' if field == 'Residential Address' else 'col-md-6' }}">
+        <label class="form-label" for="{{ fid }}">{{ labels.get(field, field) }}</label>
+        {% if field in ['Citizenship','Country of Residence'] %}<select class="form-select" id="{{ fid }}" name="{{ field }}" data-searchable><option value="">Select…</option>{% for c in countries %}<option {{ 'selected' if value == c }}>{{ c }}</option>{% endfor %}</select>
+        {% elif field == 'Gender (optional)' %}<select class="form-select" id="{{ fid }}" name="{{ field }}"><option value="">Select…</option>{% for o in ['Prefer not to say','Female','Male','Other'] %}<option {{ 'selected' if value == o }}>{{ o }}</option>{% endfor %}</select>
+        {% elif field == 'Date of Birth' %}<input class="form-control" type="date" id="{{ fid }}" name="{{ field }}" value="{{ value }}">
+        {% elif field == 'Residential Address' %}<textarea class="form-control" id="{{ fid }}" name="{{ field }}" rows="2" maxlength="500" placeholder="For example: House 12, Kenyatta Avenue, P.O. Box 123, Nakuru, Kenya">{{ value }}</textarea>
+        {% elif field == 'National ID Number' %}<input class="form-control" id="{{ fid }}" name="{{ field }}" value="{{ value }}" maxlength="40" autocomplete="off" placeholder="For example: 12345678"><div class="form-text">If you do not have a national ID yet, use your birth certificate number. Only you and our authorized staff can see it.</div>
+        {% elif field == 'Email Address' %}<input class="form-control" type="email" id="{{ fid }}" name="{{ field }}" value="{{ value }}"><div class="form-text">Contact email for your application. Your login email ({{ user.email }}) is unchanged.</div>
+        {% elif field == 'Phone Number with Country Code' %}<input class="form-control" type="tel" id="{{ fid }}" name="{{ field }}" value="{{ phone_display(value) }}" placeholder="+254 712 345678">
+        {% else %}<input class="form-control" id="{{ fid }}" name="{{ field }}" value="{{ value }}" maxlength="160">{% endif %}
+      </div>
+      {% endfor %}
+      <div class="col-12"><button class="btn btn-primary">Save personal information</button></div>
+    </form>
+  </div></section>
+
+  <section id="academic" class="card asb-card mb-4"><div class="card-body">
+    <h2 class="h5 fw-bold">Academic Profile</h2>
+    <p class="small text-muted">Shared with your application{% if application and application.status not in ['Draft','Additional Information Required','Documents Required'] %} (your submitted application keeps the answers you submitted){% endif %}.</p>
+    <form method="post" action="{{ url_for('dashboard_academic') }}" class="row g-3" data-academic-scope>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% include 'applications/_academic_fields.html' %}
+      <div class="col-12"><button class="btn btn-primary">Save academic profile</button></div>
+    </form>
+  </div></section>
+
+  <section id="settings" class="card asb-card mb-4"><div class="card-body">
+    <h2 class="h5 fw-bold">Account Settings</h2>
+    <dl class="row small mb-3"><dt class="col-sm-3">Login email</dt><dd class="col-sm-9">{{ user.email }} <span class="text-muted">(contact us to change it)</span></dd>
+      {% if student.registration_country %}<dt class="col-sm-3">Registered country</dt><dd class="col-sm-9" data-registered-country><img src="{{ url_for('static', filename='vendor/flags/' ~ student.country_iso|lower ~ '.svg') }}" alt="" width="20" height="15"> {{ student.registration_country }} ({{ student.calling_code }})</dd>{% endif %}
+      <dt class="col-sm-3">Phone number</dt><dd class="col-sm-9">{{ phone_display(student.phone) or '—' }}</dd></dl>
+    <form method="post" action="{{ url_for('change_password') }}" class="row g-2" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4">{{ password_field('cp', 'current_password', 'Current password', 'current-password', new=False, small=True) }}</div>
+      <div class="col-md-4">{{ password_field('np', 'new_password', 'New password', 'new-password', new=True, small=True) }}</div>
+      <div class="col-md-4">{{ password_field('np2', 'confirm_password', 'Confirm new password', 'new-password', new=True, small=True) }}</div>
+      <div class="col-12"><button class="btn btn-outline-primary btn-sm">Change password</button> <a class="small ms-2" href="{{ url_for('forgot_password') }}">Forgot your password?</a></div>
+    </form>
+  </div></section>
+</section>
+{% endblock %}
+{% block extra_scripts %}{% include 'applications/_academic_script.html' %}{% endblock %}

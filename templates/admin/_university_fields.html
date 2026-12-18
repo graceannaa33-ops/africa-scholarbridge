@@ -1,0 +1,21 @@
+{#- Shared fields for adding and editing a university. Expects uni (row or None), chosen_areas, countries, subject_areas. -#}
+{% macro val(k) %}{{ (uni[k] if uni and uni[k] is not none else '') }}{% endmacro %}
+<div class="row g-3">
+  <div class="col-md-6"><label class="form-label" for="f-name">Official name</label><input id="f-name" class="form-control" name="name" maxlength="200" value="{{ val('name') }}" required></div>
+  <div class="col-md-3"><label class="form-label" for="f-country">Country</label><select id="f-country" class="form-select" name="country" data-searchable required><option value="">Select…</option>{% for c in countries %}<option {{ 'selected' if uni and uni.country == c }}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label" for="f-loc">City / region</label><input id="f-loc" class="form-control" name="location" maxlength="200" value="{{ val('location') }}" required></div>
+  <div class="col-md-4"><label class="form-label" for="f-web">Official website</label><input id="f-web" class="form-control" type="url" name="official_website" value="{{ val('official_website') }}"></div>
+  <div class="col-md-4"><label class="form-label" for="f-adm">Official admission page</label><input id="f-adm" class="form-control" type="url" name="admission_url" value="{{ val('admission_url') }}"></div>
+  <div class="col-md-4"><label class="form-label" for="f-sch">Official scholarship page</label><input id="f-sch" class="form-control" type="url" name="scholarship_url" value="{{ val('scholarship_url') }}"></div>
+  <div class="col-md-4"><label class="form-label" for="f-lev">Degree levels</label><input id="f-lev" class="form-control" name="education_levels" maxlength="500" value="{{ val('education_levels') }}" placeholder="Undergraduate, Master's, PhD / Doctorate"></div>
+  <div class="col-md-4"><label class="form-label" for="f-type">Type</label><input id="f-type" class="form-control" name="institution_type" maxlength="80" value="{{ val('institution_type') }}" placeholder="Public or Private"></div>
+  <div class="col-md-4"><label class="form-label" for="f-year">Founded</label><input id="f-year" class="form-control" name="founded_year" inputmode="numeric" maxlength="4" value="{{ val('founded_year') }}"></div>
+  <div class="col-12"><label class="form-label" for="f-desc">Description</label><textarea id="f-desc" class="form-control" name="description" rows="3" maxlength="3000">{{ val('description') }}</textarea></div>
+  <div class="col-md-6"><label class="form-label" for="f-int">International student information</label><textarea id="f-int" class="form-control" name="international_info" rows="3">{{ val('international_info') }}</textarea></div>
+  <div class="col-md-6"><label class="form-label" for="f-ai">Admission information</label><textarea id="f-ai" class="form-control" name="admission_info" rows="3">{{ val('admission_info') }}</textarea></div>
+  <fieldset class="col-md-6"><legend class="form-label fs-6">Subject areas</legend>{% for a in subject_areas %}<div class="form-check"><input class="form-check-input" type="checkbox" name="subject_areas" id="area-{{ loop.index }}" value="{{ a }}" {{ 'checked' if a in chosen_areas }}><label class="form-check-label small" for="area-{{ loop.index }}">{{ a }}</label></div>{% endfor %}</fieldset>
+  <div class="col-md-6"><label class="form-label" for="f-prog">Programmes (one per line)</label><textarea id="f-prog" class="form-control" name="programmes" rows="11">{{ val('programmes') }}</textarea></div>
+  <div class="col-md-6"><label class="form-label" for="f-logo">Logo (PNG, JPG or WebP; max 2 MB)</label><input id="f-logo" class="form-control" type="file" name="logo" accept=".png,.jpg,.jpeg,.webp"></div>
+  <div class="col-md-6"><label class="form-label" for="f-img">Campus picture (PNG, JPG or WebP; max 2 MB)</label><input id="f-img" class="form-control" type="file" name="image" accept=".png,.jpg,.jpeg,.webp"></div>
+  <p class="col-12 small text-muted mb-0">Enter only information you have checked on the official website. Use a logo or picture only with permission or an open licence.</p>
+</div>

@@ -1,0 +1,11 @@
+{#- The yearly calendar, drawn from the cycle dates that administrators set. Uses the global cycle_info. -#}
+{% set y = cycle_info.year if cycle_info else none %}
+{% if y %}
+<div class="asb-year" data-year style="--m: {{ y.months|length }}">
+  <div class="asb-year-grid">
+    {% for m in y.months %}<div class="asb-year-month" style="grid-row:1; grid-column:{{ loop.index }}" aria-hidden="true">{{ m }}</div>{% endfor %}
+    {% for s in y.spans %}<div class="asb-year-span is-{{ s.kind }}" style="grid-column:{{ s.start }} / span {{ s.length }}"><strong>{{ 'Applications' if s.kind == 'apply' else 'Expected disbursement' }}</strong>{{ s.label }}</div>{% endfor %}
+  </div>
+  <p class="small text-muted mt-3 mb-0">Payments go only to students whose funding is approved, and only from funds already received.</p>
+</div>
+{% endif %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Document Verification — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold mb-1">Document Verification</h1>
+  <p class="text-muted small mb-3">Choose a queue. Each decision you save opens the next pending item, oldest first.</p>
+  <div class="list-group">
+    {% for q in queues %}
+    <div class="list-group-item d-flex justify-content-between align-items-center gap-2" data-queue="{{ q.key }}">
+      <div><span class="fw-semibold">{{ q.title }}</span><div class="small text-muted">{{ q.count }} pending</div></div>
+      {% if q.count %}<a class="btn btn-sm btn-primary" href="{{ url_for('admin_review_queue', queue=q.key, start=1) }}">Start review</a>
+      {% else %}<span class="badge text-bg-light border">Nothing pending</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

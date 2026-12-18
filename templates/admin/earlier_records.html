@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% macro facts(rows, title) %}{% if rows %}<section class="card asb-card mb-3"><div class="card-body"><h2 class="h5 fw-bold">{{ title }}</h2>
+  {% for r in rows %}<dl class="row small mb-2 {{ 'border-top pt-2' if not loop.first }}">{% for k, v in r.items() if v is not none and v != '' and k != 'id' %}<dt class="col-5 col-sm-4">{{ k.replace('_', ' ')|capitalize }}</dt><dd class="col-7 col-sm-8 text-break mb-1">{{ v }}</dd>{% endfor %}</dl>{% endfor %}</div></section>{% endif %}{% endmacro %}
+{% block title %}Earlier Records — Admin{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1000px">
+{% if student %}
+  <a class="small" href="{{ url_for('admin_earlier_records') }}">‹ All earlier records</a>
+  <h1 class="h3 fw-bold mb-0">{{ student.full_name }}</h1>
+  <p class="text-muted">{{ student.email }} · <a href="{{ url_for('admin_account_detail', user_id=student.user_id) }}">Account</a></p>
+  <section class="card asb-card mb-3"><div class="card-body"><h2 class="h5 fw-bold">Uploaded files</h2>
+    {% for f in files %}<div class="small border-top py-2" data-earlier-file>{% if f.there %}<a href="{{ url_for('admin_earlier_file', student_id=student.id, kind=f.kind, record_id=f.id) }}">{{ f.title }}</a>{% else %}{{ f.title }} <span class="badge text-bg-warning">File missing</span>{% endif %}</div>
+    {% else %}<p class="small text-muted mb-0">No files.</p>{% endfor %}</div></section>
+  {{ facts(applications, 'Funding applications') }}{{ facts(requests, 'Visa requests') }}{{ facts(payments, 'Visa payments') }}{{ facts(paid_out, 'Funding payments') }}{{ facts(money, 'How funding was to be paid') }}
+{% else %}
+  <h1 class="h3 fw-bold">Earlier records</h1>
+  <p class="text-muted">From the website before the present one. They can be read but not changed. Opening a file is written in the audit log.</p>
+  <form class="row g-2 mb-3"><div class="col-sm-6"><label class="form-label" for="q">Name or email</label><input id="q" class="form-control" name="q" value="{{ q }}"></div><div class="col-auto align-self-end"><button class="btn btn-primary">Search</button></div></form>
+  <div class="table-responsive card asb-card"><table class="table small align-middle mb-0"><thead><tr><th scope="col">Student</th><th scope="col">Applications</th><th scope="col">Visa requests</th><th scope="col">Visa fee paid</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td><a class="fw-semibold" href="{{ url_for('admin_earlier_record', student_id=r.id) }}">{{ r.full_name }}</a><div class="text-muted">{{ r.email }}</div></td><td>{{ r.applications }}</td><td>{{ r.visa_requests }}</td>
+      <td>{% if r.paid_requests %}<span class="badge text-bg-warning">{{ r.paid_requests }} paid</span>{% else %}—{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">No earlier records.</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+</div>
+{% endblock %}

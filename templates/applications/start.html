@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Start Your Application — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:760px">
+  <div class="card asb-card shadow-sm"><div class="card-body p-4 p-md-5">
+    <p class="text-primary fw-bold small text-uppercase mb-1">{{ pathway.short }}</p>
+    <h1 class="h3 fw-bold">{{ 'Update your draft application' if application else pathway.title }}</h1>
+    <p class="text-muted">{{ pathway.description }}</p>
+    {% if university %}<div class="alert alert-primary"><i class="bi bi-building"></i> University: <strong>{{ university.name }}</strong>, {{ university.country }}<div class="small mt-1">Selecting a university is not the same as being admitted. The university makes the admission decision.</div></div>{% endif %}
+    {% if application %}<p>This updates your existing draft <strong>{{ application.reference }}</strong>{% if application.pathway %} (currently: {{ application.pathway|replace('international','University Admission')|replace('funding','Education Funding')|replace('both','Admission + Funding') }}){% endif %}. No duplicate application is created and your saved answers are kept.</p>{% endif %}
+    <ul class="small text-muted">
+      <li>Save your progress at any time and come back later.</li>
+      <li>Applying is free. We never ask for fees, PINs, card numbers, passwords or one-time codes.</li>
+    </ul>
+    <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary btn-lg">{{ 'Update my application' if application else 'Start Application' }}</button>
+      <a class="btn btn-link" href="{{ url_for('apply_pathway') }}">Choose a different option</a>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

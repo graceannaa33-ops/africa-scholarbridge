@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Messages — Africa ScholarBridge{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:800px">
+  <h1 class="h3 fw-bold">Messages</h1>
+  <p class="text-muted">Write to the Africa ScholarBridge team about your application. Never send passwords, PINs or one-time codes.</p>
+  <div class="card asb-card mb-3"><div class="card-body">
+    {% for m in messages %}<div class="asb-message {{ 'is-mine' if m.sender == 'student' }}" data-message="{{ m.sender }}"><div class="asb-message-body">{{ m.body }}</div><div class="small text-muted">{{ 'You' if m.sender == 'student' else 'Africa ScholarBridge' }} · {{ (m.created_at or '')[:16] }} UTC</div></div>
+    {% else %}<p class="text-muted mb-0">No messages yet. Write your first message below.</p>{% endfor %}
+  </div></div>
+  <form method="post" class="card asb-card"><div class="card-body"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label fw-semibold" for="mb">Your message</label>
+    <textarea id="mb" class="form-control mb-3" name="body" rows="4" maxlength="{{ message_max }}" required></textarea>
+    <button class="btn btn-primary">Send message</button></div></form>
+</div>
+{% endblock %}

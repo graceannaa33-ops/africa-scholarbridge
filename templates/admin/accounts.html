@@ -2,20 +2,15 @@
 {% block title %}Admin — Account Management{% endblock %}
 {% block content %}
 <div class="container py-4">
-  <h2 class="fw-bold mb-1">User Accounts</h2>
-  <p class="text-muted mb-3">Account Management — student accounts only. Admin and Visa Admin accounts are not listed here.</p>
+  <h1 class="h3 fw-bold mb-3">Applicants</h1>
   {% include 'admin/_nav.html' %}
 
   <form method="GET" class="card asb-card p-3 mb-3" role="search">
-    <div class="row g-2">
-      <div class="col-md-9">
-        <input type="search" name="q" class="form-control" maxlength="100" aria-label="Search accounts"
-               placeholder="Search by name, email or phone number..." value="{{ search }}">
-      </div>
-      <div class="col-md-3 d-flex gap-2">
-        <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
-        {% if search %}<a href="{{ url_for('admin_accounts') }}" class="btn btn-outline-secondary">Clear</a>{% endif %}
-      </div>
+    <div class="row g-2 align-items-end">
+      <div class="col-md-5"><label class="form-label small mb-0" for="aq">Search</label><input id="aq" type="search" name="q" class="form-control" maxlength="100" placeholder="Name, country, email, phone or application number" value="{{ search }}"></div>
+      <div class="col-6 col-md-3"><label class="form-label small mb-0" for="ap">Pathway</label><select id="ap" name="pathway" class="form-select"><option value="">All</option>{% for k, v in pathway_options %}<option value="{{ k }}" {{ 'selected' if pathway == k }}>{{ v }}</option>{% endfor %}<option value="none" {{ 'selected' if pathway == 'none' }}>No application yet</option></select></div>
+      <div class="col-6 col-md-2"><label class="form-label small mb-0" for="ac">Country</label><select id="ac" name="country" class="form-select"><option value="">All</option>{% for c in used_countries %}<option {{ 'selected' if country == c }}>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-md-2 d-flex gap-2"><button type="submit" class="btn btn-primary flex-grow-1">Search</button>{% if search or pathway or country %}<a href="{{ url_for('admin_accounts') }}" class="btn btn-outline-secondary">Clear</a>{% endif %}</div>
     </div>
   </form>
 
@@ -28,46 +23,38 @@
       <div class="table-responsive">
         <table class="table table-hover align-middle">
           <thead><tr>
-            <th>Name</th><th>Email</th><th>Phone</th><th>Created</th><th>Status</th>
-            <th class="text-center">Applications</th><th>Last activity</th><th></th>
+            <th>Name</th><th>Country</th><th>Application</th><th>Registered</th><th scope="col"><span class="visually-hidden">Action</span></th>
           </tr></thead>
           <tbody>
           {% for a in accounts %}
             <tr>
-              <td>{{ a.full_name }}</td>
-              <td>{{ a.email }}</td>
-              <td>{{ a.phone or '—' }}</td>
+              <td><span class="fw-semibold">{{ a.full_name }}</span><div class="small text-muted">{{ a.email }}</div></td>
+              <td class="small">{{ a.country or '—' }}</td>
+              <td class="small">{% if a.application_id %}<a href="{{ url_for('admin_application_detail', application_id=a.application_id) }}">{{ a.reference }}</a><div class="text-muted">{{ pathway_label(a.pathway) }} · {{ a.application_status }}</div>{% else %}<span class="text-muted">None yet</span>{% endif %}</td>
               <td class="text-nowrap small">{{ (a.created_at or '')[:10] }}</td>
-              <td><span class="badge bg-success">{{ a.status }}</span></td>
-              <td class="text-center">{{ a.applications }}</td>
-              <td class="small text-muted text-nowrap">{{ a.last_activity or '—' }}</td>
-              <td class="text-end text-nowrap">
-                <a href="{{ url_for('admin_account_detail', user_id=a.user_id) }}" class="btn btn-sm btn-outline-primary">View details</a>
-                <a href="{{ url_for('admin_account_detail', user_id=a.user_id, delete=1) }}" class="btn btn-sm btn-outline-danger">Permanently delete…</a>
-              </td>
+              <td class="text-end"><a href="{{ url_for('admin_account_detail', user_id=a.user_id) }}" class="btn btn-sm btn-outline-primary">View</a></td>
             </tr>
           {% else %}
-            <tr><td colspan="8" class="text-muted text-center py-3">No student accounts found.</td></tr>
+            <tr><td colspan="5" class="text-muted text-center py-3">No student accounts found.</td></tr>
           {% endfor %}
           </tbody>
         </table>
       </div>
-      <p class="small text-muted mb-2">“Last activity” shows only activity seen in the last 24 hours (from capacity monitoring); older logins are not recorded.</p>
 
       {% if pages > 1 %}
       <nav aria-label="Account pages">
         <ul class="pagination pagination-sm mb-0 flex-wrap">
           <li class="page-item {{ 'disabled' if page <= 1 }}">
-            <a class="page-link" href="{{ url_for('admin_accounts', q=search or None, page=page - 1) }}">&laquo; Previous</a></li>
+            <a class="page-link" href="{{ url_for('admin_accounts', q=search or None, pathway=pathway or None, country=country or None, page=page - 1) }}">&laquo; Previous</a></li>
           {% for p in range(1, pages + 1) %}
             {% if p == 1 or p == pages or (p - page)|abs <= 2 %}
-              <li class="page-item {{ 'active' if p == page }}"><a class="page-link" href="{{ url_for('admin_accounts', q=search or None, page=p) }}">{{ p }}</a></li>
+              <li class="page-item {{ 'active' if p == page }}"><a class="page-link" href="{{ url_for('admin_accounts', q=search or None, pathway=pathway or None, country=country or None, page=p) }}">{{ p }}</a></li>
             {% elif (p - page)|abs == 3 %}
               <li class="page-item disabled"><span class="page-link">…</span></li>
             {% endif %}
           {% endfor %}
           <li class="page-item {{ 'disabled' if page >= pages }}">
-            <a class="page-link" href="{{ url_for('admin_accounts', q=search or None, page=page + 1) }}">Next &raquo;</a></li>
+            <a class="page-link" href="{{ url_for('admin_accounts', q=search or None, pathway=pathway or None, country=country or None, page=page + 1) }}">Next &raquo;</a></li>
         </ul>
       </nav>
       {% endif %}
@@ -76,7 +63,7 @@
 
   <div class="card asb-card">
     <div class="card-body">
-      <h5 class="fw-bold mb-3">Deletion audit log <span class="text-muted small fw-normal">(latest 20)</span></h5>
+      <h2 class="h5 fw-bold mb-3">Deletion audit log <span class="text-muted small fw-normal">(latest 20)</span></h2>
       <div class="table-responsive">
         <table class="table table-sm small align-middle">
           <thead><tr><th>Date/time (UTC)</th><th>Admin</th><th>Action</th><th>Student account</th><th>Reason</th></tr></thead>
@@ -86,7 +73,7 @@
               <td class="text-nowrap">{{ e.created_at }}</td>
               <td>{{ e.admin_email }}</td>
               <td>{{ 'Deleted student account' if e.action == 'delete_student_account' else e.action }}</td>
-              <td class="text-nowrap text-muted">Student account (permanently deleted — no identifying details kept)</td>
+              <td class="text-nowrap">User #{{ e.target_user_id }} · Student #{{ e.target_student_id }} · {{ e.target_label }}</td>
               <td>{{ e.reason }}</td>
             </tr>
           {% else %}

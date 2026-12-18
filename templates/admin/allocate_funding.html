@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Allocate Funding to Students — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="asb-page-head"><h1 class="h3 fw-bold">Funding Allocation</h1>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_funding_pools') }}">Funding pools</a></div>
+  <p class="small text-muted">Allocation is automatic. When verified money arrives or a request is approved, approved students are funded in the order they submitted — never above their approved amount or the money available.</p>
+  <form class="row g-2 align-items-end mb-3" method="get">
+    <div class="col-auto"><label class="form-label small" for="ap">Funding pool</label>
+      <select id="ap" class="form-select" name="pool" data-auto-submit><option value="">Choose a pool…</option>{% for p in pools %}<option value="{{ p.id }}"{% if pool and p.id == pool.id %} selected{% endif %}>{{ p.name }} · {{ p.currency }} · {{ p.cycle_name or 'General pool' }}</option>{% endfor %}</select></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Show preview</button></div>
+  </form>
+
+  {% if pool and preview %}
+  <div class="card asb-card mb-4"><div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between gap-3 mb-2">
+      <div>
+        <h2 class="h5 fw-bold mb-1">Waiting list — {{ pool.name }}</h2>
+        <div class="small text-muted">{{ pool.cycle_name ~ ' applicants only' if pool.cycle_name else 'General pool: approved applicants from any cycle' }} · currency {{ pool.currency }}</div>
+      </div>
+      <form method="post" class="d-flex align-items-center gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="set_partial"><input type="hidden" name="pool_id" value="{{ pool.id }}">
+        <label class="small" for="pp">Partial allocation</label>
+        <select id="pp" class="form-select form-select-sm" name="allow_partial"{% if not can('manage_allocation_policy') %} disabled{% endif %}><option value="1"{% if preview.allow_partial %} selected{% endif %}>Allowed</option><option value="0"{% if not preview.allow_partial %} selected{% endif %}>Not allowed</option></select>
+        {% if can('manage_allocation_policy') %}<button class="btn btn-sm btn-outline-secondary">Save</button>{% endif %}</form>
+    </div>
+    <div class="row g-3 mb-3 small">
+      <div class="col-6 col-md-3"><div class="text-muted">Available (verified)</div><div class="fw-bold">{{ format_amount(preview.available_cents, preview.currency) }}</div></div>
+      <div class="col-6 col-md-3"><div class="text-muted">Can be allocated now</div><div class="fw-bold text-primary">{{ format_amount(preview.total_cents, preview.currency) }}</div></div>
+      <div class="col-6 col-md-3"><div class="text-muted">Balance after</div><div class="fw-bold">{{ format_amount(preview.balance_after_cents, preview.currency) }}</div></div>
+      <div class="col-6 col-md-3"><div class="text-muted">Full / partial / waiting</div><div class="fw-bold">{{ preview.full }} / {{ preview.partial }} / {{ preview.waiting }}</div></div>
+    </div>
+    {% if preview.exhausted %}<div class="alert alert-warning small py-2">The available funds run out in this round. Applicants marked "Waiting" stay in the queue and will be reached when new money is received and verified.</div>{% endif %}
+    <div class="table-responsive"><table class="table table-sm align-middle">
+      <thead><tr><th>Queue</th><th>Applicant</th><th>Reference</th><th>Submitted</th><th class="text-end">Approved</th><th class="text-end">Already allocated</th><th class="text-end">Still needed</th><th class="text-end">Proposed now</th><th>Result</th></tr></thead>
+      <tbody>{% for l in preview.lines %}<tr>
+        <td>#{{ l.queue_position }}</td><td class="small">{{ l.full_name }}</td><td class="small">{{ l.reference }}</td><td class="small">{{ (l.submitted_at or '')[:16] }}</td>
+        <td class="text-end small">{{ format_amount(l.approved_cents) }}</td><td class="text-end small">{{ format_amount(l.previously_allocated_cents) }}</td>
+        <td class="text-end small">{{ format_amount(l.outstanding_cents) }}</td><td class="text-end fw-semibold">{{ format_amount(l.proposed_cents) }}</td>
+        <td><span class="badge {{ 'text-bg-success' if l.result == 'Full' else ('text-bg-info' if l.result == 'Partial' else 'text-bg-secondary') }}">{{ l.result }}</span></td></tr>
+      {% else %}<tr><td colspan="9" class="text-center text-muted">No approved applicant is waiting for funding from this pool.</td></tr>{% endfor %}</tbody></table></div>
+    {% if pending|selectattr('pool_id', 'equalto', pool.id)|list %}
+    <p class="small text-muted mb-0">An earlier allocation for this pool is waiting for a second administrator below. Confirm or cancel it first.</p>
+    {% elif preview.total_cents > 0 %}
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="run"><input type="hidden" name="pool_id" value="{{ pool.id }}">
+      <button class="btn btn-primary" data-confirm="Allocate {{ format_amount(preview.total_cents, preview.currency) }} now in submission order?">Allocate now</button></form>
+    {% elif preview.available_cents <= 0 %}<p class="small text-muted mb-0">No verified money is available in this pool. Record and verify a provider contribution first.</p>{% endif %}
+  </div></div>
+  {% elif not pools %}
+  <div class="alert alert-warning">There are no active funding pools yet.</div>
+  {% endif %}
+
+  {% if pending %}<h2 class="h5 fw-bold">Earlier allocations waiting for confirmation</h2>{% endif %}
+  {% for b in pending %}
+  <div class="card asb-card mb-3"><div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+      <div><strong>Batch #{{ b.id }}</strong> · {{ b.pool_name }} · {{ format_amount(b.total_cents, b.currency) }} of {{ format_amount(b.available_cents, b.currency) }} available
+        <div class="small text-muted">Prepared by {{ b.prepared_by or '—' }} on {{ (b.prepared_at or '')[:16] }} · partial {{ 'allowed' if b.allow_partial else 'not allowed' }}{% if b.note %} · “{{ b.note }}”{% endif %}</div></div>
+    </div>
+    <table class="table table-sm my-2"><tbody>{% for l in batch_lines[b.id] %}<tr><td>#{{ l.queue_position }}</td><td class="small">{{ l.full_name }} · {{ l.reference }}</td><td class="text-end small">{{ format_amount(l.proposed_cents, b.currency) }}</td><td class="small">{{ l.result }}</td></tr>{% endfor %}</tbody></table>
+    <div class="d-flex flex-wrap gap-2">
+      {% if b.prepared_by_user_id != session.get('user_id') %}
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="approve"><input type="hidden" name="batch_id" value="{{ b.id }}"><input type="hidden" name="pool_id" value="{{ b.pool_id }}">
+        <button class="btn btn-success" data-confirm="Allocate these funds? This is recorded permanently.">Allocate Funds</button></form>
+      {% else %}<span class="small text-muted align-self-center">You prepared this batch, so another administrator must approve it.</span>{% endif %}
+      <form method="post" class="d-flex gap-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="cancel"><input type="hidden" name="batch_id" value="{{ b.id }}"><input type="hidden" name="pool_id" value="{{ b.pool_id }}">
+        <input class="form-control form-control-sm" name="reason" placeholder="Reason for cancelling" required><button class="btn btn-sm btn-outline-danger">Cancel batch</button></form>
+    </div>
+  </div></div>
+  {% endfor %}
+
+  <details class="mt-4"><summary class="h6 fw-bold">Allocation history</summary>
+  <div class="table-responsive card asb-card"><table class="table table-sm mb-0">
+    <thead><tr><th>Batch</th><th>Pool</th><th class="text-end">Total</th><th>Status</th><th>Prepared by</th><th>Decided by</th><th>When</th></tr></thead>
+    <tbody>{% for b in history %}<tr><td>#{{ b.id }}</td><td class="small">{{ b.pool_name }}</td><td class="text-end small">{{ format_amount(b.total_cents, b.currency) }}</td><td class="small">{{ b.status }}</td><td class="small">{{ b.prepared_by or '—' }}</td><td class="small">{{ b.decided_by or '—' }}</td><td class="small">{{ (b.decided_at or '')[:16] }}</td></tr>
+    {% else %}<tr><td colspan="7" class="text-center text-muted small">No allocations yet.</td></tr>{% endfor %}</tbody></table></div>
+  <a class="small" href="{{ url_for('admin_allocations') }}">All individual allocation records</a></details>
+</div>
+{% endblock %}

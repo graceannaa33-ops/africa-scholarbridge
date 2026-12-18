@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}How It Works — Africa ScholarBridge{% endblock %}
+{% block content %}
+<section class="asb-network-hero"><div class="container"><h1>How It Works</h1><p class="mb-0">From your first visit to a decision, in four steps.</p></div></section>
+<section class="asb-section"><div class="container">{% include '_steps_four.html' %}
+  <p class="mt-4 mb-0"><a class="btn btn-primary" href="{{ url_for('apply_pathway') }}">Apply Now</a> <a class="btn btn-outline-primary" href="{{ url_for('compare_applications') }}">Compare the three applications</a></p></div></section>
+<section class="asb-section asb-section-white"><div class="container"><h2>What each application needs</h2>
+  <div class="table-responsive mt-3"><table class="table align-middle" style="min-width:640px"><thead><tr><th scope="col"><span class="visually-hidden">Service</span></th><th scope="col">Education Funding</th><th scope="col">University Placement</th><th scope="col">Both</th></tr></thead><tbody>
+    {% for row in [('Personal details and national ID', 'Yes', 'Yes', 'Yes, once'), ('Academic background', 'Yes', 'Yes', 'Yes, once'), ('University and course', 'No', 'Yes', 'Yes'),
+      ('Bank or mobile money details', 'Yes', 'No', 'Yes'), ('Passport', 'Before you submit', 'Before you submit', 'Before you submit'), ('Student visa', 'No', 'After an offer', 'After an offer'), ('Who decides', 'Africa ScholarBridge', 'The university', 'Each part separately')] %}
+    <tr><th scope="row">{{ row[0] }}</th><td>{{ row[1] }}</td><td>{{ row[2] }}</td><td>{{ row[3] }}</td></tr>{% endfor %}</tbody></table></div></div></section>
+<section class="asb-section"><div class="container"><h2>What happens to a university application</h2>
+  <p class="asb-lead">Your dashboard shows one of these statuses. Each one appears only after it has really happened and been recorded.</p>
+  <ol class="row g-2 list-unstyled mb-0">{% for s in placement_statuses %}<li class="col-sm-6 col-lg-3"><div class="asb-stat h-100"><span class="text-muted small">{{ loop.index }}</span><br><strong>{{ s }}</strong></div></li>{% endfor %}</ol></div></section>
+<section class="asb-section asb-section-white"><div class="container"><div class="asb-section-head"><div><h2>Funding cycles</h2><p>{% include '_cycle_now.html' %}</p></div></div>{% include '_year.html' %}</div></section>
+<section class="asb-section"><div class="container" style="max-width:860px"><h2>Frequently asked questions</h2>{% include '_faq.html' %}</div></section>
+{% endblock %}

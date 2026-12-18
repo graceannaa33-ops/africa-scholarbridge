@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Application Cycles — Admin{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">Application cycles</h1>
+  {% include 'admin/_nav.html' %}
+  <p class="small text-muted">Two cycles a year. First: apply 1 Nov – 31 Jan, funding and letters Feb–Apr. Second: apply 1 Jun – 31 Aug, funding and letters Sep–Oct. Cycles are never deleted.</p>
+  <div class="alert {{ 'alert-success' if active else 'alert-warning' }} small">
+    {% if active %}<strong>Currently accepting submissions:</strong> {{ active.name }}{% if active.closes_on %} (closes {{ fmt(active.closes_on) }}){% endif %}.
+    {% else %}<strong>No cycle is accepting submissions today ({{ fmt(today.isoformat()) }}).</strong> Applicants can save drafts; submissions are refused unless an authorized exception is granted below.{% endif %}
+    {% if unassigned %}<div class="mt-1">{{ unassigned }} submitted application(s) from before cycles were introduced are not associated with a cycle. <a href="{{ url_for('admin_applications', cycle='none') }}">View them</a>.</div>{% endif %}
+  </div>
+
+  {% if kept %}<div class="alert alert-warning small" data-kept-cycles>These cycles had dates set by an administrator, so the new standard schedule was not applied to them: {{ kept|join(', ') }}. Check their dates below.</div>{% endif %}
+
+  <div class="row g-4">
+    {% for c in cycles %}{% set st = stats[c.id] %}
+    <div class="col-lg-6">
+      <section class="card asb-card h-100" aria-labelledby="cycle-{{ c.id }}"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <h2 class="h5 fw-bold mb-1" id="cycle-{{ c.id }}">{{ c.name }} <span class="badge text-bg-light border fw-normal">{{ type_labels.get(c.cycle_type, c.cycle_type) }}</span></h2>
+          <span class="badge {{ 'text-bg-success' if st.accepting else ('text-bg-secondary' if not c.is_open else 'text-bg-light border') }}">{{ 'Accepting submissions' if st.accepting else ('Closed by administrator' if not c.is_open else 'Not accepting today') }}</span>
+        </div>
+        <ul class="list-unstyled small mb-2">
+          <li><strong>Opens:</strong> {{ fmt(c.opens_on) or 'No opening date set' }} · <strong>Closes:</strong> {{ fmt(c.closes_on) or 'Not set' }}</li>
+          <li><strong>Funding disbursement:</strong> {{ disbursement_label(c) }}</li>
+          <li><strong>Admission letters:</strong> {{ letters_label(c) }}</li>
+          <li><strong>Accepts:</strong> {{ 'Funding' if c.accepts_funding }}{{ ' and ' if c.accepts_funding and c.accepts_admission }}{{ 'Admission' if c.accepts_admission }} applications</li>
+          {% if c.notes %}<li class="text-muted">{{ c.notes }}</li>{% endif %}
+        </ul>
+        <div class="row row-cols-3 g-2 small text-center mb-2">
+          {% for label, value, args in [('Applications', st.total, {}), ('Awaiting review', st.awaiting_review, {'status': 'awaiting_review'}), ('Disbursed', st.disbursed, {'disbursement': 'Disbursed'})] %}
+          <div class="col"><a class="d-block border rounded-3 p-2 text-decoration-none h-100" href="{{ url_for('admin_applications', cycle=c.id, **args) }}"><div class="fw-bold fs-5 text-dark">{{ value }}</div><div class="text-muted">{{ label }}</div></a></div>
+          {% endfor %}
+        </div>
+        {% if st.disbursed_totals %}<p class="small mb-2"><strong>Disbursed:</strong> {% for t in st.disbursed_totals %}{{ format_amount(t.total, t.currency) }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+        {% if can('manage_cycles') %}
+        <details class="small"><summary>Edit dates and settings</summary>
+          <form method="post" class="row g-2 mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="update"><input type="hidden" name="cycle_id" value="{{ c.id }}">
+            <input type="hidden" name="cycle_type" value="{{ c.cycle_type }}"><input type="hidden" name="year" value="{{ c.year }}">
+            <div class="col-6"><label class="form-label" for="o{{ c.id }}">Opens</label><input id="o{{ c.id }}" class="form-control form-control-sm" type="date" name="opens_on" value="{{ c.opens_on or '' }}"></div>
+            <div class="col-6"><label class="form-label" for="c{{ c.id }}">Closes</label><input id="c{{ c.id }}" class="form-control form-control-sm" type="date" name="closes_on" value="{{ c.closes_on or '' }}"></div>
+            <div class="col-6"><label class="form-label" for="df{{ c.id }}">Disbursement from</label><input id="df{{ c.id }}" class="form-control form-control-sm" type="date" name="disbursement_from" value="{{ c.disbursement_from or '' }}"></div>
+            <div class="col-6"><label class="form-label" for="dt{{ c.id }}">Disbursement to</label><input id="dt{{ c.id }}" class="form-control form-control-sm" type="date" name="disbursement_to" value="{{ c.disbursement_to or '' }}"></div>
+            <div class="col-6"><label class="form-label" for="lf{{ c.id }}">Admission letters from</label><input id="lf{{ c.id }}" class="form-control form-control-sm" type="date" name="admission_letters_from" value="{{ c.admission_letters_from or '' }}"></div>
+            <div class="col-6"><label class="form-label" for="lt{{ c.id }}">Admission letters to</label><input id="lt{{ c.id }}" class="form-control form-control-sm" type="date" name="admission_letters_to" value="{{ c.admission_letters_to or '' }}"></div>
+            <div class="col-12"><div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="accepts_funding" value="1" id="af{{ c.id }}" {{ 'checked' if c.accepts_funding }}><label class="form-check-label" for="af{{ c.id }}">Funding applications</label></div>
+              <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="accepts_admission" value="1" id="aa{{ c.id }}" {{ 'checked' if c.accepts_admission }}><label class="form-check-label" for="aa{{ c.id }}">Admission applications</label></div></div>
+            <div class="col-12"><label class="form-label" for="n{{ c.id }}">Notes</label><input id="n{{ c.id }}" class="form-control form-control-sm" name="notes" maxlength="1000" value="{{ c.notes or '' }}"></div>
+            <div class="col-12"><button class="btn btn-sm btn-primary">Save cycle</button></div>
+          </form>
+        </details>
+        <details class="small mt-1"><summary>{{ 'Close applications' if c.is_open else 'Open applications' }}</summary>
+        <form method="post" class="d-flex gap-2 mt-2 small"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="cycle_id" value="{{ c.id }}"><input type="hidden" name="action" value="{{ 'close' if c.is_open else 'open' }}">
+          <label class="visually-hidden" for="r{{ c.id }}">Reason</label><input id="r{{ c.id }}" class="form-control form-control-sm" name="reason" maxlength="500" placeholder="Reason (required)">
+          <button class="btn btn-sm {{ 'btn-outline-danger' if c.is_open else 'btn-outline-success' }} text-nowrap" data-confirm="{{ 'Close' if c.is_open else 'Open' }} applications for {{ c.name }}?">{{ 'Close applications' if c.is_open else 'Open applications' }}</button>
+        </form></details>
+        {% endif %}
+      </div></section>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if can('manage_cycles') %}
+  <details class="card asb-card mt-3"><summary class="card-body py-2 fw-semibold">Create a cycle</summary><div class="card-body pt-0">
+    <p class="small text-muted">Choose the cycle and the year in which its funding is disbursed (for example, the first cycle with applications from November 2027 to January 2028 is year 2028). Blank dates take the standard calendar dates. There can be only one first and one second cycle per year.</p>
+    <form method="post" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
+      <div class="col-6 col-md-2"><label class="form-label small" for="nt">Cycle</label><select id="nt" class="form-select form-select-sm" name="cycle_type">{% for t in cycle_types %}<option value="{{ t }}">{{ type_labels[t] }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="ny">Disbursement year</label><input id="ny" class="form-control form-control-sm" type="number" name="year" min="2020" max="2100" value="{{ today.year + 1 }}"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="no">Opens</label><input id="no" class="form-control form-control-sm" type="date" name="opens_on"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="nc">Closes</label><input id="nc" class="form-control form-control-sm" type="date" name="closes_on"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="ndf">Disbursement from</label><input id="ndf" class="form-control form-control-sm" type="date" name="disbursement_from"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="ndt">Disbursement to</label><input id="ndt" class="form-control form-control-sm" type="date" name="disbursement_to"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="nlf">Admission letters from</label><input id="nlf" class="form-control form-control-sm" type="date" name="admission_letters_from"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="nlt">Admission letters to</label><input id="nlt" class="form-control form-control-sm" type="date" name="admission_letters_to"></div>
+      <div class="col-12"><div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="accepts_funding" value="1" id="naf" checked><label class="form-check-label small" for="naf">Funding applications</label></div>
+        <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="accepts_admission" value="1" id="naa" checked><label class="form-check-label small" for="naa">Admission applications</label></div></div>
+      <div class="col-md-9"><label class="visually-hidden" for="nn">Notes</label><input id="nn" class="form-control form-control-sm" name="notes" maxlength="1000" placeholder="Notes (optional)"></div>
+      <div class="col-md-3"><button class="btn btn-sm btn-primary w-100">Create cycle</button></div>
+    </form>
+  </div></details>
+  {% endif %}
+
+  <details class="card asb-card mt-3"><summary class="card-body py-2 fw-semibold">Late-submission exceptions</summary><div class="card-body pt-0">
+    <p class="small text-muted">When no cycle is accepting submissions, an authorized administrator can allow one draft application to be submitted into a chosen cycle. Each exception is single-use and audit-logged.</p>
+    {% if can('grant_cycle_exceptions') %}
+    <form method="post" class="row g-2 mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="grant_exception">
+      <div class="col-md-3"><label class="form-label small" for="er">Application reference</label><input id="er" class="form-control form-control-sm" name="reference" placeholder="ASB-…" required></div>
+      <div class="col-md-3"><label class="form-label small" for="ec">Cycle</label><select id="ec" class="form-select form-select-sm" name="cycle_id">{% for c in cycles %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-2"><label class="form-label small" for="ee">Expires (optional)</label><input id="ee" class="form-control form-control-sm" type="date" name="expires_on"></div>
+      <div class="col-md-4"><label class="form-label small" for="ers">Reason</label><input id="ers" class="form-control form-control-sm" name="reason" maxlength="500" required></div>
+      <div class="col-12"><button class="btn btn-sm btn-outline-primary" data-confirm="Authorize this late submission?">Grant exception</button></div>
+    </form>
+    {% endif %}
+    <div class="table-responsive"><table class="table table-sm small mb-0"><thead><tr><th>Applicant</th><th>Cycle</th><th>Reason</th><th>Granted by</th><th>Expires</th><th>State</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead><tbody>
+      {% for e in exceptions %}<tr><td>{{ e.full_name }}<div class="text-muted">{{ e.reference or '—' }}</div></td><td>{{ e.cycle_name }}</td><td>{{ e.reason }}</td><td>{{ e.granted_by or '—' }}</td><td>{{ e.expires_on or '—' }}</td>
+        <td>{{ 'Used ' ~ e.used_at if e.used_at else ('Revoked' if e.revoked_at else 'Available') }}</td>
+        <td>{% if can('grant_cycle_exceptions') and not e.used_at and not e.revoked_at %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="revoke_exception"><input type="hidden" name="exception_id" value="{{ e.id }}"><button class="btn btn-sm btn-link p-0">Revoke</button></form>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="7" class="text-muted">No exceptions recorded.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div></details>
+
+  <details class="card asb-card mt-3"><summary class="card-body py-2 fw-semibold">Cycle history</summary><div class="card-body pt-0">
+    <div class="table-responsive"><table class="table table-sm small mb-0"><thead><tr><th>When</th><th>Cycle</th><th>Action</th><th>Details</th><th>By</th></tr></thead><tbody>
+      {% for h in history %}<tr><td>{{ h.created_at }}</td><td>{{ h.cycle_name }}</td><td>{{ h.action|replace('_', ' ') }}</td><td class="text-break">{{ h.details or '' }}</td><td>{{ h.email or 'system' }}</td></tr>
+      {% else %}<tr><td colspan="5" class="text-muted">No changes recorded yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div></details>
+</div>
+{% endblock %}

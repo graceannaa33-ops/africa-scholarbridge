@@ -1,287 +1,110 @@
 {% extends "base.html" %}
-{% block title %}My Dashboard — Africa ScholarBridge{% endblock %}
+{% block title %}My Applications — Africa ScholarBridge{% endblock %}
 {% block content %}
-<div class="container py-4">
-  <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
-    <div>
-      <h2 class="fw-bold mb-0">Welcome, {{ logged_in_student.full_name }}</h2>
-      <p class="text-muted">Current Cycle: {{ cycle.name if cycle else 'No active cycle' }}</p>
-    </div>
-    {% if not application %}
-      <a href="{{ url_for('application_start') }}" class="btn btn-primary fw-semibold">Start My Annual Application</a>
-    {% elif application.status == 'Draft' %}
-      <a href="{{ url_for('application_step', step_name='personal') }}" class="btn btn-warning fw-semibold">Continue My Application</a>
+<section class="container py-4" style="max-width: 980px">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 fw-bold mb-0">Welcome, {{ student.full_name.split(' ')[0] }}</h1>
+    {% if application and application.status in ['Draft', 'Additional Information Required', 'Documents Required'] %}
+      <a class="btn btn-primary" href="{{ resume_url }}" data-main-action>Continue Application</a>
     {% endif %}
   </div>
 
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-      <div class="card asb-stat-card h-100"><div class="card-body">
-        <p class="text-muted small mb-1">Application</p>
-        <h5 class="fw-bold mb-0">{{ application.reference_number if application and application.reference_number else 'Not Started' }}</h5>
-      </div></div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card asb-stat-card h-100"><div class="card-body">
-        <p class="text-muted small mb-1">Status</p>
-        <h5 class="fw-bold mb-0">{{ application.status if application else '—' }}</h5>
-      </div></div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card asb-stat-card h-100"><div class="card-body">
-        <p class="text-muted small mb-1">Funding Matches</p>
-        <h5 class="fw-bold mb-0">{{ matches_count }} Match{{ 'es' if matches_count != 1 else '' }}</h5>
-      </div></div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="card asb-stat-card h-100"><div class="card-body">
-        <p class="text-muted small mb-1">Documents</p>
-        <h5 class="fw-bold mb-0">{{ docs_progress[0] }}/{{ docs_progress[1] }} Complete</h5>
-      </div></div>
-    </div>
-  </div>
-
-  {% if application and application.status == 'Draft' %}
-  <div class="card asb-card mb-4">
-    <div class="card-body">
-      <h5 class="fw-bold mb-3">Annual Funding Application Progress</h5>
-      <ul class="list-group list-group-flush mb-3">
-        {% for f, label in [('full_name','Personal Information'), ('institution','Education'),
-                             ('funding_type_needed','Funding Information')] %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-          {{ label }}
-          {% if application[f] %}<span class="text-success fw-bold">✓</span>{% else %}<span class="text-muted">○</span>{% endif %}
-        </li>
-        {% endfor %}
-        {% for f, label in [('personal_statement','Personal Statement (optional)')] %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-          {{ label }}
-          {% if application[f] %}<span class="text-success fw-bold">✓</span>{% else %}<span class="text-muted">○</span>{% endif %}
-        </li>
-        {% endfor %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-          🇺🇸 Visa Verification <span class="small text-muted">(final step)</span>
-          {% if application.visa_step_status == 'COMPLETE' %}
-            <span class="badge bg-success">✓ COMPLETE</span>
-          {% elif application.visa_step_status == 'NOT_REQUIRED' %}
-            <span class="badge bg-success">✓ Not Required</span>
-          {% elif application.visa_step_status == 'ACTION_REQUIRED' %}
-            <span class="badge bg-warning text-dark">⚠ Action Required</span>
-          {% else %}
-            <span class="text-muted">○</span>
-          {% endif %}
-        </li>
-      </ul>
-
-      {% if application.visa_step_status == 'ACTION_REQUIRED' and application.visa_status == 'HAS_VISA' %}
-        <div class="alert alert-warning small d-flex justify-content-between align-items-center flex-wrap gap-2 mb-0">
-          <span>📄 Please upload your U.S. student visa document</span>
-          <a href="{{ url_for('application_step', step_name='visa') }}" class="btn btn-sm btn-warning fw-semibold">Upload Visa</a>
-        </div>
-      {% elif application.visa_step_status == 'ACTION_REQUIRED' %}
-        <div class="alert alert-warning small d-flex justify-content-between align-items-center flex-wrap gap-2 mb-0">
-          {% if visa_request and visa_request.form_first and not visa_request.form_submitted_at %}
-          <span>🇺🇸 Visa Assistance — complete your visa application form, documents and declaration</span>
-          {% else %}
-          <span>🇺🇸 Visa Assistance — Payment: {{ format_price(visa_request) if visa_request else 'KSh 1,500' }}</span>
-          {% endif %}
-          <a href="{{ url_for('application_step', step_name='visa') }}" class="btn btn-sm btn-warning fw-semibold">Complete Visa Assistance</a>
-        </div>
-      {% elif application.visa_step_status == 'COMPLETE' and application.visa_status == 'HAS_VISA' %}
-        <div class="alert alert-success small mb-0">🇺🇸 Visa Document Uploaded ✓ COMPLETE</div>
-      {% elif application.visa_step_status == 'COMPLETE' %}
-        <div class="alert alert-success small mb-0">🇺🇸 Visa Assistance ✓ COMPLETE — Payment Verified ✓</div>
-      {% endif %}
-
-      <a href="{{ url_for('application_step', step_name='personal') }}" class="btn btn-sm btn-outline-primary mt-3">Continue Application &rarr;</a>
-    </div>
-  </div>
+  {% if not application %}
+  {% if pending_choice %}
+  <section class="card asb-card mb-4 border-primary" data-pending-choice><div class="card-body">
+    <h2 class="h5 fw-bold">Continue where you left off</h2>
+    <p class="mb-2">You chose <strong>{{ pending_choice.title }}</strong>{% if pending_choice.university %} at <strong>{{ pending_choice.university.name }}</strong>{% if pending_choice.programme %} ({{ pending_choice.programme }}){% endif %}{% endif %}.</p>
+    <form method="post" action="{{ url_for('application_start') }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" data-main-action>Start Application</button></form>
+  </div></section>
   {% endif %}
-
-  {% if application and (application.visa_document_status == 'UPLOADED' or (application.visa_status == 'NEEDS_ASSISTANCE' and application.visa_payment_status == 'PAID')) %}
-  <div class="card asb-card mb-4 border-success">
-    <div class="card-body">
-      <h5 class="fw-bold mb-3">🇺🇸 VISA STATUS</h5>
-      {% if application.visa_document_status == 'UPLOADED' %}
-        <p class="mb-1 text-success fw-semibold">✓ Visa Document Uploaded</p>
-        <p class="text-muted mb-3">Status: Complete</p>
-        <div class="d-flex gap-2 flex-wrap">
-          <a href="{{ url_for('application_visa_document_view') }}" target="_blank" class="btn btn-sm btn-outline-secondary">VIEW DOCUMENT</a>
-          <a href="{{ url_for('application_step', step_name='visa') }}" class="btn btn-sm btn-primary fw-semibold">CONTINUE APPLICATION</a>
-        </div>
-      {% else %}
-        <p class="mb-1 text-success fw-semibold">✓ Visa Assistance Paid</p>
-        <p class="text-muted mb-1">Payment: {{ format_price(visa_request) if visa_request else 'KSh 1,500' }}</p>
-        <p class="text-muted mb-3">Status: Complete</p>
-        <div class="d-flex gap-2 flex-wrap">
-          <a href="{{ url_for('application_step', step_name='visa') }}" class="btn btn-sm btn-primary fw-semibold">CONTINUE APPLICATION</a>
-        </div>
-      {% endif %}
+  <section id="start" class="mb-4">
+    <p class="mb-2">Application status: <span class="badge text-bg-secondary" data-simple-status>{{ simple_status }}</span></p>
+    <h2 class="h5 fw-bold">What would you like to apply for?</h2>
+    <div class="row g-3">
+      {% for title, text, href in [
+        ('Apply for University Admission', 'Browse universities, select one, then apply.', url_for('apply_start_direct', slug='admission')),
+        ('Apply for Education Funding', 'Go straight to the funding application.', url_for('apply_education_funding')),
+        ('Apply for Both', 'Select a university, then one combined application.', url_for('apply_start_direct', slug='both'))] %}
+      <div class="col-md-4"><a class="card asb-card asb-choice h-100 text-decoration-none" href="{{ href }}" data-dashboard-apply><div class="card-body">
+        <div class="fw-bold text-dark">{{ title }}</div><div class="small text-muted">{{ text }}</div></div></a></div>
+      {% endfor %}
     </div>
-  </div>
+  </section>
+  {% else %}
+  {% if just_submitted %}
+  <section class="card asb-card mb-4 border-success" data-submitted><div class="card-body">
+    <h2 class="h5 fw-bold">Application received</h2>
+    <p class="mb-1">Your reference number is <strong>{{ application.reference }}</strong>. Keep it for any questions.</p>
+    <p class="mb-0">{% if pathway_info.admission %}Your application is now with Africa ScholarBridge. It has not been sent to the university yet. We review it first and tell you when it is sent.{% else %}Our team now reviews your funding application. You will see each step here.{% endif %}</p>
+  </div></section>
   {% endif %}
-
-  {% if disbursement %}
-  <div class="card asb-card mb-4">
-    <div class="card-body">
-      <h5 class="fw-bold mb-3">💰 Funding Payment Status</h5>
-      <table class="table table-sm mb-3">
-        <tr><th>Funding Application</th><td>✓ {{ application.status }}</td></tr>
-        <tr><th>Funding Provider</th><td>{{ disbursement.opportunity_title or '—' }}</td></tr>
-        <tr><th>Payment Information</th>
-          <td>{% if bank_details %}✓ Submitted{% elif disbursement.payment_status == 'NOT_REQUIRED' %}Not Required{% else %}Not Submitted{% endif %}</td></tr>
-        <tr><th>Payment Status</th>
-          <td>
-            <span class="badge {{ 'bg-success' if disbursement.payment_status == 'PAID' else 'bg-danger' if disbursement.payment_status == 'FAILED' else 'bg-secondary' if disbursement.payment_status == 'NOT_REQUIRED' else 'bg-warning text-dark' }}">
-              {{ disbursement.payment_status.replace('_', ' ') }}
-            </span>
-          </td>
-        </tr>
-      </table>
-      <div class="alert alert-info small mb-0">
-        If your funding application is approved by the relevant funding provider, payment will be handled according
-        to that provider's official disbursement process.
+  {% if offer %}{% include '_offer_panel.html' %}{% endif %}
+  <section id="overview" class="card asb-card mb-4"><div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div><div class="small text-muted">Application status · {{ application.reference }}{% if overview.cycle %} · {{ overview.cycle.name }}{% endif %}</div>
+        <span class="badge fs-6 text-bg-{{ status_tone }}" data-simple-status>{{ simple_status }}</span></div>
+      <div style="min-width: 220px" class="flex-grow-1 flex-md-grow-0">
+        <div class="d-flex justify-content-between small"><span>Application form</span><strong>{{ overview.completion }}%</strong></div>
+        <div class="progress" role="progressbar" aria-label="Application progress" aria-valuenow="{{ overview.completion }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{{ overview.completion }}%"></div></div>
       </div>
     </div>
-  </div>
-  {% endif %}
+  </div></section>
 
-  {% if application %}
-  <div class="card asb-card mb-4">
-    <div class="card-body">
-      <h5 class="fw-bold mb-3">🏦 My Funding Payment Information</h5>
-      {% if bank_details %}
-        <table class="table table-sm mb-3">
-          <tr><th>Disbursement Method</th><td>{{ method_labels[payment_method] }}</td></tr>
-          {% if payment_method == 'mobile_money' %}
-          <tr><th>Provider</th><td>{{ bank_details.mobile_money_provider }}</td></tr>
-          <tr><th>Mobile Number</th><td>{{ masked_mobile }}</td></tr>
-          {% else %}
-          <tr><th>Country</th><td>{{ bank_details.country }}</td></tr>
-          <tr><th>Bank</th><td>{{ bank_details.bank_name }}</td></tr>
-          <tr><th>Account</th><td>{{ masked_account }}</td></tr>
-          {% endif %}
-          <tr><th>Status</th><td><span class="badge bg-success">✓ Information Submitted</span></td></tr>
-        </table>
-        <div class="d-flex gap-2">
-          <a href="{{ url_for('application_step', step_name='bank') }}" class="btn btn-sm btn-outline-secondary">EDIT PAYMENT INFORMATION</a>
-          <form method="POST" action="{{ url_for('application_bank_details_remove') }}" onsubmit="return confirm('Remove your saved payment information?');">
-            <button type="submit" class="btn btn-sm btn-outline-danger">REMOVE PAYMENT INFORMATION</button>
-          </form>
-        </div>
-      {% else %}
-        <p class="text-muted mb-0">
-          {% if application.bank_step_status == 'NOT_REQUIRED' %}
-            None of your current funding matches require bank/payout information.
-          {% else %}
-            You haven't submitted funding payment information yet. This is only ever needed if a funding provider requires it.
-          {% endif %}
-        </p>
-      {% endif %}
-    </div>
-  </div>
-  {% endif %}
+  {% include '_journey.html' %}
+  {% for note in outcome_notes %}<div class="alert alert-info" data-outcome-note>{{ note }} <a href="{{ url_for('scholarships') }}">Explore scholarships</a> · <a href="{{ url_for('universities') }}">Explore universities</a></div>{% endfor %}
+  <section id="next-action" class="mb-4">
+    <h2 class="h5 fw-bold">{{ 'Your next steps' if next_actions else 'Nothing to do right now' }}</h2>
+    {% for a in next_actions %}
+    <div class="card asb-card mb-2 border-primary" data-next-action><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+      <div><div class="fw-semibold">{{ a.title }}</div><div class="small text-muted">{{ a.text }}</div></div>
+      <a class="btn btn-sm btn-primary" href="{{ a.url }}">{{ a.button }}</a>
+    </div></div>
+    {% else %}<p class="text-muted small">{{ 'This application round is complete. Your details stay saved for a later cycle.' if outcome_notes else 'Your application is being processed. We will notify you when something changes.' }}</p>{% endfor %}
+  </section>
 
   <div class="row g-4">
-    <div class="col-lg-8">
-      <div class="card asb-card mb-4">
-        <div class="card-body">
-          <h5 class="fw-bold mb-3">Application Timeline</h5>
-          {% if application %}
-          <div class="asb-timeline-mini d-flex flex-wrap gap-2">
-            {% for step in tracker_steps %}
-            <span class="badge {{ 'bg-success' if loop.index0 < 3 else 'bg-secondary' }} p-2">{{ step }}</span>
-            {% endfor %}
-          </div>
-          <a href="{{ url_for('tracker') }}" class="btn btn-sm btn-outline-primary mt-3">View Full Tracker</a>
-          {% else %}
-          <p class="text-muted mb-0">Start your annual application to see your progress timeline here.</p>
-          {% endif %}
-        </div>
-      </div>
+  {% if pathway_info.admission %}
+  <section id="admission" class="col-lg-{{ '6' if pathway_info.funding else '12' }}"><div class="card asb-card h-100"><div class="card-body">
+    <h2 class="h5 fw-bold">University Admission</h2>
+    <dl class="row small mb-2">
+      <dt class="col-6">University</dt><dd class="col-6" data-dash-university>{{ application.university_name or 'Not selected' }}</dd>
+      <dt class="col-6">Programme</dt><dd class="col-6" data-dash-programme>{{ overview.data.get('Course/Programme') or '—' }}</dd>
+      {% if not pathway_info.funding %}<dt class="col-6">Application reference</dt><dd class="col-6">{{ application.reference }}</dd>{% endif %}
+      <dt class="col-6">Admission status</dt><dd class="col-6 fw-semibold" data-admission-status>{{ 'Admission Letter Received' if university_letters and offer else (application.admission_status or '—')|student_status }}</dd>
+      <dt class="col-6">Document verification</dt><dd class="col-6">{{ document_verification }}</dd>
+      <dt class="col-6">Admission decision</dt><dd class="col-6">{% if admission_decision %}{{ admission_decision.decision|student_status }} · {{ admission_decision.decision_date }}{% if admission_decision.conditions %}<div class="text-muted">{{ admission_decision.conditions }}</div>{% endif %}{% elif application.status == 'Draft' %}—{% else %}{{ "Awaiting the university's decision" if application.admission_status in ['Submitted to University', 'University Decision Pending'] else 'Not sent to the university yet' }}{% endif %}</dd>
+      <dt class="col-6">Admission letter</dt><dd class="col-6">{% if university_letters %}Available{% elif issued_admission_documents %}Issued{% elif admission_document_pending %}Being prepared{% else %}Not issued yet{% endif %}</dd>
+    </dl>
+    {% if alternatives %}<p class="small mb-2"><strong>Alternative choices:</strong> {% for a in alternatives %}{{ a.name }}{% if a.programme %} ({{ a.programme }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+    <p class="small mb-2"><a href="{{ url_for('travel_documents') }}">Passport and visa</a>{% if travel_stage %}: needed at this stage{% elif travel.answered %}: answered, you can update it{% else %}: {{ 'passport needed for the university part' if placement_waits else 'add or update your copies' }}{% endif %}</p>
+    {% for d in issued_admission_documents %}
+    <a class="btn btn-sm btn-primary me-1 mb-1" href="{{ url_for('my_admission_document', document_id=d.id) }}">Download {{ d.document_type }}</a>
+    {% endfor %}
+  </div></div></section>
+  {% endif %}
 
-      <div class="card asb-card">
-        <div class="card-body">
-          <h5 class="fw-bold mb-3">Recent Activity</h5>
-          {% if history %}
-          <ul class="list-group list-group-flush">
-            {% for h in history %}
-            <li class="list-group-item d-flex justify-content-between">
-              <span>{{ h.status }}{% if h.note %} — <span class="text-muted">{{ h.note }}</span>{% endif %}</span>
-              <span class="text-muted small">{{ h.created_at }}</span>
-            </li>
-            {% endfor %}
-          </ul>
-          {% else %}
-          <p class="text-muted mb-0">No activity yet.</p>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-
-    <div class="col-lg-4">
-      <div class="card asb-card mb-4">
-        <div class="card-body">
-          <h5 class="fw-bold mb-3"><i class="bi bi-bell"></i> Notifications</h5>
-          {% if notifications %}
-          <ul class="list-group list-group-flush">
-            {% for n in notifications %}
-            <li class="list-group-item {{ 'fw-semibold' if not n.is_read else '' }}">
-              {{ n.message }}
-              <div class="small text-muted">{{ n.created_at }}</div>
-            </li>
-            {% endfor %}
-          </ul>
-          {% else %}
-          <p class="text-muted mb-0">No notifications yet.</p>
-          {% endif %}
-        </div>
-      </div>
-
-      <div class="card asb-card">
-        <div class="card-body">
-          <h5 class="fw-bold mb-3"><i class="bi bi-clock-history"></i> Upcoming Deadlines</h5>
-          {% if upcoming %}
-          <ul class="list-group list-group-flush">
-            {% for o in upcoming %}
-            <li class="list-group-item">
-              <a href="{{ url_for('opportunity_detail', opp_id=o.id) }}">{{ o.title }}</a>
-              <div class="small text-muted">Closes {{ o.close_date or 'TBA' }}</div>
-            </li>
-            {% endfor %}
-          </ul>
-          {% else %}
-          <p class="text-muted mb-0">No upcoming deadlines.</p>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="row g-3 mt-1">
-    <div class="col-6 col-md-3"><a href="{{ url_for('matches') }}" class="btn btn-outline-primary w-100">Funding Matches</a></div>
-    <div class="col-6 col-md-3"><a href="{{ url_for('tracker') }}" class="btn btn-outline-primary w-100">Application Tracker</a></div>
-    <div class="col-6 col-md-3"><a href="{{ url_for('documents') }}" class="btn btn-outline-primary w-100">Documents</a></div>
-    <div class="col-6 col-md-3"><a href="{{ url_for('opportunities') }}" class="btn btn-outline-primary w-100">Explore Funding</a></div>
-  </div>
-
-  {% if visa_request or has_us_match %}
-  <div class="asb-visa-promo mt-4 p-4 rounded">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-      <div>
-        <h5 class="fw-bold mb-1">🇺🇸 U.S. Student Visa Assistance</h5>
-        {% if visa_request %}
-          <p class="mb-1">Reference {{ visa_request.request_number }} — Status: <strong>{{ visa_request.application_status.replace('_',' ')|title }}</strong></p>
-          {% if visa_tracker %}<p class="small text-muted mb-0">{{ visa_tracker.week_label }} — Day {{ visa_tracker.current_day }} of {{ visa_tracker.total_days }}</p>{% endif %}
-        {% else %}
-          <p class="mb-0">Preparing to study in the United States? Pay only US$11.59 (KSh 1,500) — Africa ScholarBridge covers the applicable US$185 visa application fee for eligible students. ⏱️ Up to 2 weeks.</p>
-        {% endif %}
-      </div>
-      <a href="{{ url_for('student_visa_dashboard') if visa_request else url_for('student_visa_landing') }}" class="btn btn-warning fw-semibold">
-        {{ 'View My Visa Request' if visa_request else 'Get Visa Assistance' }} →
-      </a>
-    </div>
+  {% if pathway_info.funding %}
+  <section id="funding" class="col-lg-{{ '6' if pathway_info.admission else '12' }}"><div class="card asb-card h-100"><div class="card-body">
+    {% set fv = funding_view %}
+    <div class="d-flex justify-content-between align-items-center"><h2 class="h5 fw-bold mb-0">Education Funding</h2>
+      <span class="badge text-bg-primary" data-funding-status>{{ fv.status if fv else 'Not submitted' }}</span></div>
+    <dl class="row small mt-2 mb-0">
+      {% if not pathway_info.admission %}<dt class="col-6">Application reference</dt><dd class="col-6">{{ application.reference }}</dd>{% endif %}
+      <dt class="col-6">Amount requested</dt><dd class="col-6">{{ format_amount(fv.requested, fv.currency) if fv and fv.requested else ((overview.data.get('Currency', '') ~ ' ' ~ overview.data.get('Amount Requested')) if overview.data.get('Amount Requested') else '—') }}</dd>
+      <dt class="col-6">Amount approved</dt><dd class="col-6">{{ format_amount(fv.approved, fv.currency) if fv and fv.approved else '—' }}</dd>
+      <dt class="col-6">Amount allocated</dt><dd class="col-6">{{ format_amount(fv.allocated, fv.currency) if fv else '—' }}</dd>
+      <dt class="col-6">Amount disbursed</dt><dd class="col-6">{{ format_amount(fv.disbursed, fv.currency) if fv else '—' }}</dd>
+      <dt class="col-6">Remaining approved</dt><dd class="col-6">{{ format_amount(fv.remaining, fv.currency) if fv and fv.remaining is not none else '—' }}</dd>
+      {% if fv and fv.paid_to %}<dt class="col-6">Payment account</dt><dd class="col-6">{{ fv.paid_to }} <span class="{{ 'text-success' if fv.paid_to_verified else 'text-muted' }}">{{ '· verified' if fv.paid_to_verified else '· not yet verified' }}</span></dd>{% endif %}
+    </dl>
+    <p class="small text-muted mt-2 mb-0">Allocated money is set aside for you; it counts as disbursed only after the payment to your account is confirmed.</p>
+  </div></div></section>
+  {% endif %}
   </div>
   {% endif %}
-</div>
+
+  {% if not application or application.status == 'Draft' %}<div class="mt-4">{% include '_cycle_notice.html' %}</div>{% endif %}
+</section>
 {% endblock %}
