@@ -1,11 +1,11 @@
 """Loaded automatically by ``gunicorn wsgi:app``.
 
-One worker with eight threads: SQLite and the login limits work with several workers too, but one worker keeps memory
+One worker with twelve threads: SQLite and the login limits work with several workers too, but one worker keeps memory
 free for the passport and visa reader, and the daily backup then runs once.
 """
 workers = 1
 worker_class = "gthread"
-threads = 8
+threads = 12             # at most 8 of them can be busy with document scans (reading_queue.py)
 timeout = 120            # reading a scanned passport can take up to a minute
 graceful_timeout = 30
 keepalive = 5

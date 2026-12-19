@@ -69,7 +69,7 @@ app = Flask(__name__)
 # BUILD / VERSION INDICATOR (non-sensitive).
 # ---------------------------------------------------------------------
 APP_NAME = "Africa ScholarBridge"
-APP_VERSION = "v27.2 (2026-12)"
+APP_VERSION = "v27.3 (2026-12)"
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def _load_secret_key():

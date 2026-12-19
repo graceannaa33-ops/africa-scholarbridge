@@ -1,3 +1,20 @@
+# Africa ScholarBridge — v27.3 (2026-12-19): uploads that wait no longer block the site
+
+Found in the review before deployment. Each upload that waits for the passport, visa or letter reader kept one of the
+site's 8 request threads busy. With 8 uploads at once, every other page and the health check waited 10 to 16 seconds.
+
+- `gunicorn.conf.py`: 12 request threads instead of 8.
+- `reading_queue.py`: at most 8 uploads are being read or waiting. A later one gets the existing "please wait a minute"
+  message at once and nothing is saved. Still at most two scans at the same time.
+- `tests/test_v273_scan_capacity.py`: two tests.
+
+Nothing else changed: the reader, the passport and visa rules, permissions, the database and `render.yaml` are the same as in v27.2.
+Measured afterwards in a 2 GB box: 12 uploads at once peaked at about 1.5 GB, and the health check answered within 0.3 seconds.
+
+**Memory:** in a 512 MB box a single upload was stopped for lack of memory, and two uploads together stopped the whole site. Use 2 GB.
+
+---
+
 # Africa ScholarBridge — v27.2 (2026-12-19): simpler staff dashboard
 
 The dashboard starts with what needs attention, overdue work first, and lists the applications that need a step from the signed-in role. It updates itself every minute. One rule (`work_steps.py`) gives the next step on the dashboard, in the list and on the application page. Money figures and notifications follow the role. No database change, no automatic approval, and no change to passport and visa rules, roles or audit logging.

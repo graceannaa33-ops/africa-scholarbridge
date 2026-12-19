@@ -1,7 +1,7 @@
-Africa ScholarBridge v27.2 - test run of 19 December 2026
-Command: python -W ignore -m unittest discover -s tests   (Python 3.11.15, Linux), run in a clean copy of the commit
-Result:  Ran 464 tests - OK (0 failures, 0 errors, 0 skipped)
-Before, v27.1: Ran 447 tests - OK
+Africa ScholarBridge v27.3 - test run of 19 December 2026
+Command: python -W ignore -m unittest discover -v -s tests   (Python 3.11.15, Linux), run in a clean copy of the files
+Result:  Ran 466 tests - OK (0 failures, 0 errors, 0 skipped)
+Before, v27.2: Ran 464 tests - OK
 
 PASS  test_application_document_requirements.DocumentPolicyTests.test_catalogue_has_national_id_and_no_academic_record
 PASS  test_application_document_requirements.DocumentPolicyTests.test_invalid_extension_is_rejected
@@ -343,6 +343,8 @@ PASS  test_v272_dashboard.StepTests.test_every_step_is_complete
 PASS  test_v272_dashboard.StepTests.test_funding_application_from_start_to_queue
 PASS  test_v272_dashboard.StepTests.test_university_application
 PASS  test_v272_dashboard.StepTests.test_waiting_time
+PASS  test_v273_scan_capacity.CapacityTests.test_a_full_line_answers_at_once_and_recovers
+PASS  test_v273_scan_capacity.CapacityTests.test_waiting_uploads_leave_threads_for_other_pages
 PASS  test_v27_admission_letters.AccessTests.test_forms_need_the_token
 PASS  test_v27_admission_letters.AccessTests.test_only_the_student_and_authorised_staff
 PASS  test_v27_admission_letters.AccessTests.test_receipt
