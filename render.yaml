@@ -1,23 +1,22 @@
+
 # Render Blueprint. Step-by-step guide: docs/DEPLOYMENT.md
-# The persistent disk at /var/data keeps the database, the private uploads and the backups across deploys.
+# The persistent disk at /var/data keeps the database, private uploads and backups across deploys.
 # A disk needs a paid plan, allows one instance only, and means a short pause at each deploy.
 services:
   - type: web
-    name: africa-scholarbridge-v27   # its own name, so that Render never offers to change the earlier service
+    name: africa-scholarbridge-v27
     runtime: python
-    # 2 GB of memory. The passport and visa reader needs about 430 MB while it reads a file, on top of 120 MB for the
-    # site itself, so the 512 MB plan ("starter") can run out of memory when students upload passports.
-    plan: standard
-    # The document reader brings a version of OpenCV that needs the graphics libraries of a desktop computer, which a server
-    # may not have. The "headless" one does the same work without them.
+    # Lowest paid plan: 512 MB RAM. Heavy simultaneous document scans may exceed available memory.
+    plan: starter
+    # Headless OpenCV avoids requiring desktop graphics libraries on the server.
     buildCommand: pip install -r requirements.txt -c constraints.txt && pip uninstall -y opencv-python && pip install --no-deps opencv-python-headless==5.1.0.95
     startCommand: gunicorn wsgi:app
     healthCheckPath: /healthz
-    autoDeploy: false            # deploy by hand, after a backup
+    autoDeploy: false
     disk:
       name: scholarbridge-v27-data
       mountPath: /var/data
-      sizeGB: 5                  # can be made larger later, never smaller
+      sizeGB: 5
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
@@ -37,20 +36,19 @@ services:
         value: "1"
       - key: AUTO_BACKUP_KEEP
         value: "3"
-      # Staff need a code from their phone after the password. The first login shows how to set it up.
+      # Staff need a code from their phone after the password.
       - key: ADMIN_MFA_REQUIRED
         value: "1"
-      # The public address: used in emails, password reset links, canonical addresses and the sitemap.
+      # Public website address.
       - key: SITE_URL
         value: https://africascholarbridge.co.ke
       - key: DISBURSEMENT_HOME_COUNTRY
         value: Kenya
       - key: SECRET_KEY
         generateValue: true
-      # The values below are typed in the Render dashboard and never committed.
+      # Private encryption keys entered in the Render dashboard.
       - key: BANK_DATA_ENCRYPTION_KEY
         sync: false
-      # Its own key, different from the one above. Make it with: python backup_crypto.py new-key
       - key: BACKUP_ENCRYPTION_KEY
         sync: false
       - key: ADMIN_EMAIL
