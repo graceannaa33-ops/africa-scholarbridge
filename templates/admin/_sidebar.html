@@ -49,13 +49,15 @@
     {% set visible = [] %}
     {% for perm, endpoint, label, prefixes, args in entries %}{% if perm is none or can(perm) %}{% set _ = visible.append((endpoint, label, prefixes, args)) %}{% endif %}{% endfor %}
     {% if visible %}
-    <div class="asb-sidebar-title">{{ title }}</div>
+    {#- v27.2: only the part of the menu that is in use is open. -#}
+    {% set here = namespace(open=loop.first) %}{% for endpoint, label, prefixes, args in visible %}{% for p in prefixes %}{% if ep.startswith(p) %}{% set here.open = true %}{% endif %}{% endfor %}{% endfor %}
+    <details class="asb-side-group" {{ 'open' if here.open }}><summary><span class="asb-sidebar-title">{{ title }}</span></summary>
     <ul class="nav flex-column mb-2">
       {% for endpoint, label, prefixes, args in visible %}
         {% set ns = namespace(active=false) %}{% for p in prefixes %}{% if ep.startswith(p) and not (ep == 'admin_applications' and way in ['funding', 'international', 'both']) %}{% set ns.active = true %}{% endif %}{% endfor %}{% if args and ep == 'admin_applications' and way == args.pathway %}{% set ns.active = true %}{% endif %}
         <li class="nav-item"><a class="nav-link {{ 'active' if ns.active }}" href="{{ url_for(endpoint, **args) }}" {% if ns.active %}aria-current="page"{% endif %} data-sidebar-link>{{ label }}</a></li>
       {% endfor %}
-    </ul>
+    </ul></details>
     {% endif %}
   {% endfor %}
 </nav>

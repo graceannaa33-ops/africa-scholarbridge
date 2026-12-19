@@ -29,7 +29,7 @@ SIDEBAR = [
 def sidebar(html):
     start_ = html.index('class="asb-sidebar-nav"')
     nav = html[start_:html.index("</nav>", start_)]
-    titles = re.findall(r'<div class="asb-sidebar-title">([^<]+)</div>', nav)
+    titles = re.findall(r'<span class="asb-sidebar-title">([^<]+)</span>', nav)
     links = re.findall(r'<a class="nav-link ?([^"]*)" href="([^"]+)"[^>]*data-sidebar-link>([^<]+)</a>', nav)
     return titles, [(label, href, "active" in cls) for cls, href, label in links]
 
@@ -158,9 +158,10 @@ class DashboardTests(unittest.TestCase):
 
     def test_reviewer_dashboard_hides_finance(self):
         html = make_admin("Reviewer").get("/admin/dashboard").get_data(as_text=True)
-        cards_and_tasks = html[html.index("data-admin-card"):html.index("New notifications")]
-        self.assertNotIn('href="/admin/funding', cards_and_tasks)
-        self.assertEqual(len(card_values(html)), 6, "cards still show figures, without finance links")
+        main = html.split("<main")[1]
+        self.assertNotIn('href="/admin/funding', main)
+        self.assertEqual(list(card_values(html)), ["Total Applications", "Applications Awaiting Review", "Documents Awaiting Review", "University Admissions Awaiting Review"],
+                         "v27.2: money is shown only to roles that work with it")
         self.assertNotIn("provider contributions to verify", html)
 
 

@@ -14,21 +14,7 @@
     <span class="badge fs-6 asb-status asb-status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status }}</span>
   </div>
   {#- One clear "what to do next" line, based only on recorded facts. -#}
-  {% set open_disb = disbursements|selectattr('status', 'equalto', 'Disbursement Pending')|first %}
-  {% if application.status in ['Draft', 'Withdrawn'] %}{% set next_step = 'Nothing to do yet — the student has not submitted this application.' %}
-  {% elif application.status in ['Additional Information Required', 'Documents Required'] %}{% set next_step = 'Waiting for the student to send the corrections you requested.' %}
-  {% elif (application.verification_status or 'Not Started') != 'Verified' %}{% set next_step = 'Check the answers and documents, then record the staff verification.' %}
-  {% elif pathway_info.funding and application.funding_status in ['Submitted', 'Under Review', 'Eligible'] %}{% set next_step = 'Record the funding decision (Approved or Declined, with a reason).' %}
-  {% elif application.funding_status == 'Approved' and not allocation %}{% set next_step = 'Waiting in the funding queue. Funds are allocated in submission order from Funding & payments → Allocate funding.' %}
-  {% elif application.funding_status == 'Approved' and bank and bank.review_status != 'Verified' %}{% set next_step = 'Verify the bank or mobile money details.' %}
-  {% elif application.funding_status == 'Approved' %}{% set next_step = 'Start the disbursement (a second administrator approves it).' %}
-  {% elif open_disb %}{% set next_step = 'A payment is in progress: a second administrator approves it, then record the transaction reference.' %}
-  {% elif pathway_info.admission and application.admission_status in ['Submitted', 'Under Review'] %}{% set next_step = 'Open University Admissions, assess the application and prepare it for the university.' %}
-  {% elif pathway_info.admission and application.admission_status == 'Preparing University Application' %}{% set next_step = 'Send the application to the university, then record the submission in University Admissions.' %}
-  {% elif pathway_info.admission and application.admission_status in ['Submitted to University', 'University Decision Pending'] %}{% set next_step = 'Open University Admissions to record the university\'s decision when it arrives.' %}
-  {% elif pathway_info.admission and application.admission_status == 'Accepted by University' and application.final_stage != 'Application Completed' %}{% set next_step = 'Follow the student\'s passport and visa preparation in University Admissions.' %}
-  {% else %}{% set next_step = 'No action needed right now.' %}{% endif %}
-  <div class="alert alert-primary d-flex gap-2 align-items-start" data-next-step><i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i><div><strong>Next step:</strong> {{ next_step }}</div></div>
+  <div class="alert alert-primary d-flex gap-2 align-items-start" data-next-step><i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i><div><strong>Next step:</strong> {{ next_step[3] }}</div>{% if next_step[4] and can(next_step[1]) %}<a class="btn btn-sm btn-primary ms-auto text-nowrap" href="{{ next_link }}" data-next-link>{{ next_step[4] }}</a>{% elif next_step[4] %}<span class="small ms-auto" data-next-other>Another role does this.</span>{% endif %}</div>
   {% if application.status_reason %}<div class="alert alert-secondary small"><strong>Latest message sent to student:</strong> {{ application.status_reason }}</div>{% endif %}
 
   <div class="row g-4">
@@ -60,7 +46,7 @@
         {% endif %}
       </div></section>
 
-      <section class="card asb-card mb-4"><div class="card-body">
+      <section class="card asb-card mb-4" id="documents"><div class="card-body">
         <h2 class="h5 fw-bold">Supporting documents</h2>
         {% for key, label, requirement in checklist %}{% set item = documents|selectattr('document_key','equalto',key)|first %}
         {% if requirement != 'Not applicable' or item %}
@@ -76,9 +62,9 @@
           {% if can('review_applications') %}
           <form method="post" class="d-flex flex-wrap gap-2 mt-1 align-items-center"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="document"><input type="hidden" name="document_id" value="{{ item.id }}">
             {% with doc = item, confirm_id = 'gtdc-' ~ item.id %}{% include 'admin/_gtdc_confirm.html' %}{% endwith %}
-            {% if item.status != 'Verified' %}<button class="btn btn-sm btn-success" name="document_status" value="Verified">Accept</button>{% endif %}
+            {% if item.status != 'Verified' %}<button class="btn btn-sm btn-success" name="document_status" value="Verified" data-confirm="Accept this document ({{ label }})? The student is told.">Accept</button>{% endif %}
             {% if item.status != 'Rejected' %}<input class="form-control form-control-sm" style="max-width: 18rem" name="reason" placeholder="Reason (needed to reject)" aria-label="Rejection reason for {{ label }}">
-            <button class="btn btn-sm btn-outline-danger" name="document_status" value="Rejected">Reject</button>{% endif %}
+            <button class="btn btn-sm btn-outline-danger" name="document_status" value="Rejected" data-confirm="Reject this document ({{ label }})? The student is asked for a new copy.">Reject</button>{% endif %}
             {% if item.status != 'Pending Review' %}<button class="btn btn-sm btn-link" name="document_status" value="Pending Review">Reopen review</button>{% endif %}
           </form>{% endif %}
           {% endif %}
@@ -97,7 +83,7 @@
 
     <div class="col-lg-5">
       {% if can('review_applications') and application.status not in ['Draft', 'Withdrawn'] %}
-      <section class="card asb-card mb-4 border-primary"><div class="card-body">
+      <section class="card asb-card mb-4 border-primary" id="decisions"><div class="card-body">
         <h2 class="h5 fw-bold">Decisions</h2>
         {% if pathway_info.admission %}
         <form method="post" class="border rounded-3 p-3 mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="admission_status">
@@ -144,7 +130,7 @@
       {% endif %}
 
       {% if can('view_bank_details') %}
-      <section class="card asb-card mb-4"><div class="card-body">
+      <section class="card asb-card mb-4" id="bank"><div class="card-body">
         <h2 class="h5 fw-bold">Disbursement details</h2>
         {% if bank %}
         <dl class="row small mb-2">
@@ -174,7 +160,7 @@
       </div></section>
       {% endif %}
 
-      <section class="card asb-card mb-4"><div class="card-body">
+      <section class="card asb-card mb-4" id="funding"><div class="card-body">
         <h2 class="h5 fw-bold">Funding</h2>
         {% if pathway_info.funding %}
         <dl class="row small mb-2">

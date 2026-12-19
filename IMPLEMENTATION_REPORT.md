@@ -1,3 +1,7 @@
+# Africa ScholarBridge — v27.2 (2026-12-19): simpler staff dashboard
+
+The dashboard starts with what needs attention, overdue work first, and lists the applications that need a step from the signed-in role. It updates itself every minute. One rule (`work_steps.py`) gives the next step on the dashboard, in the list and on the application page. Money figures and notifications follow the role. No database change, no automatic approval, and no change to passport and visa rules, roles or audit logging.
+
 # Africa ScholarBridge — v27.1 (2026-12-18): safe upgrade of the live website
 
 Found while rehearsing the deployment with the code that is online now: v27.0 stopped at the first start when a student had chosen mobile money, because the bank account number is then empty. Corrected. Also new: v27.1 replaces the earlier website completely. Its Paystack and M-PESA visa payments, Visa Admin, application forms, document workspace and old payout actions are removed, not hidden: 64 old addresses answer "not found" to everybody. Staff can read the applications, documents, visa requests and payments of the earlier website under Earlier records, and deleting an account removes those files too. Passport and visa rules are unchanged.

@@ -42,6 +42,7 @@ import reading_queue
 import seo
 import travel_check
 import welcome_email
+import work_steps
 import scholarships_lib
 import funding
 import permissions
@@ -68,7 +69,7 @@ app = Flask(__name__)
 # BUILD / VERSION INDICATOR (non-sensitive).
 # ---------------------------------------------------------------------
 APP_NAME = "Africa ScholarBridge"
-APP_VERSION = "v27.1 (2026-12)"
+APP_VERSION = "v27.2 (2026-12)"
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def _load_secret_key():
@@ -599,6 +600,7 @@ def permission_required(permission):
             if not can(permission):
                 abort(403)
             return f(*args, **kwargs)
+        wrapper.needs_permission = permission
         return wrapper
     return decorator
 
@@ -2096,7 +2098,8 @@ def admin_root():
 @app.route("/admin/dashboard")
 @admin_required
 def admin_dashboard():
-    """v12: a short, task-oriented dashboard. Six summary cards and a to-do list, all from live database values."""
+    """v27.2: what needs attention, which applications to open, what is finished. Only this person's work is shown.
+    With ?part=live only the changing part is returned; the page asks for it every minute (static/js/app.js)."""
     db = g.db
     count = lambda sql, *a: db.execute(sql, a).fetchone()[0]
     money_by_currency = lambda rows: [(r[0] or "KES", r[1] or 0) for r in rows if r[1]]
@@ -2129,7 +2132,7 @@ def admin_dashboard():
         start = today - timedelta(days=today.weekday() + 7 * n)
         weeks.append((start, count("SELECT COUNT(*) FROM student_applications WHERE submitted_at>=? AND submitted_at<?",
                                    start.isoformat(), (start + timedelta(days=7)).isoformat())))
-    cards = [
+    cards = [c for c in [
         ("Total Applications", count("SELECT COUNT(*) FROM student_applications WHERE status <> 'Draft'"), None,
          url_for("admin_applications") if can("view_applications") else None),
         ("Applications Awaiting Review", awaiting_review, None,
@@ -2142,17 +2145,20 @@ def admin_dashboard():
          url_for("admin_funding_disbursements", show="awaiting") if can("manage_funding") else None),
         ("University Admissions Awaiting Review", admissions_waiting, None,
          url_for("admin_admissions", status="awaiting") if can("view_applications") else None),
-    ]
+    ] if can("manage_funding") or not c[0].startswith("Funding")]  # v27.2: money is shown only to roles that work with it
     tasks = []
-    def task(perm, n, text, link, action="View"):
+    def task(perm, n, text, link, action="View", since=None):
         if n and (perm is None or can(perm)):
-            tasks.append({"count": n, "text": text, "link": link, "action": action})
+            days = work_steps.days_since(since)
+            tasks.append({"count": n, "text": text, "link": link, "action": action, "days": days, "overdue": days > work_steps.OVERDUE_DAYS})
+    oldest = lambda sql: db.execute(sql).fetchone()[0]
     queue_tasks = {"personal": "applicants' personal information to verify", "id_front": "National ID front sides to review",
                    "id_back": "National ID back sides to review", "documents": "other documents to review",
                    "funding": "funding applications to decide", "admission": "university admission applications to review"}
     for key, text in queue_tasks.items():
-        task(REVIEW_QUEUES[key]["perm"], len(_queue_items(key)), text, url_for("admin_review_queue", queue=key, start=1),
-             "Start review")
+        items = _queue_items(key) if can(REVIEW_QUEUES[key]["perm"]) else []
+        task(REVIEW_QUEUES[key]["perm"], len(items), text, url_for("admin_review_queue", queue=key, start=1),
+             "Start review", items[0]["submitted"] if items else None)
     task("manage_funding", count("""SELECT COUNT(*) FROM provider_contributions WHERE status='Received'
                                     AND verification_status='Unverified'"""),
          "provider contributions to verify", url_for("admin_contributions"), "Review")
@@ -2174,23 +2180,96 @@ def admin_dashboard():
     task("manage_funding", count("""SELECT COUNT(*) FROM application_disbursements WHERE status='Disbursement Pending'
                                     AND approved_by_user_id IS NOT NULL"""),
          "approved payments to record as paid", url_for("admin_funding_disbursements", show="awaiting"), "Record Payment")
-    task("view_applications", count("""SELECT COUNT(*) FROM student_applications WHERE pathway IN ('international','both')
+    # v27.2: these three are offered only to roles that can do them.
+    task("manage_admissions", count("""SELECT COUNT(*) FROM student_applications WHERE pathway IN ('international','both')
                                        AND admission_status IN ('Submitted to University','University Decision Pending')"""),
          "university decisions pending", url_for("admin_admission_decisions"), "Review")
-    task("view_applications", count("SELECT COUNT(*) FROM admission_documents WHERE status='Draft'"),
+    task("issue_admission_documents", count("SELECT COUNT(*) FROM admission_documents WHERE status='Draft'"),
          "admission documents awaiting issue", url_for("admin_admission_documents", status="Draft"), "Review")
-    task("view_applications", count("SELECT COUNT(*) FROM student_applications WHERE admission_status='Preparing University Application'"),
+    task("manage_admissions", count("SELECT COUNT(*) FROM student_applications WHERE admission_status='Preparing University Application'"),
          "applications to send to universities", url_for("admin_admissions", status="Preparing University Application", show="all"), "Open")
     task("message_students", count("SELECT COUNT(DISTINCT student_id) FROM student_messages WHERE sender='student' AND read_at IS NULL"),
-         "students with unread messages", url_for("admin_messages"), "Read")
+         "students with unread messages", url_for("admin_messages"), "Read",
+         oldest("SELECT MIN(created_at) FROM student_messages WHERE sender='student' AND read_at IS NULL"))
     task("message_students", _support_waiting(db, "contact"), "support requests to answer", url_for("admin_support"), "Open")
     task("message_students", _support_waiting(db, "scam"), "scam reports to check", url_for("admin_support", kind="scam"), "Open")
-    notifications = db.execute("SELECT * FROM admin_notifications WHERE is_read = 0 ORDER BY id DESC LIMIT 5").fetchall()
-    unread = count("SELECT COUNT(*) FROM admin_notifications WHERE is_read = 0")
+    tasks.sort(key=lambda t: (not t["overdue"], -t["days"] if t["overdue"] else 0))  # overdue first, then the usual order
+    unread_rows = _visible_notifications()
+    notifications, unread = unread_rows[:5], len(unread_rows)
     cycle = cycles_lib.active_cycle(_all_cycles(), _nairobi_today())
-    return render_template("admin/dashboard.html", cards=cards, figures=figures, weeks=weeks, busiest=max(n for _w, n in weeks), tasks=tasks, notifications=notifications, unread=unread,
+    mine = work_steps.allowed(can)
+    to_open, to_open_total = _applications_to_open(mine)
+    standing = dict(db.execute(f"SELECT step, COUNT(*) FROM (SELECT {work_steps.NEXT_SQL} AS step FROM student_applications a) GROUP BY step").fetchall())
+    group = lambda g_: sum(standing.get(k, 0) for k in work_steps.keys(g_))
+    live = request.args.get("part") == "live"
+    page = render_template("admin/_dashboard_live.html" if live else "admin/dashboard.html", cards=cards, figures=figures, weeks=weeks, busiest=max(n for _w, n in weeks), tasks=tasks, notifications=notifications, unread=unread,
                            active_cycle=cycle, next_cycle=cycles_lib.next_cycle(_all_cycles(), _nairobi_today()),
-                           fmt=cycles_lib.fmt)
+                           fmt=cycles_lib.fmt, to_open=to_open, to_open_total=to_open_total, steps=work_steps.STEPS, waited=work_steps.waited,
+                           overdue_days=work_steps.OVERDUE_DAYS, standing=[
+                               ("Needs action by staff", group(work_steps.ACTION), "action"), ("Waiting for others", group(work_steps.WAITING), "waiting"),
+                               ("Completed", group(work_steps.FINISHED), "finished")],
+                           done=_recent_work(), abilities=[text for perm, text in work_steps.ABILITIES if can(perm)],
+                           not_allowed=[text for perm, text in work_steps.ABILITIES if not can(perm)])
+    response = app.make_response(page)
+    response.headers["Cache-Control"] = "private, no-store"
+    if live:
+        response.headers["X-Dashboard"] = "live"  # tells the page that this is not the login form
+    return response
+
+
+def _applications_to_open(steps, limit=8):
+    """(the applications that wait longest for a step in ``steps``, how many there are)."""
+    if not steps:
+        return [], 0
+    inside = f"""SELECT a.id, a.reference, a.pathway, s.full_name, {work_steps.NEXT_SQL} AS step, {work_steps.SINCE_SQL} AS since
+                 FROM student_applications a JOIN students s ON s.id=a.student_id"""
+    marks = ",".join("?" * len(steps))
+    total = g.db.execute(f"SELECT COUNT(*) FROM ({inside}) WHERE step IN ({marks})", steps).fetchone()[0]
+    rows = g.db.execute(f"SELECT * FROM ({inside}) WHERE step IN ({marks}) ORDER BY since, id LIMIT ?", (*steps, limit)).fetchall()
+    return [dict(r, type=pathways.pathway_label(r["pathway"]), link=_step_link(r["id"], r["step"]), days=work_steps.days_since(r["since"])) for r in rows], total
+
+
+def _step_link(application_id, step):
+    where = work_steps.STEPS[step][5] or ""
+    if where == "admission":
+        return url_for("admin_admission_detail", application_id=application_id)
+    return url_for("admin_application_detail", application_id=application_id) + where
+
+
+WORK_WORDS = {"document_reviewed": "Document reviewed", "verification_status_changed": "Verification recorded", "funding_status_changed": "Funding decision recorded",
+              "admission_status_changed": "Admission step recorded", "status_changed": "Application status changed", "university_submission_recorded": "Sent to the university",
+              "university_letter_uploaded": "Admission letter uploaded", "admission_assessment": "Admission assessed", "visa_progress": "Visa progress recorded",
+              "admin_note_added": "Note added", "funding_allocated": "Funding allocated", "travel_status_updated": "Passport and visa progress recorded"}
+
+
+def _recent_work(days=7):
+    """What the signed-in person did in the last days: (number, the latest five). Nobody sees the work of others here."""
+    marks = ",".join("?" * len(WORK_WORDS))
+    inside = f"""FROM application_audit_log l JOIN student_applications a ON a.id=l.application_id
+                 WHERE l.actor_user_id=? AND l.created_at>=datetime('now',?) AND l.action IN ({marks})"""
+    args = (session["user_id"], f"-{days} days", *WORK_WORDS)
+    rows = g.db.execute(f"SELECT l.action, l.created_at, a.id, a.reference {inside} ORDER BY l.id DESC LIMIT 5", args).fetchall()
+    return {"count": g.db.execute(f"SELECT COUNT(*) {inside}", args).fetchone()[0], "rows": [dict(r, text=WORK_WORDS[r["action"]]) for r in rows]}
+
+
+def _may_open(link):
+    """Whether the signed-in role may open one of our own addresses."""
+    if not link:
+        return True
+    path = link.split("#")[0].split("?")[0]
+    try:
+        endpoint = app.url_map.bind("").match(path, method="GET")[0]
+    except Exception:
+        return False
+    needed = getattr(app.view_functions[endpoint], "needs_permission", None)
+    return needed is None or can(needed)
+
+
+def _visible_notifications():
+    """Unread notifications about pages that the signed-in role may open, the newest first."""
+    rows = g.db.execute("SELECT * FROM admin_notifications WHERE is_read=0 ORDER BY id DESC LIMIT 500").fetchall()
+    allowed = {}
+    return [r for r in rows if allowed.setdefault((r["link"] or "").split("#")[0], _may_open(r["link"]))]
 
 
 # Applications with allocated money that has not yet been paid (paid = Disbursed; failed/reversed are not paid).
@@ -5741,6 +5820,10 @@ def change_password():
 # ADMIN: centralized application review, bank verification, funding pools,
 # allocations, disbursements, reports, audit logs and staff roles.
 # =======================================================================
+APPLICATION_SORTS = {"changed": ("Changed last", "updated_at DESC, id DESC"), "waiting": ("Waiting longest", "since, id"),
+                     "newest": ("Submitted last", "submitted_at DESC, id DESC"), "name": ("Student name", "full_name COLLATE NOCASE, id")}
+
+
 @app.route("/admin/applications")
 @permission_required("view_applications")
 def admin_applications():
@@ -5756,7 +5839,8 @@ def admin_applications():
     verification = a.get("verification", "")
     funding_decision = a.get("funding", "")
     disbursement = a.get("disbursement", "")
-    sql = """SELECT a.*, s.full_name, s.country AS student_country, u.email, un.name AS university_name,
+    view, sort = a.get("view", ""), a.get("sort", "")
+    sql = f"""SELECT a.*, {work_steps.NEXT_SQL} AS step, {work_steps.SINCE_SQL} AS since, s.full_name, s.country AS student_country, u.email, un.name AS university_name,
                     un.country AS university_country, b.review_status AS bank_review_status, c.name AS cycle_name
              FROM student_applications a JOIN students s ON s.id=a.student_id
              JOIN users u ON u.id=s.user_id
@@ -5796,7 +5880,15 @@ def admin_applications():
         sql += " AND a.funding_status=?"; args.append(disbursement)
     if q:
         sql += " AND (s.full_name LIKE ? OR a.reference LIKE ? OR u.email LIKE ?)"; args += [f"%{q}%"] * 3
-    rows = g.db.execute(sql + " ORDER BY a.updated_at DESC LIMIT 500", args).fetchall()
+    if view in (work_steps.ACTION, work_steps.WAITING, work_steps.FINISHED):
+        chosen = work_steps.keys(view)
+        sql = f"SELECT * FROM ({sql}) WHERE step IN ({','.join('?' * len(chosen))})"; args += chosen
+    else:
+        sql = f"SELECT * FROM ({sql})"
+    if sort not in APPLICATION_SORTS:
+        sort = "waiting" if view == work_steps.ACTION else "changed"
+    rows = g.db.execute(f"{sql} ORDER BY {APPLICATION_SORTS[sort][1]} LIMIT 500", args).fetchall()
+    rows = [dict(r, days=work_steps.days_since(r["since"])) for r in rows]
     countries = [r[0] for r in g.db.execute(
         "SELECT DISTINCT un.country FROM student_applications a JOIN universities un ON un.id=a.university_id ORDER BY 1")]
     applicant_countries = [r[0] for r in g.db.execute(
@@ -5805,7 +5897,8 @@ def admin_applications():
     universities_used = g.db.execute(
         """SELECT DISTINCT un.id, un.name FROM student_applications a JOIN universities un ON un.id=a.university_id
            ORDER BY un.name COLLATE NOCASE""").fetchall()
-    return render_template("applications/admin_list.html", applications=rows, q=q, status=status, country=country,
+    return render_template("applications/admin_list.html", view=view, sort=sort, sorts=[(k, v[0]) for k, v in APPLICATION_SORTS.items()], steps=work_steps.STEPS,
+                           waited=work_steps.waited, overdue_days=work_steps.OVERDUE_DAYS, applications=rows, q=q, status=status, country=country,
                            bank=bank, statuses=funding.APPLICATION_STATUSES, countries=countries,
                            bank_statuses=banking.REVIEW_STATUSES, pathway=pathway,
                            pathway_options=[(c, pathways.PATHWAYS[c]["short"]) for c in pathways.PATHWAY_ORDER],
@@ -5826,7 +5919,7 @@ def admin_applications():
 
 
 def _admin_application_record(application_id):
-    return g.db.execute("""SELECT a.*, s.full_name, s.phone AS student_phone, u.email,
+    return g.db.execute(f"""SELECT a.*, {work_steps.NEXT_SQL} AS step, s.full_name, s.phone AS student_phone, u.email,
                                   un.name AS university_name, un.country AS university_country,
                                   o.title AS opportunity_title
                            FROM student_applications a JOIN students s ON s.id=a.student_id
@@ -6404,7 +6497,7 @@ def _render_admin_application(record, revealed_number=None):
     document_history = db.execute("SELECT * FROM application_document_history WHERE application_id=? ORDER BY id DESC",
                                   (application_id,)).fetchall()
     return render_template(
-        "applications/admin_detail.html", money=money, allocations=allocations, document_history=document_history,
+        "applications/admin_detail.html", next_step=work_steps.STEPS[record["step"]], next_link=_step_link(application_id, record["step"]), money=money, allocations=allocations, document_history=document_history,
         awaiting_cents=money["allocated"] - money["disbursed"] - money["pending"], application=record, groups=groups, extra=extra, documents=docs,
         notes=notes, audit=audit, history=history, revisions=revisions,
         checklist=_doc_checklist(record, data), bank=bank, bank_audit=bank_audit,
@@ -8972,7 +9065,8 @@ def admin_send_notification():
 @app.route("/admin/notifications/mark-read", methods=["POST"])
 @admin_required
 def admin_notifications_mark_read():
-    g.db.execute("UPDATE admin_notifications SET is_read=1 WHERE is_read=0")
+    # v27.2: only the ones this person could see, so nobody clears the notifications of another role.
+    g.db.executemany("UPDATE admin_notifications SET is_read=1 WHERE id=?", [(r["id"],) for r in _visible_notifications()])
     g.db.commit()
     return redirect(url_for("admin_dashboard"))
 

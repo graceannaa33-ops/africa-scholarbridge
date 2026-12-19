@@ -345,5 +345,39 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!box.hasAttribute("aria-label")) box.setAttribute("aria-label", "Table, scroll sideways for more");
     });
   }
+  // v27.2: the staff dashboard brings itself up to date every minute while it is being looked at.
+  var live = document.querySelector("[data-live]");
+  if (live && window.fetch) {
+    var said = document.querySelector("[data-live-status]"), last = null, stopped = false, busy = false;
+    var tell = function (text) { if (said) said.textContent = text; };
+    var clock = function () { return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+    var key = function (el) { return el && (el.getAttribute("href") || "") + "|" + el.textContent.replace(/[\d,\s]+/g, " ").trim(); };
+    var update = function () {
+      if (stopped || busy || document.hidden || live.querySelector(".asb-submitting")) return;
+      busy = true;
+      fetch(live.getAttribute("data-live"), { credentials: "same-origin", cache: "no-store" }).then(function (r) {
+        if (!r.headers.get("X-Dashboard")) {
+          if (r.ok) { stopped = true; tell("You are logged out. Reload this page to log in again."); } else { tell("The figures could not be updated. Trying again soon."); }
+          return null;
+        }
+        return r.text();
+      }).then(function (html) {
+        busy = false;
+        if (html === null) return;
+        if (html !== last) {
+          var open = {}, focused = live.contains(document.activeElement) ? key(document.activeElement) : null;
+          live.querySelectorAll("details[data-keep]").forEach(function (d) { open[d.getAttribute("data-keep")] = d.open; });
+          live.innerHTML = html;  // our own page, made by the same template
+          live.querySelectorAll("details[data-keep]").forEach(function (d) { d.open = !!open[d.getAttribute("data-keep")]; });
+          if (focused) Array.prototype.some.call(live.querySelectorAll("a, button, summary"), function (el) { if (key(el) === focused) { el.focus({ preventScroll: true }); return true; } return false; });
+          last = html;
+        }
+        tell("Updated automatically at " + clock() + ".");
+      }).catch(function () { busy = false; tell("No connection. The figures may be old."); });
+    };
+    tell("This page updates itself every minute.");
+    setInterval(update, 60000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) update(); });
+  }
   reachTables(); window.addEventListener("resize", reachTables);
 });

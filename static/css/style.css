@@ -268,3 +268,16 @@ section[id], div[id^="doc-"] { scroll-margin-top: 6rem; }
 code { color: #A11D55; }
 .table-responsive:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .table-responsive { position: relative; }
+
+/* 13 ---- v27.2: staff dashboard ---------------------------------------------------------------------- */
+.asb-overdue { border-left: 4px solid var(--red) !important; }
+.asb-open-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: .35rem 1rem; align-items: center; padding: .75rem 1.1rem; }
+.asb-stand { display: flex; justify-content: space-between; align-items: center; min-height: 44px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; } .asb-stand:hover { color: var(--royal-dark); text-decoration: underline; }
+.asb-stand strong { font: 750 1.15rem/1 var(--display); color: var(--navy); font-variant-numeric: tabular-nums; }
+.asb-side-group > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding-right: .75rem; border-radius: .45rem; }
+.asb-side-group > summary::-webkit-details-marker { display: none; } .asb-side-group > summary::after { content: ""; width: .45rem; height: .45rem; border-right: 2px solid #8FA3C9; border-bottom: 2px solid #8FA3C9; transform: rotate(-45deg); }
+.asb-side-group[open] > summary::after { transform: rotate(45deg); } .asb-side-group > summary:hover { background: rgba(255, 255, 255, .07); } .asb-side-group .asb-sidebar-title { margin: 0 0 0 .75rem; }
+.asb-tabs-scroll { overflow-x: auto; overflow-y: hidden; }
+#decisions, #documents, #bank, #funding { scroll-margin-top: 84px; }
+@media (max-width: 575.98px) { .asb-open-row { grid-template-columns: minmax(0, 1fr); } .asb-open-row .btn, .asb-tasks .btn { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; } }
+@media (max-width: 575.98px) { .asb-stack, .asb-stack tbody, .asb-stack tr, .asb-stack td { display: block; width: 100%; } .asb-stack thead { display: none; } .asb-stack tr { padding: .75rem 1rem; border-bottom: 1px solid var(--line); } .asb-stack td { border: 0; padding: .12rem 0; text-align: left !important; background: none; } .asb-stack td .btn { width: 100%; margin-top: .4rem; } }

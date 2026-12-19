@@ -1,7 +1,7 @@
-Africa ScholarBridge v27.1 - test run of 18 December 2026
-Command: python -W ignore -m unittest discover -s tests   (Python 3.11.15, Linux), run in the unpacked ZIP
-Result:  Ran 447 tests - OK (0 failures, 0 errors, 0 skipped)
-Before, v26.2: Ran 366 tests - OK
+Africa ScholarBridge v27.2 - test run of 19 December 2026
+Command: python -W ignore -m unittest discover -s tests   (Python 3.11.15, Linux), run in a clean copy of the commit
+Result:  Ran 464 tests - OK (0 failures, 0 errors, 0 skipped)
+Before, v27.1: Ran 447 tests - OK
 
 PASS  test_application_document_requirements.DocumentPolicyTests.test_catalogue_has_national_id_and_no_academic_record
 PASS  test_application_document_requirements.DocumentPolicyTests.test_invalid_extension_is_rejected
@@ -326,6 +326,23 @@ PASS  test_v271_replacement.ReplacementTests.test_no_public_page_offers_a_visa_p
 PASS  test_v271_replacement.ReplacementTests.test_no_retired_address_answers_anybody
 PASS  test_v271_replacement.ReplacementTests.test_the_code_of_the_payment_service_is_gone
 PASS  test_v271_replacement.ReplacementTests.test_the_earlier_records_page_only_reads
+PASS  test_v272_dashboard.DashboardTests.test_attention_comes_first_and_overdue_work_is_marked
+PASS  test_v272_dashboard.DashboardTests.test_every_role_sees_its_own_work_and_every_link_opens
+PASS  test_v272_dashboard.DashboardTests.test_live_part
+PASS  test_v272_dashboard.DashboardTests.test_looking_changes_nothing
+PASS  test_v272_dashboard.DashboardTests.test_my_completed_work_is_only_mine
+PASS  test_v272_dashboard.DashboardTests.test_notifications_follow_the_role_and_nobody_clears_those_of_others
+PASS  test_v272_dashboard.DashboardTests.test_support_is_not_offered_decisions
+PASS  test_v272_dashboard.DashboardTests.test_the_numbers_are_the_ones_in_the_database
+PASS  test_v272_dashboard.DashboardTests.test_the_three_places_agree
+PASS  test_v272_dashboard.ListAndMenuTests.test_filters_work_together_with_the_view
+PASS  test_v272_dashboard.ListAndMenuTests.test_only_the_part_of_the_menu_in_use_is_open
+PASS  test_v272_dashboard.ListAndMenuTests.test_sorting
+PASS  test_v272_dashboard.StepTests.test_a_combined_application_waiting_for_money_still_shows_its_university_work
+PASS  test_v272_dashboard.StepTests.test_every_step_is_complete
+PASS  test_v272_dashboard.StepTests.test_funding_application_from_start_to_queue
+PASS  test_v272_dashboard.StepTests.test_university_application
+PASS  test_v272_dashboard.StepTests.test_waiting_time
 PASS  test_v27_admission_letters.AccessTests.test_forms_need_the_token
 PASS  test_v27_admission_letters.AccessTests.test_only_the_student_and_authorised_staff
 PASS  test_v27_admission_letters.AccessTests.test_receipt

@@ -107,3 +107,15 @@ Settings > **Earlier records** shows funding applications, documents, visa reque
 - My account > Two-step login: set it up, keep the recovery codes.
 - Settings > Email delivery: "Not certain" needs a decision by a person. [What each status means](PRODUCTION_CONFIGURATION.md#email).
 - Settings > Backups (Super Admin): download one every week.
+
+
+## The dashboard (v27.2)
+
+- **Needs attention**: your work, overdue first. Overdue means waiting more than 3 days (`OVERDUE_DAYS` in `work_steps.py`).
+- **Applications that need action**: the ones that wait longest. The button opens the right place.
+- **Where all applications stand**: needs action, waiting for others, completed. Press a line to see the list.
+- **Your completed work**: what you recorded in the last 7 days. Others do not see it.
+- **What you can do**: the work of your role, and what other staff do.
+- **Totals and weekly figures** are folded at the bottom. Money appears only for finance roles.
+
+The page updates itself every minute. It never extends your login and never approves anything. "Mark all read" clears only the notifications that your role can see. In **Applications**, use the tabs, search, filters and "Sort by".

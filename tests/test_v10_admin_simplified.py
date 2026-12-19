@@ -55,6 +55,9 @@ class ApplicationScreensTests(V5Base):
         admin.post(f"/admin/applications/{row['id']}", {"action": "verification_status", "component_status": "Verified"})
         self.assertIn("Record the funding decision", page())
         verify_and_approve(admin, row["id"])
+        self.assertIn("documents that are waiting", page())  # v27.2: unreviewed documents are work for staff, so they come first
+        for (doc,) in [tuple(r) for r in tpw._db().execute("SELECT id FROM application_documents WHERE application_id=? AND status='Pending Review'", (row["id"],))]:
+            admin.post(f"/admin/applications/{row['id']}", {"action": "document", "document_id": str(doc), "document_status": "Verified"})
         self.assertIn("funding queue", page())  # v11: allocation runs from the chronological queue
         detail = admin.get(f"/admin/applications/{row['id']}").get_data(as_text=True)
         self.assertIn("Application answers", detail)

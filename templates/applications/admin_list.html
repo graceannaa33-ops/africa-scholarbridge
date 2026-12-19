@@ -4,13 +4,17 @@
 <div class="container py-4">
   <h1 class="h3 fw-bold">Applications</h1>
   {% include 'admin/_nav.html' %}
-  {% set quick = [('', 'All'), ('awaiting_review', 'To review & verify'), ('corrections', 'Waiting for student'), ('funding_decision', 'Funding decision needed')] %}
-  <ul class="nav nav-tabs small mb-3" aria-label="Quick views">
-    {% for value, text in quick %}<li class="nav-item"><a class="nav-link {{ 'active' if status == value and not disbursement }}" href="{{ url_for('admin_applications', status=value or None) }}">{{ text }}</a></li>{% endfor %}
+  {% set quick = [('', 'awaiting_review', 'To review & verify'), ('', 'corrections', 'Waiting for student'), ('', 'funding_decision', 'Funding decision needed')] %}
+  <div class="asb-tabs-scroll"><ul class="nav nav-tabs small mb-3 flex-nowrap text-nowrap" aria-label="Quick views">
+    <li class="nav-item"><a class="nav-link {{ 'active' if not view and not status and not disbursement }}" href="{{ url_for('admin_applications') }}">All</a></li>
+    <li class="nav-item"><a class="nav-link {{ 'active' if view == 'action' }}" href="{{ url_for('admin_applications', view='action') }}">Needs action</a></li>
+    {% for _v, value, text in quick %}<li class="nav-item"><a class="nav-link {{ 'active' if status == value and not disbursement and not view }}" href="{{ url_for('admin_applications', status=value) }}">{{ text }}</a></li>{% endfor %}
     <li class="nav-item"><a class="nav-link {{ 'active' if disbursement == 'awaiting' }}" href="{{ url_for('admin_applications', disbursement='awaiting') }}">Approved — to be paid</a></li>
-  </ul>
+    <li class="nav-item"><a class="nav-link {{ 'active' if view == 'waiting' }}" href="{{ url_for('admin_applications', view='waiting') }}">Waiting for others</a></li>
+    <li class="nav-item"><a class="nav-link {{ 'active' if view == 'finished' }}" href="{{ url_for('admin_applications', view='finished') }}">Completed</a></li>
+  </ul></div>
   {% set more_active = university_id or country or applicant_country or verification or funding_decision or (disbursement and disbursement != 'awaiting') or bank %}
-  <form class="row g-2 mb-3" role="search" aria-label="Filter applications">
+  <form class="row g-2 mb-3" role="search" aria-label="Filter applications">{% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
     {% macro sel(id, name, label, current, options, any_label) -%}
     <div class="col-6 col-md-3 col-xl-2"><label class="form-label small mb-0" for="{{ id }}">{{ label }}</label><select id="{{ id }}" class="form-select form-select-sm" name="{{ name }}"><option value="">{{ any_label }}</option>
       {% for value, text in options %}<option value="{{ value }}" {{ 'selected' if current|string == value|string }}>{{ text }}</option>{% endfor %}</select></div>
@@ -19,6 +23,7 @@
     {{ sel('ap', 'pathway', 'Application type', pathway, pathway_options, 'All types') }}
     {{ sel('acy', 'cycle', 'Cycle', cycle_id, [('none', 'Not yet associated')] + cycle_options, 'All cycles') }}
     {{ sel('as', 'status', 'Status', status, [('awaiting_review', 'To review & verify'), ('corrections', 'Waiting for student'), ('funding_decision', 'Funding decision needed')] + status_options, 'All statuses') }}
+    <div class="col-6 col-md-3 col-xl-2"><label class="form-label small mb-0" for="aso">Sort by</label><select id="aso" class="form-select form-select-sm" name="sort" data-auto-submit>{% for value, text in sorts %}<option value="{{ value }}" {{ 'selected' if sort == value }}>{{ text }}</option>{% endfor %}</select></div>
     <div class="col-6 col-md-3 col-xl-2 d-flex align-items-end gap-2"><button class="btn btn-sm btn-primary">Filter</button><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_applications') }}">Clear</a></div>
     <details class="col-12" {{ 'open' if more_active }}><summary class="small">More filters</summary>
       <div class="row g-2 mt-1">
@@ -32,15 +37,15 @@
       </div>
     </details>
   </form>
-  <p class="small text-muted">{{ applications|length }} application{{ '' if applications|length == 1 else 's' }} shown (most recent 500).</p>
-  <div class="table-responsive card asb-card"><table class="table table-hover align-middle mb-0">
+  <p class="small text-muted">{{ applications|length }} application{{ '' if applications|length == 1 else 's' }} shown{% if applications|length == 500 %} (the first 500; use the filters to find others){% endif %}.</p>
+  <div class="table-responsive card asb-card"><table class="table table-hover align-middle mb-0 asb-stack">
     <thead><tr><th>Applicant</th><th>Reference</th><th>Type</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
     <tbody>{% for a in applications %}<tr>
       <td class="fw-semibold">{{ a.full_name }}</td>
-      <td class="small">{{ a.reference }}</td>
+      <td class="small">{{ a.reference }}{% if steps[a.step][0] == 'action' %}<div class="{{ 'text-danger fw-semibold' if a.days > overdue_days else 'text-muted' }}">Waiting {{ waited(a.days) }}</div>{% endif %}</td>
       <td class="small">{{ pathway_label(a.pathway) }}</td>
-      <td><span class="badge asb-status asb-status-{{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span></td>
-      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_application_detail', application_id=a.id) }}">Review</a></td></tr>
+      <td><span class="badge asb-status asb-status-{{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span><div class="small mt-1" data-row-step="{{ a.step }}">{{ steps[a.step][2] }}</div></td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_application_detail', application_id=a.id) }}">{{ 'Review' if steps[a.step][0] == 'action' else 'Open' }}<span class="visually-hidden"> {{ a.full_name }}</span></a></td></tr>
     {% else %}<tr><td colspan="5" class="text-center text-muted">No applications found.</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>

@@ -6,42 +6,7 @@
     <h1 class="h3 fw-bold">Dashboard</h1>
     <span class="small text-muted">{% if active_cycle %}{{ active_cycle.name }} open until {{ fmt(active_cycle.closes_on) }}{% elif next_cycle %}Applications closed · next cycle opens {{ fmt(next_cycle.opens_on) }}{% else %}Applications closed{% endif %}</span>
   </div>
-
-  <div class="row g-3 mb-4">
-    {% for label, number, amounts, link in cards %}
-    <div class="col-6 col-md-4 col-xl-2">
-      {% if link %}<a class="asb-stat" href="{{ link }}" data-admin-card>{% else %}<div class="asb-stat" data-admin-card>{% endif %}
-        <div class="asb-stat-value">{% if amounts is none %}{{ number }}{% elif amounts %}{% for c, v in amounts %}<div{% if not loop.first %} class="fs-6"{% endif %}>{{ format_amount(v, c) }}</div>{% endfor %}{% else %}0{% endif %}</div>
-        <div class="asb-stat-label">{{ label }}</div>
-      {% if link %}</a>{% else %}</div>{% endif %}
-    </div>
-    {% endfor %}
-  </div>
-
-  <div class="asb-figures mb-4" aria-label="Totals">{% for label, number, link in figures %}{% if link %}<a href="{{ link }}" data-admin-figure>{% else %}<div data-admin-figure>{% endif %}<span>{{ label }}</span><strong>{{ '{:,}'.format(number) }}</strong>{% if link %}</a>{% else %}</div>{% endif %}{% endfor %}</div>
-
-  <div class="row g-4">
-    <div class="col-lg-7">
-      <h2 class="h5 fw-bold">To do</h2>
-      {% if tasks %}
-      <ul class="list-group asb-tasks">
-        {% for t in tasks %}
-        <li class="list-group-item" data-admin-task><span><span class="asb-task-count">{{ t.count }}</span> {{ t.text }}</span>
-          <a class="btn btn-sm btn-outline-primary" href="{{ t.link }}">{{ t.action }}</a></li>
-        {% endfor %}
-      </ul>
-      {% else %}<p class="text-muted">Nothing is waiting for you.</p>{% endif %}
-    </div>
-    <div class="col-lg-5">
-      <div class="d-flex justify-content-between align-items-center"><h2 class="h5 fw-bold mb-2">New notifications{% if unread %} <span class="badge text-bg-warning">{{ unread }}</span>{% endif %}</h2>
-        {% if unread %}<form method="POST" action="{{ url_for('admin_notifications_mark_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-link">Mark all read</button></form>{% endif %}</div>
-      {% for n in notifications %}<div class="border-bottom py-2 small">{% if n.link %}<a href="{{ n.link }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}<div class="text-muted">{{ (n.created_at or '')[:16] }}</div></div>
-      {% else %}<p class="text-muted small">No new notifications.</p>{% endfor %}
-    </div>
-  </div>
-
-  <section class="card asb-card mt-4"><div class="card-body"><h2 class="h5 fw-bold">Applications submitted, last 8 weeks</h2>
-    {% if busiest %}<div class="asb-weeks">{% for start, n in weeks %}<div class="asb-week"><div class="asb-week-bar" aria-hidden="true"><span style="height:{{ (100 * n / busiest)|round|int }}%"></span></div><b>{{ n }}</b>{{ start.strftime('%d %b') }}</div>{% endfor %}</div>
-    {% else %}<p class="text-muted mb-0">No applications were submitted in this period.</p>{% endif %}</div></section>
+  <div data-live="{{ url_for('admin_dashboard', part='live') }}">{% include 'admin/_dashboard_live.html' %}</div>
+  <p class="small text-muted mt-3 mb-0" data-live-status role="status"></p>
 </div>
 {% endblock %}

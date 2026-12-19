@@ -2,7 +2,7 @@
 
 A Flask website where African students apply for education funding, university placement, or both, and read about universities and scholarships worldwide.
 
-Current version: **v27.1** — what changed: [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md), test run: [TEST_RESULTS.txt](TEST_RESULTS.txt).
+Current version: **v27.2** — what changed: [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md), test run: [TEST_RESULTS.txt](TEST_RESULTS.txt).
 
 ## Start it on Windows
 
@@ -44,6 +44,7 @@ Other files in `docs/` describe earlier versions.
 - `funding.py`, `allocation.py`, `banking.py`, `bank_security.py` money and encrypted bank details
 - `travel_check.py`, `travel_ocr.py` check of uploaded passports and visas
 - `admission_letters.py`, `letter_reader.py` letters from universities and visa progress
+- `work_steps.py` what has to happen next with an application, and which role can do it
 - `admin_mfa.py` two-step login · `backup_crypto.py` encryption of backups
 - `email_lib.py`, `outbox.py`, `welcome_email.py` email · `seo.py` page titles, sitemap, robots.txt, structured data
 - `create_admin.py`, `backup_data.py`, `restore_data.py`, `check_production.py` tools for the command line

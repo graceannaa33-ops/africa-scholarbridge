@@ -1,0 +1,73 @@
+{#- The changing part of the dashboard. The page replaces it every minute; details keep their state by data-keep. -#}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="mb-4" aria-labelledby="todo-title" data-attention>
+      <h2 class="h5 fw-bold" id="todo-title">Needs attention</h2>
+      {% if tasks %}
+      <p class="small text-muted mb-2">To do now, the overdue work first. Overdue means waiting more than {{ overdue_days }} days.</p>
+      <ul class="list-group asb-tasks">
+        {% for t in tasks %}
+        <li class="list-group-item {{ 'asb-overdue' if t.overdue }}" data-admin-task><span><span class="asb-task-count">{{ t.count }}</span> {{ t.text }}{% if t.overdue %} <span class="badge text-bg-danger" data-overdue>Overdue, {{ t.days }} days</span>{% endif %}</span>
+          <a class="btn btn-sm btn-{{ 'primary' if loop.first else 'outline-primary' }}" href="{{ t.link }}">{{ t.action }}<span class="visually-hidden">: {{ t.text }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="card asb-card"><div class="card-body" data-nothing><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i> Nothing is waiting for you.</div></div>{% endif %}
+    </section>
+
+    {% if to_open %}<section class="mb-4" aria-labelledby="open-title" data-to-open>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h2 class="h5 fw-bold mb-0" id="open-title">Applications that need action</h2>
+        <a class="small" href="{{ url_for('admin_applications', view='action') }}">See all</a></div>
+      <ul class="list-group">
+        {% for a in to_open %}{% set step = steps[a.step] %}
+        <li class="list-group-item asb-open-row {{ 'asb-overdue' if a.days > overdue_days }}" data-open-application="{{ a.reference }}" data-step="{{ a.step }}">
+          <div class="asb-open-who"><a class="fw-semibold" href="{{ url_for('admin_application_detail', application_id=a.id) }}">{{ a.full_name }}</a><div class="small text-muted">{{ a.type }} · {{ a.reference }}</div></div>
+          <div class="asb-open-what">{{ step[2] }}<div class="small {{ 'text-danger fw-semibold' if a.days > overdue_days else 'text-muted' }}">Waiting {{ waited(a.days) }}</div></div>
+          <a class="btn btn-sm btn-outline-primary" href="{{ a.link }}">{{ step[4] }}<span class="visually-hidden">: {{ a.full_name }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% if to_open_total > to_open|length %}<p class="small text-muted mt-2 mb-0">The {{ to_open|length }} that wait longest, of {{ to_open_total }}.</p>{% endif %}
+    </section>{% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <section class="card asb-card mb-4" aria-labelledby="stand-title"><div class="card-body">
+      <h2 class="h6 fw-bold" id="stand-title">Where all applications stand</h2>
+      {% for label, n, view in standing %}<a class="asb-stand" href="{{ url_for('admin_applications', view=view) }}" data-standing="{{ view }}"><span>{{ label }}</span><strong>{{ '{:,}'.format(n) }}</strong></a>{% endfor %}
+    </div></section>
+
+    <section class="card asb-card mb-4" aria-labelledby="done-title" data-done><div class="card-body">
+      <h2 class="h6 fw-bold" id="done-title">Your completed work, last 7 days</h2>
+      {% if done.count %}<p class="mb-2"><strong>{{ done.count }}</strong> step{{ '' if done.count == 1 else 's' }} recorded</p>
+      {% for r in done.rows %}<div class="small border-top py-1">{{ r.text }} · <a href="{{ url_for('admin_application_detail', application_id=r.id) }}">{{ r.reference }}</a></div>{% endfor %}
+      {% else %}<p class="small text-muted mb-0">Nothing recorded yet.</p>{% endif %}
+    </div></section>
+
+    <section class="mb-4" aria-labelledby="note-title">
+      <div class="d-flex justify-content-between align-items-center"><h2 class="h6 fw-bold mb-2" id="note-title">New notifications{% if unread %} <span class="badge text-bg-warning">{{ unread }}</span>{% endif %}</h2>
+        {% if unread %}<form method="POST" action="{{ url_for('admin_notifications_mark_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-link">Mark all read</button></form>{% endif %}</div>
+      {% for n in notifications %}<div class="border-bottom py-2 small" data-notification>{% if n.link %}<a href="{{ n.link }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}<div class="text-muted">{{ (n.created_at or '')[:16] }}</div></div>
+      {% else %}<p class="text-muted small">No new notifications.</p>{% endfor %}
+    </section>
+
+    <details class="card asb-card" data-keep="role" data-role-panel><summary class="card-body fw-semibold">What you can do as {{ admin_role }}</summary><div class="card-body pt-0 small">
+      <ul class="ps-3 mb-2" data-can>{% for text in abilities %}<li>{{ text }}</li>{% endfor %}</ul>
+      {% if not_allowed %}<p class="mb-1 text-muted">Other staff do this:</p><ul class="ps-3 mb-0 text-muted" data-cannot>{% for text in not_allowed %}<li>{{ text }}</li>{% endfor %}</ul>{% endif %}</div></details>
+  </div>
+</div>
+
+<details class="card asb-card mt-2" data-keep="totals"><summary class="card-body fw-semibold">Totals and weekly figures</summary><div class="card-body pt-0">
+  <div class="row g-3 mb-4">
+    {% for label, number, amounts, link in cards %}
+    <div class="col-6 col-md-4 col-xl-2">
+      {% if link %}<a class="asb-stat" href="{{ link }}" data-admin-card>{% else %}<div class="asb-stat" data-admin-card>{% endif %}
+        <div class="asb-stat-value">{% if amounts is none %}{{ number }}{% elif amounts %}{% for c, v in amounts %}<div{% if not loop.first %} class="fs-6"{% endif %}>{{ format_amount(v, c) }}</div>{% endfor %}{% else %}0{% endif %}</div>
+        <div class="asb-stat-label">{{ label }}</div>
+      {% if link %}</a>{% else %}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="asb-figures mb-4" role="group" aria-label="Totals">{% for label, number, link in figures %}{% if link %}<a href="{{ link }}" data-admin-figure>{% else %}<div data-admin-figure>{% endif %}<span>{{ label }}</span><strong>{{ '{:,}'.format(number) }}</strong>{% if link %}</a>{% else %}</div>{% endif %}{% endfor %}</div>
+  <h2 class="h6 fw-bold">Applications submitted, last 8 weeks</h2>
+  {% if busiest %}<div class="asb-weeks">{% for start, n in weeks %}<div class="asb-week"><div class="asb-week-bar" aria-hidden="true"><span style="height:{{ (100 * n / busiest)|round|int }}%"></span></div><b>{{ n }}</b>{{ start.strftime('%d %b') }}</div>{% endfor %}</div>
+  {% else %}<p class="text-muted mb-0">No applications were submitted in this period.</p>{% endif %}
+</div></details>
