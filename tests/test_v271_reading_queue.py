@@ -1,4 +1,4 @@
-"""v27.1: no more than two scans are read at once."""
+"""v27.1: scans are read in turn (v27.4: one at a time, or two with SCANS_AT_ONCE=2)."""
 import io
 import os
 import sys
@@ -19,7 +19,7 @@ import reading_queue  # noqa: E402
 
 
 class QueueTests(unittest.TestCase):
-    def test_two_at_once_and_everybody_gets_a_turn(self):
+    def test_in_turn_and_everybody_gets_a_turn(self):
         now, most, done, lock = [0], [0], [0], threading.Lock()
 
         def work():
@@ -29,9 +29,9 @@ class QueueTests(unittest.TestCase):
                 time.sleep(.05)
                 with lock:
                     now[0] -= 1; done[0] += 1
-        threads = [threading.Thread(target=work) for _ in range(8)]
+        threads = [threading.Thread(target=work) for _ in range(reading_queue.IN_LINE)]
         [t.start() for t in threads]; [t.join() for t in threads]
-        self.assertEqual((most[0], done[0]), (2, 8))
+        self.assertEqual((most[0], done[0]), (reading_queue.AT_ONCE, reading_queue.IN_LINE))
 
     def test_a_failure_gives_the_place_back(self):
         for _ in range(5):
@@ -44,7 +44,8 @@ class QueueTests(unittest.TestCase):
         before = [tuple(r) for r in [_one("SELECT COUNT(*), MAX(id) FROM application_documents WHERE application_id=?", (app_id,))]]
         _c, _e2, sent = student()
         admin = make_admin("Reviewer")
-        with mock.patch.object(reading_queue, "WAIT_SECONDS", .05), reading_queue.turn(1), reading_queue.turn(1):
+        with mock.patch.object(reading_queue, "AT_ONCE", 1), mock.patch.object(reading_queue, "_slots", threading.BoundedSemaphore(1)), \
+                mock.patch.object(reading_queue, "WAIT_SECONDS", .05), reading_queue.turn(1):
             client.upload("passport")
             self.assertIn("Please wait a minute and upload it again", page("/application/documents-step", client))
             admin.post("/admin/admission-letters", {"application_id": str(sent), "letter": (io.BytesIO(letter()), "a.pdf")}, content_type="multipart/form-data")

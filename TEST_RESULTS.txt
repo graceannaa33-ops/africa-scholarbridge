@@ -1,7 +1,7 @@
-Africa ScholarBridge v27.3 - test run of 19 December 2026
+Africa ScholarBridge v27.4 - test run of 19 December 2026
 Command: python -W ignore -m unittest discover -v -s tests   (Python 3.11.15, Linux), run in a clean copy of the files
-Result:  Ran 466 tests - OK (0 failures, 0 errors, 0 skipped)
-Before, v27.2: Ran 464 tests - OK
+Result:  Ran 475 tests - OK (0 failures, 0 errors, 0 skipped)
+Before, v27.3: Ran 466 tests - OK
 
 PASS  test_application_document_requirements.DocumentPolicyTests.test_catalogue_has_national_id_and_no_academic_record
 PASS  test_application_document_requirements.DocumentPolicyTests.test_invalid_extension_is_rejected
@@ -320,7 +320,7 @@ PASS  test_v271_earlier_records.EarlierRecordsTests.test_nobody_else
 PASS  test_v271_earlier_records.EarlierRecordsTests.test_staff_can_read_everything_and_open_the_files
 PASS  test_v271_reading_queue.QueueTests.test_a_failure_gives_the_place_back
 PASS  test_v271_reading_queue.QueueTests.test_a_full_queue_is_explained_and_changes_nothing
-PASS  test_v271_reading_queue.QueueTests.test_two_at_once_and_everybody_gets_a_turn
+PASS  test_v271_reading_queue.QueueTests.test_in_turn_and_everybody_gets_a_turn
 PASS  test_v271_replacement.ReplacementTests.test_an_old_visa_admin_account_opens_nothing
 PASS  test_v271_replacement.ReplacementTests.test_no_public_page_offers_a_visa_payment
 PASS  test_v271_replacement.ReplacementTests.test_no_retired_address_answers_anybody
@@ -345,6 +345,15 @@ PASS  test_v272_dashboard.StepTests.test_university_application
 PASS  test_v272_dashboard.StepTests.test_waiting_time
 PASS  test_v273_scan_capacity.CapacityTests.test_a_full_line_answers_at_once_and_recovers
 PASS  test_v273_scan_capacity.CapacityTests.test_waiting_uploads_leave_threads_for_other_pages
+PASS  test_v274_small_memory.OneByOneTests.test_a_large_picture_waits_for_the_reader
+PASS  test_v274_small_memory.OneByOneTests.test_checks_never_overlap
+PASS  test_v274_small_memory.OneByOneTests.test_the_file_rules_are_the_same
+PASS  test_v274_small_memory.SameResultTests.test_blank_page_measure_is_the_same
+PASS  test_v274_small_memory.SameResultTests.test_engine_gives_the_same_result_as_the_library_itself
+PASS  test_v274_small_memory.SameResultTests.test_limits_apply_to_the_reader_program_only
+PASS  test_v274_small_memory.SameResultTests.test_reader_program_still_reads
+PASS  test_v274_small_memory.SameResultTests.test_the_library_is_left_as_it_was
+PASS  test_v274_small_memory.SameResultTests.test_turned_photo_has_the_same_pixels
 PASS  test_v27_admission_letters.AccessTests.test_forms_need_the_token
 PASS  test_v27_admission_letters.AccessTests.test_only_the_student_and_authorised_staff
 PASS  test_v27_admission_letters.AccessTests.test_receipt

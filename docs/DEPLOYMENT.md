@@ -6,7 +6,7 @@ Settings are explained in [PRODUCTION_CONFIGURATION.md](PRODUCTION_CONFIGURATION
 
 ## Costs (Render prices checked 17 December 2026)
 
-- Web service with 2 GB of memory: $25 a month (plan `standard`, also called `1c-2g`). The 512 MB plan is $7, but the passport and visa reader needs about 430 MB while it works, so the site could stop during an upload.
+- Web service with 512 MB of memory: $7 a month (plan `starter`). From v27.4 this is enough: documents are read one at a time with less memory. A check takes longer than on a larger server, and when more than five people upload at the same moment the next ones are asked to try again in a minute. With many applicants a day choose 2 GB (plan `standard`, $25) and set `SCANS_AT_ONCE=2`.
 - Disk: $0.25 per GB a month. `render.yaml` asks for 5 GB. It can grow later, never shrink.
 
 ## First deployment
@@ -62,7 +62,7 @@ Type these in Render yourself: `BANK_DATA_ENCRYPTION_KEY`, `BACKUP_ENCRYPTION_KE
 
 Pictures of universities and providers uploaded before v25 were kept in the code folder and may already be gone after an earlier deploy. Upload them again once; from v25 they are on the disk.
 
-**From the website of October 2026 ("M-PESA Visa Workflow v4"):** besides the steps above, the service needs these changes before the first deploy: a plan with 2 GB of memory, the Build Command above, and the new settings `BANK_DATA_ENCRYPTION_KEY`, `BACKUP_ENCRYPTION_KEY`, `BACKUP_DIR`, `AUTO_BACKUP`, `SITE_URL`, `TRUSTED_PROXY_HOPS` and `ADMIN_MFA_REQUIRED`. Keep `SECRET_KEY`, `DATABASE_PATH`, `UPLOAD_ROOT` and the disk. The visa payment service and the Visa Admin login no longer exist. After the new version runs well, delete these unused settings in Render: `PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`, `MPESA_PHONE_NUMBER`, `VISA_APPLICATION_FEE`, `BEHIND_PROXY`, `ADMIN_PASSWORD`, `CONTACT_EMAIL`; remove the webhook address in the Paystack account too; staff read those records under Settings > Earlier records. The oldest administrator account becomes Super Admin.
+**From the website of October 2026 ("M-PESA Visa Workflow v4"):** besides the steps above, the service needs these changes before the first deploy: at least the `starter` plan, the Build Command above, and the new settings `BANK_DATA_ENCRYPTION_KEY`, `BACKUP_ENCRYPTION_KEY`, `BACKUP_DIR`, `AUTO_BACKUP`, `SITE_URL`, `TRUSTED_PROXY_HOPS` and `ADMIN_MFA_REQUIRED`. Keep `SECRET_KEY`, `DATABASE_PATH`, `UPLOAD_ROOT` and the disk. The visa payment service and the Visa Admin login no longer exist. After the new version runs well, delete these unused settings in Render: `PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`, `MPESA_PHONE_NUMBER`, `VISA_APPLICATION_FEE`, `BEHIND_PROXY`, `ADMIN_PASSWORD`, `CONTACT_EMAIL`; remove the webhook address in the Paystack account too; staff read those records under Settings > Earlier records. The oldest administrator account becomes Super Admin.
 
 **What v27 changes for staff at once:** with `ADMIN_MFA_REQUIRED=1`, everyone sets up two-step login at the next login. Tell them beforehand.
 
@@ -75,7 +75,7 @@ Use a recovery code. Without one, a Super Admin presses **Reset** under Staff an
 Before the deploy
 - [ ] The repository is private, with `app.py` at the top, and holds no `.env`, database, uploads or backups
 - [ ] Three keys made and saved in a password manager
-- [ ] Every `sync: false` value typed in Render; the plan has 2 GB of memory and a disk at `/var/data`
+- [ ] Every `sync: false` value typed in Render; the service has a disk at `/var/data`
 - [ ] Existing site: a backup made, downloaded and tried with `restore_data.py FILE --test`
 - [ ] Staff know about two-step login
 
@@ -98,7 +98,7 @@ What can make a deploy fail
 | The service does not start, log says a key must be set | `SECRET_KEY` or `BANK_DATA_ENCRYPTION_KEY` is missing |
 | Data gone after a deploy | `DATABASE_PATH` or `UPLOAD_ROOT` is not under `/var/data`, or there is no disk |
 | "This address is not served here" | The domain is not the one in `SITE_URL`; add it to `ALLOWED_HOSTS` |
-| The service restarts during a passport or letter upload | Less than 2 GB of memory |
+| The service restarts during a passport or letter upload | Too little memory: version older than v27.4 on 512 MB, or `SCANS_AT_ONCE=2` on a small plan |
 | Emails fail with a connection problem | Free plan, or port 25 |
 
 ## Go back
@@ -107,4 +107,4 @@ Deploy the earlier code, then put back the database from `before-upgrade` or res
 
 ## Another host
 
-Any Linux server works: Python 3.11, at least 2 GB of memory, the build command above, the same environment variables, folders outside the code for data, and `gunicorn wsgi:app -b 127.0.0.1:8000` behind Nginx or Caddy with HTTPS. Set `TRUSTED_PROXY_HOPS` to the number of proxies in front (usually 1). Never use `python app.py` for a public site.
+Any Linux server works: Python 3.11, at least 512 MB of memory (1 GB is more comfortable), the build command above, the same environment variables, folders outside the code for data, and `gunicorn wsgi:app -b 127.0.0.1:8000` behind Nginx or Caddy with HTTPS. Set `TRUSTED_PROXY_HOPS` to the number of proxies in front (usually 1). Never use `python app.py` for a public site.

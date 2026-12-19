@@ -25,6 +25,7 @@ Set these in the hosting dashboard, never in a file in the repository. `python c
 | `BACKUP_DIR` | `/var/data/backups` |
 | `AUTO_BACKUP` | `1` makes a backup every day |
 | `AUTO_BACKUP_KEEP` | How many daily backups to keep (default 3) |
+| `SCANS_AT_ONCE` | Leave out on a 512 MB server (one scan at a time). `2` only with 2 GB of memory |
 | `EMAIL_RECOVERY` | `1` (default) sorts out interrupted emails in the background |
 | `ADMIN_EMAIL` | The organisation's address |
 | `STAFF_NOTIFICATION_EMAIL` | Gets "new application" and "new support request", without student details |

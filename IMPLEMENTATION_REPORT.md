@@ -1,3 +1,21 @@
+# Africa ScholarBridge — v27.4 (2026-12-19): runs in 512 MB
+
+The passport, visa and letter reader needs about a third less memory, so the site fits the lowest paid server.
+
+- `small_memory.py` (new): loads each recognition model only for its own step, returns freed memory, and limits one reader
+  program to 400 MB, so that a file can never stop the website.
+- `travel_ocr.py`, `letter_reader.py`: use it, and avoid extra copies of large photos. Models, picture sizes, number of tries
+  and the rules in `travel_check.py` are unchanged. 40 test files gave the same text in both programs, except one:
+  a 59-megapixel PNG as a passport is no longer read and goes to staff to check.
+- `reading_queue.py`: one scan at a time (`SCANS_AT_ONCE=2` for a larger server), at most five in line, 75 seconds of waiting.
+  Uploaded pictures are opened one by one; those above 16 megapixels take the place of a scan.
+- The letter reader may take 150 instead of 80 seconds, for a full page of small print on half a processor.
+
+Measured in a box of 512 MB and half a processor: 8 minutes with 11 people uploading without a pause, 6 browsing and a backup of
+300 MB: highest 372 MB, nothing stopped. v27.3 was stopped for lack of memory within the first minute of the same test.
+
+---
+
 # Africa ScholarBridge — v27.3 (2026-12-19): uploads that wait no longer block the site
 
 Found in the review before deployment. Each upload that waits for the passport, visa or letter reader kept one of the

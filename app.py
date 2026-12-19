@@ -64,12 +64,13 @@ from application_documents import (
 )
 
 app = Flask(__name__)
+_application_upload_validation = reading_queue.one_by_one(_application_upload_validation)
 
 # ---------------------------------------------------------------------
 # BUILD / VERSION INDICATOR (non-sensitive).
 # ---------------------------------------------------------------------
 APP_NAME = "Africa ScholarBridge"
-APP_VERSION = "v27.3 (2026-12)"
+APP_VERSION = "v27.4 (2026-12)"
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def _load_secret_key():

@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 MAX_PAGES, MAX_SIDE = 3, 1500
-_TIMEOUT = 80
+_TIMEOUT = 150  # a full page of small print on half a processor
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _log = logging.getLogger(__name__)
 
@@ -54,7 +54,9 @@ def _spaced(line):
 
 
 def _pages(path, ext):
-    from PIL import Image, ImageOps
+    from PIL import Image
+
+    import small_memory
     if ext == ".pdf":
         import pypdfium2
         document = pypdfium2.PdfDocument(path)
@@ -64,15 +66,17 @@ def _pages(path, ext):
     else:
         image = Image.open(path)
         image.draft("RGB", (MAX_SIDE * 2, MAX_SIDE * 2))
-        image = ImageOps.exif_transpose(image).convert("RGB")
+        if image.width * image.height > 30_000_000 and image.getexif().get(0x112, 1) > 1:  # two copies of a 48-megapixel photo are too much
+            image.thumbnail((MAX_SIDE * 2, MAX_SIDE * 2))
+        image = small_memory.upright(image)
         image.thumbnail((MAX_SIDE, MAX_SIDE))
         yield image
 
 
 def main(path, ext):
     import numpy
-    from rapidocr_onnxruntime import RapidOCR
-    engine = RapidOCR(use_cls=False, rec_batch_num=1, intra_op_num_threads=1, inter_op_num_threads=1)
+    import small_memory
+    engine = small_memory.engine()
     lines = []
     for image in _pages(path, ext):
         best = []
@@ -87,4 +91,6 @@ def main(path, ext):
 
 
 if __name__ == "__main__":
+    import small_memory
+    small_memory.reader_process()
     sys.stdout.write(json.dumps({"lines": main(sys.argv[1], sys.argv[2])}))
