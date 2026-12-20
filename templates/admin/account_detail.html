@@ -21,8 +21,8 @@
             <tr><th>Last activity</th><td>{{ account.last_activity or '— (not seen in the last 24 hours)' }}</td></tr>
           </table>
 
-          <h6 class="fw-bold">Application</h6>
-          {% if account.application %}<p class="small"><a href="{{ url_for('admin_application_detail', application_id=account.application.id) }}">{{ account.application.reference }}</a> · {{ account.application.status }}</p>{% else %}<p class="small text-muted">No application yet.</p>{% endif %}
+          <h6 class="fw-bold">Applications</h6>
+          {% for p in account.student_applications %}<p class="small mb-1"><a href="{{ url_for('admin_application_detail', application_id=p.id) }}">{{ p.reference }}</a> · {{ pathway_label(p.pathway) }} · {{ p.status }}</p>{% else %}<p class="small text-muted">No application yet.</p>{% endfor %}
           <h6 class="fw-bold">Earlier funding records ({{ account.applications|length }})</h6>
           <table class="table table-sm small">
             <thead><tr><th>Reference</th><th>Cycle</th><th>Status</th></tr></thead>

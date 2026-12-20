@@ -23,14 +23,14 @@
       <div class="table-responsive">
         <table class="table table-hover align-middle">
           <thead><tr>
-            <th>Name</th><th>Country</th><th>Application</th><th>Registered</th><th scope="col"><span class="visually-hidden">Action</span></th>
+            <th>Name</th><th>Country</th><th>Applications</th><th>Registered</th><th scope="col"><span class="visually-hidden">Action</span></th>
           </tr></thead>
           <tbody>
           {% for a in accounts %}
             <tr>
               <td><span class="fw-semibold">{{ a.full_name }}</span><div class="small text-muted">{{ a.email }}</div></td>
               <td class="small">{{ a.country or '—' }}</td>
-              <td class="small">{% if a.application_id %}<a href="{{ url_for('admin_application_detail', application_id=a.application_id) }}">{{ a.reference }}</a><div class="text-muted">{{ pathway_label(a.pathway) }} · {{ a.application_status }}</div>{% else %}<span class="text-muted">None yet</span>{% endif %}</td>
+              <td class="small">{% for p in a.student_applications %}<div class="mb-1"><a href="{{ url_for('admin_application_detail', application_id=p.id) }}">{{ p.reference }}</a><div class="text-muted">{{ pathway_label(p.pathway) }} · {{ p.status }}</div></div>{% else %}<span class="text-muted">None yet</span>{% endfor %}</td>
               <td class="text-nowrap small">{{ (a.created_at or '')[:10] }}</td>
               <td class="text-end"><a href="{{ url_for('admin_account_detail', user_id=a.user_id) }}" class="btn btn-sm btn-outline-primary">View</a></td>
             </tr>

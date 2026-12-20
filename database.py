@@ -11,6 +11,7 @@ to worry about).
 
 import sqlite3
 import os
+import re
 
 # Local default: database/scholarbridge.db inside the project.
 # Production (Render): set DATABASE_PATH=/var/data/scholarbridge.db so the
@@ -19,7 +20,7 @@ DB_PATH = os.environ.get("DATABASE_PATH") or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "database", "scholarbridge.db")
 
 
-SCHEMA_RELEASE = "v27.0"
+SCHEMA_RELEASE = "v27.4.1"
 
 
 def get_db():
@@ -102,6 +103,51 @@ def _v25_migration(cur):
 def _init_db():
     _backup_before_upgrade()
     _create_and_upgrade()
+    _one_application_per_opportunity()
+
+
+def _one_application_per_opportunity():
+    """v27.4.1: a student may apply for every opportunity, once each. Earlier databases allow one application per student
+    (student_id UNIQUE). SQLite cannot remove such a rule, so the table is rebuilt the way its documentation describes:
+    in one transaction, every row and id kept, and undone completely if anything does not add up. Runs once."""
+    conn = sqlite3.connect(DB_PATH, timeout=30, isolation_level=None)
+    try:
+        conn.execute("PRAGMA foreign_keys = OFF")  # has no effect inside a transaction, so it comes first
+        conn.execute("BEGIN IMMEDIATE")
+        sql = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='student_applications'").fetchone()[0]
+        one_column = [i[1] for i in conn.execute("PRAGMA index_list(student_applications)").fetchall() if i[2]
+                      and [c[2] for c in conn.execute(f"PRAGMA index_info('{i[1]}')")] == ["student_id"]]
+        if one_column:
+            new_sql, changed = re.subn(r"(student_id\s+INTEGER\s+NOT\s+NULL)\s+UNIQUE\b", r"\1", sql, count=1, flags=re.I)
+            new_sql, named = re.subn(r"^(CREATE\s+TABLE\s+)[\"'`\[]?student_applications[\"'`\]]?", r"\1student_applications_new", new_sql, count=1, flags=re.I)
+            if not changed or not named:
+                raise RuntimeError("The student_applications table has an unexpected shape; it was not changed.")
+            others = [r[0] for r in conn.execute("""SELECT sql FROM sqlite_master WHERE tbl_name='student_applications'
+                                                    AND type IN ('index','trigger') AND sql IS NOT NULL""")]
+            columns = ", ".join(f'"{c[1]}"' for c in conn.execute("PRAGMA table_info(student_applications)"))
+            before = conn.execute(f"SELECT {columns} FROM student_applications ORDER BY id").fetchall()
+            broken = conn.execute("PRAGMA foreign_key_check").fetchall()
+            last_id = conn.execute("SELECT seq FROM sqlite_sequence WHERE name='student_applications'").fetchone()
+            conn.execute(new_sql)
+            conn.execute(f"INSERT INTO student_applications_new({columns}) SELECT {columns} FROM student_applications ORDER BY id")
+            conn.execute("DROP TABLE student_applications")
+            conn.execute("ALTER TABLE student_applications_new RENAME TO student_applications")
+            for other in others:
+                conn.execute(other)
+            if last_id:  # an id is never used twice
+                conn.execute("DELETE FROM sqlite_sequence WHERE name='student_applications'")
+                conn.execute("INSERT INTO sqlite_sequence(name, seq) VALUES('student_applications', ?)", last_id)
+            if conn.execute(f"SELECT {columns} FROM student_applications ORDER BY id").fetchall() != before \
+                    or conn.execute("PRAGMA foreign_key_check").fetchall() != broken:
+                raise RuntimeError("The applications did not match after the upgrade; nothing was changed.")
+        conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS uq_student_apps_opportunity ON student_applications(student_id, pathway)""")
+        conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
 
 
 def _create_and_upgrade():
@@ -906,7 +952,7 @@ def _create_and_upgrade():
     # New student application system (additive; existing account/data tables preserved).
     cur.execute("""CREATE TABLE IF NOT EXISTS student_applications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        student_id INTEGER NOT NULL UNIQUE REFERENCES students(id) ON DELETE CASCADE,
+        student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
         reference TEXT NOT NULL UNIQUE,
         pathway TEXT NOT NULL CHECK(pathway IN ('funding','international','both')),
         status TEXT NOT NULL DEFAULT 'Draft',
@@ -1305,6 +1351,9 @@ def _application_cycles_migration(cur):
         used_at TEXT,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
     )""")
+    # v27.4.1: an exception belongs to the application it was given for, not to whichever is submitted first.
+    _ensure_columns(cur, "application_cycle_exceptions", {
+        "application_id": "INTEGER REFERENCES student_applications(id) ON DELETE CASCADE"})
     cur.execute("""CREATE TABLE IF NOT EXISTS application_cycle_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         cycle_id INTEGER NOT NULL REFERENCES application_cycles(id) ON DELETE CASCADE,

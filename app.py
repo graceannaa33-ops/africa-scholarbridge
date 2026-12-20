@@ -70,7 +70,7 @@ _application_upload_validation = reading_queue.one_by_one(_application_upload_va
 # BUILD / VERSION INDICATOR (non-sensitive).
 # ---------------------------------------------------------------------
 APP_NAME = "Africa ScholarBridge"
-APP_VERSION = "v27.4 (2026-12)"
+APP_VERSION = "v27.4.1 (2026-12)"
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def _load_secret_key():
@@ -469,7 +469,8 @@ def get_current_cycle():
 
 def _travel_menu(student):
     """Menu name of the travel documents page. None when the application needs neither document."""
-    row = g.db.execute("SELECT pathway, status, document_rules FROM student_applications WHERE student_id=?", (student["id"],)).fetchone() if student else None
+    current = _current_application_id(student["id"], changing=False) if student else None
+    row = g.db.execute("SELECT pathway, status, document_rules FROM student_applications WHERE id=?", (current,)).fetchone() if current else None
     if not row:
         return None
     return "Passport and Visa" if pathways.has_admission(row["pathway"]) else "Passport" if _travel_required(row) else None
@@ -561,16 +562,16 @@ def _cycle_info():
     }
 
 
-def _submission_cycle(student_id, pathway):
+def _submission_cycle(student_id, pathway, application_id):
     """(cycle, exception) for a new submission now, or (None, None) when no cycle accepts it."""
     component = "funding" if pathways.has_funding(pathway) else "admission"
     cycle = cycles_lib.active_cycle(_all_cycles(), _nairobi_today(), component)
     if cycle is not None:
         return cycle, None
     exception = g.db.execute(
-        """SELECT * FROM application_cycle_exceptions WHERE student_id=? AND revoked_at IS NULL AND used_at IS NULL
+        """SELECT * FROM application_cycle_exceptions WHERE student_id=? AND (application_id IS NULL OR application_id=?) AND revoked_at IS NULL AND used_at IS NULL
            AND (expires_on IS NULL OR expires_on >= ?) ORDER BY id DESC LIMIT 1""",
-        (student_id, _nairobi_today().isoformat())).fetchone()
+        (student_id, application_id, _nairobi_today().isoformat())).fetchone()
     if exception is not None:
         return _cycle_by_id(exception["cycle_id"]), exception
     return None, None
@@ -1029,21 +1030,20 @@ def university_select(university_id):
     if not university:
         abort(404)
     slug = request.form.get("pathway") or pathways.PATHWAYS.get((session.get("pending_selection") or {}).get("pathway"), {}).get("slug")
-    pathway = pathways.SLUG_TO_CODE.get(slug or "admission", "international")
-    if pathway == "funding":
-        pathway = "international"
+    pathway = pathways.SLUG_TO_CODE.get(slug or "", "funding")
+    student = current_student() if session.get("role") == "student" else None
+    if pathway == "funding":  # no choice was made: an open university application, else a new one
+        drafts = [a["pathway"] for a in _student_applications(student["id"]) if pathways.has_admission(a["pathway"]) and a["status"] == funding.STATUS_DRAFT] if student else []
+        pathway = drafts[0] if drafts else "international"
     programme = " ".join((request.form.get("programme") or "").split())[:200]
     listed = [p.strip() for p in (university["programmes"] or "").splitlines() if p.strip()]
-    selection = {"pathway": pathway, "university_id": university["id"], "direct": True,
-                 "explicit": bool((session.get("pending_selection") or {}).get("explicit"))}
+    selection = {"pathway": pathway, "university_id": university["id"], "direct": True}
     if programme and programme in listed:
         selection["programme"] = programme
-    student = current_student() if session.get("role") == "student" else None
-    record = _get_student_application(student["id"]) if student else None
+    record = _application_for(student, pathway)
     if record is not None and record["status"] != funding.STATUS_DRAFT:
         session.pop("pending_selection", None)
-        flash("You already have an application. Its status is shown below.", "info")
-        return redirect(url_for("dashboard"))
+        return _already_applied(record)
     session["pending_selection"] = selection
     if student is None:
         flash(f"{university['name']} selected. Create a free account (or log in) and your application opens straight away.", "info")
@@ -2530,7 +2530,7 @@ def admin_account_detail(user_id):
     if account is None:
         flash("That student account does not exist.", "info")
         return redirect(url_for("admin_accounts"))
-    return render_template("admin/account_detail.html", account=account,
+    return render_template("admin/account_detail.html", account=account, pathway_label=pathways.pathway_label,
                            reason_min=account_moderation.REASON_MIN, reason_max=account_moderation.REASON_MAX,
                            open_delete=request.args.get("delete") == "1")
 
@@ -2740,8 +2740,8 @@ def admin_application_cycles():
                 except ValueError:
                     flash("Enter a valid expiry date that is not in the past.", "danger")
                     return back
-            db.execute("""INSERT INTO application_cycle_exceptions(cycle_id, student_id, reason, granted_by_user_id, expires_on)
-                          VALUES(?,?,?,?,?)""", (cycle["id"], app_row["student_id"], reason, session.get("user_id"), expires))
+            db.execute("""INSERT INTO application_cycle_exceptions(cycle_id, student_id, reason, granted_by_user_id, expires_on, application_id)
+                          VALUES(?,?,?,?,?,?)""", (cycle["id"], app_row["student_id"], reason, session.get("user_id"), expires, app_row["id"]))
             _cycle_history(cycle["id"], "exception_granted", f"{app_row['reference']}: {reason}")
             audit_admin_action(db, "cycle_exception_granted", app_row["reference"], reason, {"cycle": cycle["name"]})
             _log_application(app_row["id"], "cycle_exception_granted", f"Late submission authorized for {cycle['name']}")
@@ -2789,7 +2789,8 @@ def admin_application_cycles():
     exceptions = db.execute(
         """SELECT e.*, c.name AS cycle_name, a.reference, s.full_name, u.email AS granted_by
            FROM application_cycle_exceptions e JOIN application_cycles c ON c.id=e.cycle_id
-           JOIN students s ON s.id=e.student_id LEFT JOIN student_applications a ON a.student_id=e.student_id
+           JOIN students s ON s.id=e.student_id LEFT JOIN student_applications a ON a.id=COALESCE(e.application_id,
+                (SELECT MIN(x.id) FROM student_applications x WHERE x.student_id=e.student_id))
            LEFT JOIN users u ON u.id=e.granted_by_user_id ORDER BY e.id DESC LIMIT 100""").fetchall()
     history = db.execute(
         """SELECT h.*, c.name AS cycle_name, u.email FROM application_cycle_history h
@@ -3565,7 +3566,7 @@ def _render_error(code, message):
 
 # ---------------------------------------------------------------------
 # Student applications: University Admission, Education Funding, or Both -
-# one connected application per applicant with a shared personal/academic profile.
+# one application for each opportunity, with a shared personal/academic profile.
 # ---------------------------------------------------------------------
 APPLICATION_UPLOAD_DIR = os.path.join(UPLOAD_ROOT, "student_applications")
 os.makedirs(APPLICATION_UPLOAD_DIR, mode=0o700, exist_ok=True)
@@ -3675,14 +3676,105 @@ def _staff_email(subject, message):
         email_lib.send_later(to, "Africa ScholarBridge: " + subject, message, direct=app.testing)
 
 
+# Pages about one application. Their addresses always name it (?application=<id>), so a form can only ever change the
+# application it was opened for, also with several browser tabs open.
+_APPLICATION_PAGES = {"dashboard", "application", "application_form", "application_autosave", "application_documents_step", "application_upload",
+                      "application_document_remove", "application_bank", "application_review", "application_submit", "application_withdraw",
+                      "application_restart", "application_dashboard", "travel_documents", "my_admission", "my_admission_acknowledge",
+                      "visa_guidance", "my_visa_progress", "university_add_alternative"}
+
+
+@app.url_defaults
+def _name_the_application(endpoint, values):
+    if endpoint in _APPLICATION_PAGES and g.get("application_id"):
+        values.setdefault("application", g.application_id)
+
+
+def _student_applications(student_id):
+    """Every application of this student (at most one for each opportunity), the one used last first."""
+    return g.db.execute("SELECT id, reference, pathway, status, submitted_at FROM student_applications WHERE student_id=? ORDER BY updated_at DESC, id DESC",
+                        (student_id,)).fetchall()
+
+
+def _use_application(application_id):
+    """The application this request, and the next pages without one in their address, are about."""
+    g.application_id = application_id
+    if session.get("application_id") != application_id:
+        session["application_id"] = application_id
+
+
+def _current_application_id(student_id, changing=None):
+    """The application named in the address (only the student's own), else the only one, else the one opened last.
+    A change without a named application is refused when the student has several: it is never guessed."""
+    ids = [a["id"] for a in _student_applications(student_id)]
+    asked = request.args.get("application", "")
+    if g.get("application_id") in ids:
+        return g.application_id
+    if asked and request.endpoint in _APPLICATION_PAGES | {"my_dashboard"}:
+        if not asked.isdigit() or int(asked) not in ids:
+            abort(404)
+        _use_application(int(asked))
+        return g.application_id
+    if not ids:
+        return None
+    if changing is None:
+        changing = request.method == "POST" and request.endpoint in _APPLICATION_PAGES
+    if changing and len(ids) > 1:
+        flash("You have more than one application. Open the one you want to change.", "warning")
+        abort(redirect(url_for("my_dashboard")))
+    g.application_id = session["application_id"] if session.get("application_id") in ids else ids[0]
+    return g.application_id
+
+
 def _get_student_application(student_id):
+    """The application this page is about, or None when the student has none."""
+    current = _current_application_id(student_id)
+    return _application_row(current) if current else None
+
+
+def _application_for(student, pathway):
+    """The student's application for one opportunity, or None. Applications for other opportunities never matter."""
+    row = g.db.execute("SELECT id FROM student_applications WHERE student_id=? AND pathway=?", (student["id"], pathway)).fetchone() if student else None
+    return _application_row(row["id"]) if row else None
+
+
+def _already_applied(record):
+    """Asked for an opportunity the student has already applied for: show that application."""
+    _use_application(record["id"])
+    flash(f"You have already applied for {pathways.pathway_label(record['pathway'])} ({record['reference']}). Its status is shown below. "
+          "You can still apply for the other opportunities.", "info")
+    return redirect(url_for("dashboard"))
+
+
+def _opportunities(student):
+    """The three opportunities for the dashboard, each with the student's own application, if there is one."""
+    cards = []
+    for code in pathways.PATHWAY_ORDER:
+        info, record = pathways.PATHWAYS[code], _application_for(student, code)
+        card = dict(slug=info["slug"], name=info["short"], title=info["title"], text=info["description"], application=record,
+                    url=url_for("apply_education_funding") if code == "funding" else url_for("apply_start_direct", slug=info["slug"]), button="Start application", status="Not started", tone="light border", open=False)
+        if record is not None:
+            documents = g.db.execute("SELECT * FROM application_documents WHERE application_id=?", (record["id"],)).fetchall()
+            summary = _applicant_summary(record, documents)
+            card.update(status="Withdrawn" if record["status"] == funding.STATUS_WITHDRAWN else summary["simple_status"],
+                        tone="secondary" if record["status"] == funding.STATUS_WITHDRAWN else summary["status_tone"], open=_student_can_edit(record),
+                        view_url=url_for("dashboard", application=record["id"]),
+                        url=_resume_url(record) if _student_can_edit(record) else
+                        url_for("application_dashboard" if record["status"] == funding.STATUS_WITHDRAWN else "dashboard", application=record["id"]),
+                        button="Continue application" if record["status"] == funding.STATUS_DRAFT else "Update application" if _student_can_edit(record)
+                        else "View or reopen" if record["status"] == funding.STATUS_WITHDRAWN else "View application")
+        cards.append(card)
+    return cards
+
+
+def _application_row(application_id):
     return g.db.execute(
         """SELECT a.*, u.name AS university_name, u.country AS university_country, u.programmes AS university_programmes,
                   o.title AS opportunity_title
            FROM student_applications a
            LEFT JOIN universities u ON u.id = a.university_id
            LEFT JOIN funding_opportunities o ON o.id = a.opportunity_id
-           WHERE a.student_id=?""", (student_id,)).fetchone()
+           WHERE a.id=?""", (application_id,)).fetchone()
 
 
 def _clean_application_payload(raw_json):
@@ -4017,12 +4109,12 @@ def _resume_url(record):
     if record is None:
         return url_for("application_form", step="type")
     if not _student_can_edit(record):
-        return url_for("dashboard")
+        return url_for("dashboard", application=record["id"])
     problems = _application_problems(record)
     for key, _title in _application_steps(record):
         if key in problems:
-            return url_for("application_form", step=key)
-    return url_for("application_review")
+            return url_for("application_form", step=key, application=record["id"])
+    return url_for("application_review", application=record["id"])
 
 
 def _component_defaults(pathway, status="Draft"):
@@ -4040,25 +4132,20 @@ def _record_history(application_id, status, note, component=None):
 def apply_pathway():
     """v15 entry point with three options, each with its own workflow:
     University Admission and Both -> browse and select a university first; Education Funding -> straight
-    to the funding application. An applicant who already has an application continues it instead."""
+    to the funding application. v27.4.1: a student can apply for all three; each has its own application."""
     selection = dict(session.get("pending_selection") or {})
     student = current_student() if session.get("role") == "student" else None
-    record = _get_student_application(student["id"]) if student else None
     if request.method == "POST":
         slug = request.form.get("pathway", "")
         if slug not in pathways.SLUG_TO_CODE:
             flash("Choose what you would like to apply for.", "warning")
             return redirect(url_for("apply_pathway"))
-        selection["explicit"] = True  # chosen on the Apply page: the draft takes exactly this type
-        return _begin_pathway(pathways.SLUG_TO_CODE[slug], student, record, selection,
+        return _begin_pathway(pathways.SLUG_TO_CODE[slug], student, selection,
                               keep_university=request.form.get("keep_university") == "yes")
-    if record is not None and request.args.get("change") != "1":
-        return redirect(_resume_url(record))  # never a second application
     university = g.db.execute("SELECT id, name, country FROM universities WHERE id=? AND is_active=1",
                               (selection.get("university_id"),)).fetchone() if selection.get("university_id") else None
-    return render_template("applications/type_step.html", application=record, current=record["pathway"] if record else None,
-                           preselected=None, step_total=None, university=university,
-                           options=[(code, pathways.PATHWAYS[code]) for code in pathways.PATHWAY_ORDER],
+    return render_template("applications/type_step.html", university=university,
+                           mine={c["slug"]: c for c in _opportunities(student) if c["application"]} if student else {},
                            code_to_slug={v: k for k, v in pathways.SLUG_TO_CODE.items()})
 
 
@@ -4079,12 +4166,13 @@ def compare_applications(slug=None):
     """v23: read what each of the three applications needs and move between them. Looking changes nothing:
     a draft is started or changed only with the button on the page."""
     student = current_student() if session.get("role") == "student" else None
-    record = _get_student_application(student["id"]) if student else None
     if slug is None:
-        slug = pathways.PATHWAYS[record["pathway"]]["slug"] if record is not None else "admission"
+        latest = _get_student_application(student["id"]) if student else None
+        slug = pathways.PATHWAYS[latest["pathway"]]["slug"] if latest is not None else "admission"
     if slug not in pathways.SLUG_TO_CODE:
         abort(404)
     pathway = pathways.SLUG_TO_CODE[slug]
+    record = _application_for(student, pathway)
     uploaded = _uploaded_document_keys(record["id"]) if record is not None else set()
     data = _clean_application_payload(record["data_json"]) if record is not None else {}
     documents = [dict(key=k, label=label, help=text, required=req == pathways.REQUIRED, placement=req == pathways.FOR_PLACEMENT, have=k in uploaded)
@@ -4093,9 +4181,8 @@ def compare_applications(slug=None):
     place = slugs.index(slug)
     titles = {pathways.PATHWAYS[c]["slug"]: pathways.PATHWAYS[c]["title"] for c in pathways.PATHWAY_ORDER}
     return render_template("applications/compare.html", slug=slug, info=pathways.PATHWAYS[pathway], application=record,
-                           titles=titles, is_current=record is not None and record["pathway"] == pathway,
+                           titles=titles,
                            is_draft=record is not None and record["status"] == funding.STATUS_DRAFT,
-                           current_title=pathways.PATHWAYS[record["pathway"]]["title"] if record is not None else None,
                            resume_url=_resume_url(record) if record is not None else None,
                            stages=[(t, _STAGE_NEEDS[k]) for k, t in pathways.stages_for(pathway)],
                            why_travel=pathways.WHY_TRAVEL[pathway], travel_labels=[pathways.DOCUMENT_CATALOGUE[k][0] for k in pathways.travel_documents_for(pathway)],
@@ -4103,11 +4190,11 @@ def compare_applications(slug=None):
                            previous=slugs[place - 1] if place else None, next=slugs[place + 1] if place + 1 < len(slugs) else None)
 
 
-def _begin_pathway(pathway, student, record, selection, keep_university=False):
-    """Start one of the three workflows (also used by the homepage buttons)."""
+def _begin_pathway(pathway, student, selection, keep_university=False):
+    """Start one of the three workflows, or continue it (also used by the homepage buttons)."""
+    record = _application_for(student, pathway)
     if record is not None and record["status"] != funding.STATUS_DRAFT:
-        flash("You already have an application. Its status is shown below.", "info")
-        return redirect(url_for("dashboard"))
+        return _already_applied(record)
     selection = dict(selection, pathway=pathway, direct=True)
     if pathway == "funding":
         if not keep_university:
@@ -4134,27 +4221,29 @@ def application():
 
 
 def _create_or_update_draft(student, record, pathway, university, opportunity, selection):
-    """Create the applicant's single draft (or set its pathway) and keep it at Step 1."""
+    """Create the draft for this opportunity (or add the chosen university to it) and keep it at Step 1."""
     db = g.db
     if record is None:
         ref = "ASB-" + datetime.utcnow().strftime("%Y%m") + "-" + secrets.token_hex(4).upper()
         data = _prefill_from_profile(student, {})
         admission_status, funding_status = _component_defaults(pathway)
+        # One application for each opportunity: a second press of the button finds the first one.
         cur = db.execute(
             """INSERT INTO student_applications(student_id,reference,pathway,data_json,admission_status,funding_status)
-               VALUES(?,?,?,?,?,?)""",
+               VALUES(?,?,?,?,?,?) ON CONFLICT(student_id, pathway) DO NOTHING""",
             (student["id"], ref, pathway, json.dumps(data, ensure_ascii=False), admission_status, funding_status))
+        if cur.rowcount != 1:
+            db.commit()
+            session.pop("pending_selection", None)
+            record_id = _application_for(student, pathway)["id"]
+            _use_application(record_id)
+            return record_id
         record_id = cur.lastrowid
         _record_history(record_id, "Draft", "Application draft created: " + pathways.pathway_label(pathway))
-        add_notification(db, student["id"], f"Your application {ref} has been started and saved as a draft.")
+        add_notification(db, student["id"], f"Your {pathways.pathway_label(pathway)} application {ref} has been started and saved as a draft.")
     else:
         record_id = record["id"]
         data = _clean_application_payload(record["data_json"])
-        if record["pathway"] != pathway:
-            admission_status, funding_status = _component_defaults(pathway)
-            db.execute("UPDATE student_applications SET pathway=?, admission_status=?, funding_status=? WHERE id=?",
-                       (pathway, admission_status, funding_status, record_id))
-            _record_history(record_id, "Draft", "Application type changed to " + pathways.pathway_label(pathway))
     if university and (pathways.has_admission(pathway) or selection.get("university_id")):
         if record is not None and record["university_id"] != university["id"]:
             data.pop("Course/Programme", None)
@@ -4163,32 +4252,17 @@ def _create_or_update_draft(student, record, pathway, university, opportunity, s
         _set_application_university(record_id, university["id"], data)
     db.commit()
     session.pop("pending_selection", None)
+    _use_application(record_id)
     return record_id
-
-
-def _covers(existing_pathway, wanted_pathway):
-    """True when an existing application already includes every component of the wanted pathway."""
-    return ((not pathways.has_admission(wanted_pathway) or pathways.has_admission(existing_pathway)) and
-            (not pathways.has_funding(wanted_pathway) or pathways.has_funding(existing_pathway)))
 
 
 def _apply_direct(pathway):
     """Homepage / dashboard buttons for the three options (University Admission, Education Funding, Both)."""
     student = current_student() if session.get("role") == "student" else None
-    record = _get_student_application(student["id"]) if student else None
-    selection = dict(session.get("pending_selection") or {})
-    if record is not None:
-        if record["status"] != funding.STATUS_DRAFT or record["pathway"] == pathway or not _covers(pathway, record["pathway"]):
-            # One application per applicant: continue it (or see its status after submission). A button never
-            # downgrades or swaps a draft; that is done only with "Change application type".
-            return redirect(_resume_url(record))
-        # v15.1: "Apply for Both" upgrades a University-only or Funding-only draft (answers kept, still one
-        # application). Without a saved university the directory opens first to choose one.
-        selection["explicit"] = True
-        flash(f"Your draft is now: {pathways.PATHWAYS[pathway]['title']}. Your answers are kept.", "info")
-        if not pathways.has_admission(record["pathway"]):
-            selection.pop("university_id", None)
-    return _begin_pathway(pathway, student, record, selection)
+    record = _application_for(student, pathway)
+    if record is not None:  # continue it, or see its status after submission
+        return redirect(_resume_url(record))
+    return _begin_pathway(pathway, student, dict(session.get("pending_selection") or {}))
 
 
 @app.route("/apply/start/<slug>")
@@ -4208,14 +4282,14 @@ def apply_education_funding():
 @app.route("/application/start", methods=["GET", "POST"])
 @login_required
 def application_start():
-    """Creates the applicant's single connected application or updates a draft with the chosen pathway."""
+    """Creates the application for the chosen opportunity, or adds the chosen university to its draft."""
     db = g.db
     student = current_student()
-    record = _get_student_application(student["id"])
     selection = session.get("pending_selection") or {}
     pathway = selection.get("pathway")
     if pathway not in pathways.PATHWAYS:
-        return redirect(_resume_url(record) if record is not None else url_for("apply_pathway"))
+        return redirect(url_for("my_dashboard" if _student_applications(student["id"]) else "apply_pathway"))
+    record = _application_for(student, pathway)
     if pathways.has_admission(pathway) and not selection.get("university_id") and not (record and record["university_id"]):
         return redirect(url_for("universities", select=pathways.PATHWAYS[pathway]["slug"]))
     university = db.execute("SELECT * FROM universities WHERE id=? AND is_active=1",
@@ -4225,11 +4299,8 @@ def application_start():
 
     if record is not None and record["status"] != funding.STATUS_DRAFT:
         session.pop("pending_selection", None)
-        flash("You already have an application in progress. You can track it here.", "info")
-        return redirect(url_for("application_dashboard"))
+        return _already_applied(record)
 
-    if record is not None and not selection.get("explicit"):
-        pathway = record["pathway"]  # only an explicit choice on the Apply page changes a draft's type
     if request.method == "POST" or selection.get("direct"):
         _create_or_update_draft(student, record, pathway, university, opportunity, selection)
         return redirect(_first_step_url(pathway))
@@ -4245,9 +4316,8 @@ def _application_type_step(student, record):
         slug = request.form.get("pathway", "")
         if slug not in pathways.SLUG_TO_CODE:
             return redirect(url_for("apply_pathway"))
-        return _begin_pathway(pathways.SLUG_TO_CODE[slug], student, record, dict(session.get("pending_selection") or {}))
-    return redirect(url_for("apply_pathway", change=1) if record is not None and record["status"] == funding.STATUS_DRAFT
-                    else url_for("apply_pathway"))
+        return _begin_pathway(pathways.SLUG_TO_CODE[slug], student, dict(session.get("pending_selection") or {}))
+    return redirect(url_for("apply_pathway"))
 
 
 def _step_context(record, step_key):
@@ -4412,7 +4482,7 @@ def _save_alternatives(record, form):
 def _alternative_option(university_id):
     """Whether the signed-in student can add this university as another choice: None, "add" or "chosen"."""
     student = current_student()
-    record = _get_student_application(student["id"]) if student else None
+    record = _admission_application(student["id"]) if student else None
     if not record or not _student_can_edit(record) or not pathways.has_admission(record["pathway"]) or not record["university_id"]:
         return None
     others = [a["university_id"] for a in _alternatives(record["id"])]
@@ -4428,7 +4498,7 @@ def university_add_alternative(university_id):
             "SELECT 1 FROM universities WHERE id=? AND is_active=1", (university_id,)).fetchone():
         flash("This university cannot be added. You can have one first choice and two alternatives.", "info")
         return redirect(url_for("university_detail", university_id=university_id))
-    record = _get_student_application(current_student()["id"])
+    record = _admission_application(current_student()["id"])
     _set_alternatives(record["id"], [(a["university_id"], a["programme"]) for a in _alternatives(record["id"])] + [(university_id, "")])
     g.db.commit()
     flash("Added as an alternative choice. You can enter the programme here.", "success")
@@ -4443,8 +4513,8 @@ def _travel_row(student_id):
     return g.db.execute("SELECT * FROM student_travel_status WHERE student_id=?", (student_id,)).fetchone()
 
 
-def _travel(student_id, document_keys=()):
-    return journey.travel_view(_travel_row(student_id), set(document_keys) - _temporary_keys(student_id), _nairobi_today())
+def _travel(student_id, document_keys=(), application_id=None):
+    return journey.travel_view(_travel_row(student_id), set(document_keys) - _temporary_keys(application_id), _nairobi_today())
 
 
 def _save_travel(student_id, values, note="", actor_user_id=None):
@@ -4531,7 +4601,7 @@ def travel_documents():
         can_upload = {k: requirements[k] != pathways.NOT_APPLICABLE and _student_can_upload(record, k, docs.get(k))
                       for k in pathways.TRAVEL_DOCUMENTS}
     return render_template("travel_documents.html", application=record, docs=docs, can_upload=can_upload,
-                           travel=_travel(student["id"], docs), catalogue=pathways.DOCUMENT_CATALOGUE,
+                           travel=_travel(student["id"], docs, record["id"]), catalogue=pathways.DOCUMENT_CATALOGUE,
                            status_labels=pathways.DOCUMENT_STATUS_LABELS, travel_blocked=_travel_documents_missing(record),
                            travel_keys=pathways.TRAVEL_DOCUMENTS if pathways.has_admission(record["pathway"]) else _travel_required(record),
                            pathway_info=pathways.PATHWAYS[record["pathway"]],
@@ -4621,8 +4691,7 @@ def admin_message_thread(student_id):
     db.execute("UPDATE student_messages SET read_at=CURRENT_TIMESTAMP WHERE student_id=? AND sender='student' AND read_at IS NULL",
                (student_id,))
     db.commit()
-    record = db.execute("SELECT id, reference FROM student_applications WHERE student_id=?", (student_id,)).fetchone()
-    return render_template("admin/message_thread.html", student=student, messages=rows[::-1], record=record, message_max=MESSAGE_MAX)
+    return render_template("admin/message_thread.html", student=student, messages=rows[::-1], records=_student_applications(student_id), pathway_label=pathways.pathway_label, message_max=MESSAGE_MAX)
 
 
 def _step_options(record, data, step):
@@ -4807,7 +4876,7 @@ def application_documents_step():
                   if req != pathways.NOT_APPLICABLE}
     return render_template("applications/documents_step.html", application=record, requirements=requirements,
                            uploaded_documents=uploaded, editable=_student_can_edit(record), can_upload=can_upload,
-                           status_labels=pathways.DOCUMENT_STATUS_LABELS, travel=_travel(student["id"], by_key),
+                           status_labels=pathways.DOCUMENT_STATUS_LABELS, travel=_travel(student["id"], by_key, record["id"]),
                            problems=_application_problems(record), **_travel_form_options(record), **_step_context(record, "documents"),
                            travel_blocked=_travel_documents_missing(record), unusable=_unusable_documents(record, data))
 
@@ -4863,8 +4932,9 @@ def application_upload():
     digest = hashlib.sha256(raw).hexdigest()
     if key in pathways.TRAVEL_DOCUMENTS:
         found["holder"] = _holder(_clean_application_payload(record["data_json"]))
-        if g.db.execute("SELECT 1 FROM application_documents WHERE file_digest=? AND document_key IN ('passport','student_visa') AND NOT (application_id=? AND document_key=?)",
-                        (digest, record["id"], key)).fetchone():
+        if g.db.execute("""SELECT 1 FROM application_documents d JOIN student_applications a ON a.id=d.application_id
+                           WHERE d.file_digest=? AND d.document_key IN ('passport','student_visa') AND NOT (a.student_id=? AND d.document_key=?)""",
+                        (digest, student["id"], key)).fetchone():
             found["notes"] = list(found.get("notes") or []) + ["The same file was also uploaded for another document or application."]
     stored=secrets.token_hex(24)+ext
     target=os.path.join(APPLICATION_UPLOAD_DIR,stored)
@@ -4918,15 +4988,16 @@ def _check_travel_upload(record, student, key, raw, ext, existing):
     if found["kind"] in travel_check.TEMPORARY.values():
         if existing is not None and existing["status"] != "Rejected" and existing["document_kind"] in (travel_check.PASSPORT, travel_check.VISA):
             raise travel_check.Refused("You have already uploaded the real document, so a temporary record is not needed.")
-        if g.db.execute("SELECT 1 FROM application_documents WHERE record_reference=? AND application_id<>?", (found["reference"], record["id"])).fetchone():
-            raise travel_check.Refused("This temporary record is already used on another application.")
+        if g.db.execute("""SELECT 1 FROM application_documents d JOIN student_applications a ON a.id=d.application_id
+                           WHERE d.record_reference=? AND a.student_id<>?""", (found["reference"], student["id"])).fetchone():
+            raise travel_check.Refused("This temporary record is already used by another applicant.")
     return found
 
 
-def _temporary_keys(student_id):
+def _temporary_keys(application_id):
     """Travel documents for which only a GTDC temporary record was uploaded: the real document is still needed."""
-    return {r[0] for r in g.db.execute("""SELECT d.document_key FROM application_documents d JOIN student_applications a ON a.id=d.application_id
-                                          WHERE a.student_id=? AND d.document_kind IN (?,?)""", (student_id, *travel_check.TEMPORARY.values()))}
+    return {r[0] for r in g.db.execute("""SELECT document_key FROM application_documents
+                                          WHERE application_id=? AND document_kind IN (?,?)""", (application_id, *travel_check.TEMPORARY.values()))}
 
 
 def _student_can_upload(record, key, existing):
@@ -5204,8 +5275,8 @@ def application_review():
                            bank=bank, masked_number=bank_security.masked(bank["account_last4"]) if bank else None, status_labels=pathways.DOCUMENT_STATUS_LABELS,
                            account_types=banking.ACCOUNT_TYPE_LABELS, choices=_funding_choices(record["id"]),
                            consider_any=data.get("Consider for any suitable programme") == "Yes",
-                           travel_answers=journey.ANSWERS, travel=_travel(student["id"], [d["document_key"] for d in docs]), alternatives=_alternatives(record["id"]),
-                           submission_cycle=None if record["cycle_id"] else _submission_cycle(student["id"], record["pathway"])[0],
+                           travel_answers=journey.ANSWERS, travel=_travel(student["id"], [d["document_key"] for d in docs], record["id"]), alternatives=_alternatives(record["id"]),
+                           submission_cycle=None if record["cycle_id"] else _submission_cycle(student["id"], record["pathway"], record["id"])[0],
                            problems=_application_problems(record, data), **_step_context(record, "review"))
 
 
@@ -5213,7 +5284,11 @@ def application_review():
 @login_required
 def application_submit():
     student=current_student(); record=_get_student_application(student["id"])
-    if not record or not _student_can_edit(record): abort(403)
+    if not record: abort(403)
+    if record["status"] == funding.STATUS_SUBMITTED:  # the button was pressed twice: nothing is sent again
+        flash(f"This application was already submitted. Reference: {record['reference']}", "info")
+        return redirect(url_for("dashboard"))
+    if not _student_can_edit(record): abort(403)
     data=_clean_application_payload(record["data_json"])
     problems = _application_problems(record, data)
     if not all(request.form.get(x)=="yes" for x in ("declaration_accuracy","declaration_guarantee","declaration_consent")):
@@ -5225,7 +5300,7 @@ def application_submit():
     resubmission = record["status"] != funding.STATUS_DRAFT
     cycle_id, exception = record["cycle_id"], None
     if not resubmission or not cycle_id:
-        cycle, exception = _submission_cycle(student["id"], record["pathway"])
+        cycle, exception = _submission_cycle(student["id"], record["pathway"], record["id"])
         if cycle is None and resubmission:
             cycle = {"id": None}  # corrections requested by staff are never blocked by cycle dates
         elif cycle is None:
@@ -5265,7 +5340,7 @@ def application_submit():
         "Student submitted application: " + pathways.pathway_label(pathway)
     _record_history(record["id"], "Submitted", note)
     add_notification(g.db,student["id"],
-                     f"Your Africa ScholarBridge application {record['reference']} has been received.")
+                     f"Your {pathways.pathway_label(pathway)} application {record['reference']} has been received.")
     add_admin_notification(g.db, ("Student corrections submitted: " if resubmission else "New application submission: ")
                            + record["reference"] + " (" + pathways.pathway_label(pathway) + ")",
                            url_for("admin_application_detail", application_id=record["id"]))
@@ -5384,7 +5459,7 @@ def dashboard():
 def _pending_choice(application):
     """A pathway (and university) chosen before registering, not yet started."""
     pending = session.get("pending_selection") or {}
-    if application or pending.get("pathway") not in pathways.PATHWAYS:
+    if pending.get("pathway") not in pathways.PATHWAYS or (application and _application_for(current_student(), pending["pathway"])):
         return None
     uni = g.db.execute("SELECT id, name, country FROM universities WHERE id=? AND is_active=1",
                        (pending.get("university_id"),)).fetchone() if pending.get("university_id") else None
@@ -5460,6 +5535,7 @@ def _account_context():
     academic_done = sum(1 for k in academic_required if profile.get(k))
     profile_completion = round(100 * (personal_done + academic_done) / max(1, len(PERSONAL_REQUIRED) + len(academic_required)))
     return dict(
+        opportunities=_opportunities(student),
         student=student, user=user, profile=profile, application=application, overview=overview,
         notifications=notifications, documents=documents, doc_labels=labels,
         status_labels=pathways.DOCUMENT_STATUS_LABELS, profile_completion=profile_completion,
@@ -5482,9 +5558,9 @@ def _journey_context(student, application, profile_done, documents):
     """v17: the journey tracker, passport and visa view, letters, preferences, messages and the requirements list."""
     db = g.db
     keys = {d["document_key"] for d in documents}
-    temporary = _temporary_keys(student["id"])  # a GTDC record lets the student continue; the real document is still needed
+    temporary = _temporary_keys(application["id"] if application else None)  # a GTDC record lets the student continue; the real document is still needed
     accepted = {d["document_key"] for d in documents if d["status"] == "Verified"} - temporary
-    travel = _travel(student["id"], keys)
+    travel = _travel(student["id"], keys, application["id"] if application else None)
     pending = session.get("pending_selection") or {}
     pathway = application["pathway"] if application else pending.get("pathway")
     app_id = application["id"] if application else 0
@@ -5616,14 +5692,14 @@ def _applicant_summary(application, documents):
     if pathways.has_funding(application["pathway"]) and status != funding.STATUS_DRAFT and not closed and not _bank_row(application["id"]):
         actions.append(dict(title="Add your payment details", text="Add the bank account or mobile money number for your funding.",
                             url=url_for("application_bank"), button="Add details"))
-    temporary = _temporary_keys(application["student_id"])
+    temporary = _temporary_keys(application["id"])
     if temporary and status != funding.STATUS_DRAFT and not closed:
         names = [pathways.DOCUMENT_CATALOGUE[k][0].lower() for k in pathways.TRAVEL_DOCUMENTS if k in temporary]
         actions.append(dict(title="Upload your real " + " and ".join(names) + " when ready", text="You used a temporary record to continue. The real document is still needed.",
                             url=url_for("travel_documents"), button="Passport and visa"))
     if pathways.has_admission(application["pathway"]) and not closed:
         keys = set(by_key) - temporary
-        travel = _travel(application["student_id"], keys)
+        travel = _travel(application["student_id"], keys, application["id"])
         accepted_keys = {k for k, d in by_key.items() if d["status"] == "Verified"} - temporary
         if _travel_stage(application):
             if not journey.travel_ready(travel, accepted_keys) and not application["final_stage"] == journey.FINAL_COMPLETED:
@@ -5730,10 +5806,12 @@ def _student_admission_view(application):
 
 
 def _sync_profile_to_editable_application(student, values):
-    record = _get_student_application(student["id"])
-    if record and _student_can_edit(record):
+    for mine in _student_applications(student["id"]):  # every application that is still open for changes
+        record = _application_row(mine["id"])
+        if not _student_can_edit(record):
+            continue
         data = _clean_application_payload(record["data_json"])
-        data.update({k: v for k, v in values.items()})
+        data.update(values)
         g.db.execute("UPDATE student_applications SET data_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
                      (json.dumps(data, ensure_ascii=False), record["id"]))
 
@@ -6498,7 +6576,7 @@ def _render_admin_application(record, revealed_number=None):
     document_history = db.execute("SELECT * FROM application_document_history WHERE application_id=? ORDER BY id DESC",
                                   (application_id,)).fetchall()
     return render_template(
-        "applications/admin_detail.html", next_step=work_steps.STEPS[record["step"]], next_link=_step_link(application_id, record["step"]), money=money, allocations=allocations, document_history=document_history,
+        "applications/admin_detail.html", other_applications=_other_applications(record), pathway_label=pathways.pathway_label, next_step=work_steps.STEPS[record["step"]], next_link=_step_link(application_id, record["step"]), money=money, allocations=allocations, document_history=document_history,
         awaiting_cents=money["allocated"] - money["disbursed"] - money["pending"], application=record, groups=groups, extra=extra, documents=docs,
         notes=notes, audit=audit, history=history, revisions=revisions,
         checklist=_doc_checklist(record, data), bank=bank, bank_audit=bank_audit,
@@ -7390,6 +7468,12 @@ ADMISSION_TEMPLATE_DIR = os.path.join(UPLOAD_ROOT, "admission_templates")
 ADMISSION_EVIDENCE_DIR = os.path.join(UPLOAD_ROOT, "admission_evidence")
 
 
+def _other_applications(record):
+    """For staff: the same student's applications for the other opportunities. Each is reviewed on its own page."""
+    return g.db.execute("SELECT id, reference, pathway, status FROM student_applications WHERE student_id=? AND id<>? ORDER BY id",
+                        (record["student_id"], record["id"])).fetchall()
+
+
 def _latest_decision(application_id):
     """The latest decision of the university currently applied to (older records do not name the university)."""
     return g.db.execute("""SELECT d.* FROM university_admission_decisions d JOIN student_applications a ON a.id=d.application_id
@@ -7649,7 +7733,7 @@ def admin_admission_detail(application_id):
     history = db.execute("""SELECT h.*, u.email FROM admission_document_history h JOIN admission_documents d ON d.id=h.document_id
                             LEFT JOIN users u ON u.id=h.actor_user_id WHERE d.application_id=? ORDER BY h.id DESC LIMIT 50""",
                          (application_id,)).fetchall()
-    return render_template("admin/admission_detail.html", record=record, groups=groups, docs=docs, decisions=decisions,
+    return render_template("admin/admission_detail.html", record=record, other_applications=_other_applications(record), pathway_label=pathways.pathway_label, groups=groups, docs=docs, decisions=decisions,
                            admission_documents=admission_docs_rows, template=template, official_allowed=allowed,
                            **_admission_case(record), official_reason=why, processing_statuses=pathways.ADMISSION_PROCESSING_STATUSES,
                            history=history, labels={k: (v[0] if isinstance(v, (tuple, list)) else v) for k, v in pathways.DOCUMENT_CATALOGUE.items()}, today=_nairobi_today().isoformat())
@@ -7676,7 +7760,7 @@ def _admission_case(record):
         assessment=assessment, assessment_values=json.loads(assessment["items_json"]) if assessment else {},
         assessment_items=journey.ASSESSMENT_ITEMS, assessment_options=journey.ASSESSMENT_VALUES,
         submission_channels=journey.SUBMISSION_CHANNELS, communication_channels=journey.COMMUNICATION_CHANNELS,
-        alternatives=_alternatives(app_id), travel=_travel(record["student_id"], docs), travel_docs=docs,
+        alternatives=_alternatives(app_id), travel=_travel(record["student_id"], docs, record["id"]), travel_docs=docs,
         travel_history=db.execute("""SELECT h.*, u.email, u.role FROM student_travel_history h LEFT JOIN users u ON u.id=h.actor_user_id
                                      WHERE h.student_id=? ORDER BY h.id DESC LIMIT 20""", (record["student_id"],)).fetchall(),
         sent=record["admission_status"] in pathways.ADMISSION_SENT, offer=record["admission_status"] in pathways.ADMISSION_ACCEPTED,
@@ -8259,9 +8343,20 @@ def _mark_receipt(letter_id, column):
     return g.db.execute(f"UPDATE admission_letter_receipts SET {column}=CURRENT_TIMESTAMP WHERE letter_id=? AND {column} IS NULL", (letter_id,)).rowcount == 1
 
 
+def _admission_application(student_id):
+    """The university application to show: the current one, else the student's other one (with a letter first)."""
+    record = _get_student_application(student_id)
+    if record is None or pathways.has_admission(record["pathway"]) or request.method == "POST":
+        return record
+    others = [a["id"] for a in _student_applications(student_id) if pathways.has_admission(a["pathway"])]
+    if others:
+        _use_application(next((i for i in others if _active_letters(i)), others[0]))
+    return _get_student_application(student_id)
+
+
 def _own_admission():
     """(application, active letter) of the signed-in student, or 404."""
-    record = _get_student_application(current_student()["id"])
+    record = _admission_application(current_student()["id"])
     letters = _active_letters(record["id"]) if record else []
     if not letters:
         abort(404)
@@ -8655,7 +8750,7 @@ def verify_document():
 def my_admission():
     """My University Admission: the applicant's own admission status and issued documents only."""
     student = current_student()
-    record = _get_student_application(student["id"])
+    record = _admission_application(student["id"])
     if not record or not pathways.has_admission(record["pathway"]):
         return render_template("my_admission.html", record=None, documents=[], decision=None)
     data = _clean_application_payload(record["data_json"])

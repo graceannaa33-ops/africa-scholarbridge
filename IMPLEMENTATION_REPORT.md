@@ -1,3 +1,24 @@
+# Africa ScholarBridge — v27.4.1 (2026-12-20): students can apply for all three opportunities
+
+A student can have one application for each opportunity: University Admission, Education Funding, and both together. Each has its own
+reference, dates, status, documents, bank details, history and review. No status of one ever blocks another.
+
+**What stopped it before:** the rule `student_id UNIQUE` on `student_applications`; one "the student's application" used by every page;
+buttons that led back to the first application; "Change application type" instead of a new application.
+
+- `database.py`: the table is rebuilt once without that rule (all rows and ids kept, in one transaction, after a copy in `before-upgrade`);
+  a new unique index allows one application per student **and opportunity**. Late-submission permissions now belong to one application.
+- `app.py`: addresses of application pages name the application (`?application=<id>`, only the student's own). A change without it is
+  refused when the student has several, so an old browser tab can never change the wrong one.
+- Dashboard, Apply and comparison pages show all three with status, reference, date and a button. After submitting, the rest is offered.
+- Staff: the list filters by opportunity and status; each application links to the student's others; accounts show one line per student.
+- A student's own passport file or GTDC record can be used in each of their own applications. For anybody else it is refused or
+  reported to staff as before. The reading and the rules in `travel_check.py` and `pathways.py` did not change.
+
+**For the team:** a student who applies for Education Funding and for Both asks for funding twice. Staff see both and decide.
+
+---
+
 # Africa ScholarBridge — v27.4 (2026-12-19): runs in 512 MB
 
 The passport, visa and letter reader needs about a third less memory, so the site fits the lowest paid server.

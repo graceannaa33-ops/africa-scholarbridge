@@ -19,7 +19,7 @@ programme's **Apply** button, or **APPLY FOR EDUCATION FUNDING**) opens `/apply`
 * A university chosen on the Universities page is kept for Admission or Both (and optionally for
   Funding). A programme chosen on Funding Opportunities is kept for Funding or Both.
   Visitors are sent to register/log in and the selection survives.
-* Each applicant has **one connected application**. The type can be changed while it is a draft;
+* Each applicant can have **one application for each of the three opportunities** (v27.4.1). Each has its own reference, documents, status and history;
   answers are kept.
 * **Personal and academic answers are stored on the applicant's profile** and pre-fill the
   application, so they are entered once. They can also be edited from My Dashboard.

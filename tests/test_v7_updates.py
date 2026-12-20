@@ -49,7 +49,7 @@ class DirectStartTests(V5Base):
         client, email, _ = register_student()
         start(client, "funding")
         r = client.get("/apply/start/admission")
-        self.assertIn("/application/form?step=", r.headers["Location"], "v15: continues the existing application")
+        self.assertIn("/universities?select=admission", r.headers["Location"], "v27.4.1: the other opportunity is open")
         self.assertEqual(application(email)["pathway"], "funding")
         self.assertIn("step=personal", client.get("/apply/start/funding").headers["Location"])
         self.assertEqual(Client().get("/apply/start/unknown").status_code, 404)

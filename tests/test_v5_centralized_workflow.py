@@ -106,15 +106,18 @@ class ProviderDirectoryTests(V5Base):
         self.assertIn("step=personal", client.get("/apply/education-funding").headers["Location"])
 
     def test_funding_button_never_downgrades_or_switches_a_pathway(self):
-        client, email, _ = register_student()
-        start(client, "both")
-        client.get("/apply/education-funding")
-        self.assertEqual(application(email)["pathway"], "both")
-        client2, email2, _ = register_student()
-        start(client2, "admission")
-        r = client2.get("/apply/education-funding")
-        self.assertIn("/application/form?step=", r.headers["Location"])  # v15: continues the existing application
-        self.assertEqual(application(email2)["pathway"], "international", "never switched by another button")
+        for slug, code in (("both", "both"), ("admission", "international")):
+            client, email, _ = register_student()
+            start(client, slug)
+            first = application(email)["id"]
+            r = client.get("/apply/education-funding")
+            self.assertIn("/application/start", r.headers["Location"])  # v27.4.1: a separate application
+            client.get("/application/start")
+            conn = _db()
+            rows = [tuple(x) for x in conn.execute("SELECT id, pathway FROM student_applications WHERE student_id=(SELECT student_id FROM student_applications WHERE id=?) ORDER BY id", (first,))]
+            conn.close()
+            self.assertEqual(rows[0], (first, code), "never switched by another button")
+            self.assertEqual([x[1] for x in rows], [code, "funding"])
 
     def test_no_negative_programme_availability_messages(self):  # [4] [5]
         make_programme(open_=False)

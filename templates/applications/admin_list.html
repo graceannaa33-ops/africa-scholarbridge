@@ -20,7 +20,7 @@
       {% for value, text in options %}<option value="{{ value }}" {{ 'selected' if current|string == value|string }}>{{ text }}</option>{% endfor %}</select></div>
     {%- endmacro %}
     <div class="col-12 col-md-6 col-xl-4"><label class="form-label small mb-0" for="aq">Search</label><input id="aq" class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Student name, email or reference"></div>
-    {{ sel('ap', 'pathway', 'Application type', pathway, pathway_options, 'All types') }}
+    {{ sel('ap', 'pathway', 'Opportunity', pathway, pathway_options, 'All opportunities') }}
     {{ sel('acy', 'cycle', 'Cycle', cycle_id, [('none', 'Not yet associated')] + cycle_options, 'All cycles') }}
     {{ sel('as', 'status', 'Status', status, [('awaiting_review', 'To review & verify'), ('corrections', 'Waiting for student'), ('funding_decision', 'Funding decision needed')] + status_options, 'All statuses') }}
     <div class="col-6 col-md-3 col-xl-2"><label class="form-label small mb-0" for="aso">Sort by</label><select id="aso" class="form-select form-select-sm" name="sort" data-auto-submit>{% for value, text in sorts %}<option value="{{ value }}" {{ 'selected' if sort == value }}>{{ text }}</option>{% endfor %}</select></div>
@@ -39,7 +39,7 @@
   </form>
   <p class="small text-muted">{{ applications|length }} application{{ '' if applications|length == 1 else 's' }} shown{% if applications|length == 500 %} (the first 500; use the filters to find others){% endif %}.</p>
   <div class="table-responsive card asb-card"><table class="table table-hover align-middle mb-0 asb-stack">
-    <thead><tr><th>Applicant</th><th>Reference</th><th>Type</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <thead><tr><th>Applicant</th><th>Reference</th><th>Opportunity</th><th>Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
     <tbody>{% for a in applications %}<tr>
       <td class="fw-semibold">{{ a.full_name }}</td>
       <td class="small">{{ a.reference }}{% if steps[a.step][0] == 'action' %}<div class="{{ 'text-danger fw-semibold' if a.days > overdue_days else 'text-muted' }}">Waiting {{ waited(a.days) }}</div>{% endif %}</td>

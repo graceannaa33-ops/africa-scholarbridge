@@ -4,7 +4,7 @@
 <div class="container py-4" style="max-width: 900px" data-compare="{{ slug }}">
   <h1 class="h3 fw-bold mb-1">What each application needs</h1>
   <p class="text-muted">Open each one and compare. Nothing starts or changes until you press the button.</p>
-  {% if application %}<p class="small"><i class="bi bi-bookmark-check text-primary" aria-hidden="true"></i> Your {{ 'draft' if is_draft else 'application' }}: <strong>{{ current_title }}</strong> ({{ application.reference }}){% if is_draft %}. Your answers and files are kept if you change the type.{% endif %}</p>{% endif %}
+  {% if application %}<p class="small"><i class="bi bi-bookmark-check text-primary" aria-hidden="true"></i> Your {{ 'draft' if is_draft else 'application' }} for this opportunity: <strong>{{ application.reference }}</strong></p>{% endif %}
   <nav class="asb-compare-tabs mb-3" aria-label="Applications">{% for s, title in titles.items() %}<a class="btn {{ 'btn-primary' if s == slug else 'btn-outline-primary' }}" href="{{ url_for('compare_applications', slug=s) }}" {% if s == slug %}aria-current="page"{% endif %}>{{ {'admission': 'University Admission', 'funding': 'Education Funding', 'both': 'Both'}[s] }}</a>{% endfor %}</nav>
 
   <section class="card asb-card mb-3"><div class="card-body p-4">
@@ -20,11 +20,11 @@
   </div></section>
 
   <section class="card asb-card border-primary mb-3"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
-    {% if application and not is_draft %}<span>You already have an application.</span><a class="btn btn-primary" href="{{ url_for('dashboard') }}">View My Application</a>
-    {% elif is_current %}<span>This is the application you are working on.</span><a class="btn btn-primary" href="{{ resume_url }}">Continue Application</a>
-    {% else %}<span>{{ 'Want this one instead? Your answers are kept.' if application else 'Ready? Applying is free.' }}</span>
+    {% if application and not is_draft %}<span>You have already applied for this one. You can still apply for the others.</span><a class="btn btn-primary" href="{{ resume_url }}">View My Application</a>
+    {% elif application %}<span>You have started this application.</span><a class="btn btn-primary" href="{{ resume_url }}">Continue Application</a>
+    {% else %}<span>Ready? Applying is free. Your other applications stay as they are.</span>
     <form method="post" action="{{ url_for('apply_pathway') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="keep_university" value="yes">
-      <button class="btn btn-primary" name="pathway" value="{{ slug }}">{{ 'Change to This Application' if application else 'Start This Application' }}</button></form>{% endif %}
+      <button class="btn btn-primary" name="pathway" value="{{ slug }}">Start This Application</button></form>{% endif %}
   </div></section>
   <div class="d-flex justify-content-between gap-2">
     {% if previous %}<a class="btn btn-outline-secondary" href="{{ url_for('compare_applications', slug=previous) }}"><span aria-hidden="true">&larr;</span> {{ titles[previous] }}</a>{% else %}<span></span>{% endif %}

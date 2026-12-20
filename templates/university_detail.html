@@ -60,7 +60,7 @@
       </div></div>
       <div class="card asb-card mb-3"><div class="card-body" data-how-it-works>
         <h2 class="h6 fw-bold">How it works</h2>
-        <ol class="small ps-3 mb-0"><li>Choose this university and your programme.</li><li>Complete one application on Africa ScholarBridge.</li><li>Our team reviews it, prepares it and manages it with the university.</li><li>Follow every step on your dashboard.</li></ol>
+        <ol class="small ps-3 mb-0"><li>Choose this university and your programme.</li><li>Complete your application on Africa ScholarBridge.</li><li>Our team reviews it, prepares it and manages it with the university.</li><li>Follow every step on your dashboard.</li></ol>
       </div></div>
       {% if scholarships %}<div class="card asb-card mb-3"><div class="card-body"><h2 class="h6 fw-bold">Open scholarships for {{ university.country }}</h2>
         <ul class="list-unstyled small mb-0">{% for s in scholarships %}<li class="mb-2"><a href="{{ url_for('scholarship_detail', opp_id=s.id) }}">{{ s.title }}</a></li>{% endfor %}</ul></div></div>{% endif %}

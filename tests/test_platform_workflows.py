@@ -87,6 +87,11 @@ def _unique(prefix):
     return f"{prefix}{_counter['n']}"
 
 
+def where(response):
+    """The address of a redirect without the application it names (v27.4.1)."""
+    return re.sub(r"\?application=\d+&", "?", re.sub(r"[?&]application=\d+(?=#|$)", "", response.headers["Location"]))
+
+
 class Client:
     """Test client that adds the CSRF token to every POST."""
 
@@ -446,13 +451,17 @@ class PathwayTests(unittest.TestCase):
         self.assertIn("Not offered a place by the university", dash)  # v16 wording; the stored status is unchanged
         self.assertIn(">Funding Approved<", dash)
 
-    def test_pathway_can_change_while_draft_without_duplicates(self):
+    def test_each_pathway_has_its_own_application_without_duplicates(self):
         client, email, _ = register_student()
         start(client, "admission")
         first = application(email)["id"]
         start(client, "both")
-        row = application(email)
-        self.assertEqual((row["id"], row["pathway"], row["funding_status"]), (first, "both", "Draft"))
+        start(client, "both")
+        conn = _db()
+        rows = conn.execute("SELECT id, pathway, funding_status FROM student_applications WHERE student_id=(SELECT student_id FROM student_applications WHERE id=?) ORDER BY id", (first,)).fetchall()
+        conn.close()
+        self.assertEqual([tuple(r)[1:] for r in rows], [("international", None), ("both", "Draft")])
+        self.assertEqual(rows[0]["id"], first)
 
 
 # v8: the academic-form tests for the eight new education levels are in test_v8_academic_and_documents.py.

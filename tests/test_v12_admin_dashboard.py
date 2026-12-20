@@ -181,7 +181,7 @@ class SimplerPagesTests(unittest.TestCase):
     def test_applications_and_university_tables_are_short(self):
         admin = make_admin("Super Admin")
         _c, _e, row = submitted("admission")
-        for url, expected in (("/admin/applications", ["Applicant", "Reference", "Type", "Status", "Action"]),
+        for url, expected in (("/admin/applications", ["Applicant", "Reference", "Opportunity", "Status", "Action"]),
                               ("/admin/admissions?show=all", ["Applicant Name", "Application Reference", "University", "Programme",
                                                               "Verification Status", "Admission Status", "Action"])):
             html = admin.get(url).get_data(as_text=True)

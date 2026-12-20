@@ -53,7 +53,7 @@ class UniversityAdmissionTests(unittest.TestCase):
         r = select(client, "admission")
         self.assertTrue(r.headers["Location"].endswith("/application/start"))
         r = client.post("/application/start")
-        self.assertTrue(r.headers["Location"].endswith("/application/form?step=personal"))
+        self.assertTrue(tpw.where(r).endswith("/application/form?step=personal"))
         row = application(email)
         self.assertEqual((row["pathway"], row["university_id"], row["status"]), ("international", university_id(), "Draft"))
         html = client.get("/application/form?step=personal").get_data(as_text=True)
@@ -66,7 +66,7 @@ class UniversityAdmissionTests(unittest.TestCase):
         complete(client, "admission")
         self.assertEqual(application(email)["university_id"], university_id(), "kept while completing the steps")
         r = submit(client)
-        self.assertTrue(r.headers["Location"].endswith("/dashboard"), "after submission: the dashboard")
+        self.assertTrue(tpw.where(r).endswith("/dashboard"), "after submission: the dashboard")
         dash = client.get("/dashboard").get_data(as_text=True)
         self.assertIn('id="admission"', dash)
         self.assertNotIn('id="funding"', dash, "no funding information for university-only applicants")
@@ -120,14 +120,14 @@ class EducationFundingTests(unittest.TestCase):
         r = client.get("/apply/education-funding")
         self.assertNotIn("/universities", r.headers["Location"], "no university directory")
         r = client.get(r.headers["Location"])
-        self.assertTrue(r.headers["Location"].endswith("/application/form?step=personal"))
+        self.assertTrue(tpw.where(r).endswith("/application/form?step=personal"))
         html = client.get("/application/form?step=personal").get_data(as_text=True)
         self.assertEqual(stepper(html), ["Personal Information", "Academic Background", "Funding Requirements", "Supporting Documents", "Review and Submission"])
         self.assertIn("Step 1 of 5 — Personal Information", html)
         self.assertIn('value="Amina Wanjiru"', html, "saved account information is reused")
         complete(client, "funding")
         r = submit(client)
-        self.assertTrue(r.headers["Location"].endswith("/dashboard"))
+        self.assertTrue(tpw.where(r).endswith("/dashboard"))
         dash = client.get("/dashboard").get_data(as_text=True)
         self.assertIn('id="funding"', dash)
         self.assertNotIn('id="admission"', dash, "no university admission information for funding-only applicants")
@@ -152,7 +152,7 @@ class BothTests(unittest.TestCase):
         self.assertEqual(stepper(html).count("Personal Information"), 1, "personal information entered once")
         complete(client, "both")
         r = submit(client)
-        self.assertTrue(r.headers["Location"].endswith("/dashboard"))
+        self.assertTrue(tpw.where(r).endswith("/dashboard"))
         row = application(email)
         self.assertEqual((row["status"], row["admission_status"], row["funding_status"]), ("Submitted", "Submitted", "Submitted"))
         self.assertEqual(_one("SELECT COUNT(*) FROM student_applications WHERE student_id=?", (row["student_id"],))[0], 1,
@@ -174,49 +174,53 @@ class BothTests(unittest.TestCase):
 
 class ApplyAgainTests(unittest.TestCase):
     def test_no_duplicate_applications(self):
+        """v27.4.1: one application for each opportunity; another opportunity is always open."""
         client, email, _ = register_student()
         tpw.start(client, "funding")
         first = application(email)["id"]
-        for href in ("/apply", "/apply/start/admission", "/apply/education-funding"):
-            r = client.get(href)
-            self.assertIn("/application/form?step=", r.headers["Location"], f"{href}: continue the incomplete application")
+        count = lambda: _one("SELECT COUNT(*) FROM student_applications WHERE student_id=?", (application(email)["student_id"],))[0]
+        for _ in range(2):
+            self.assertIn("/application/form?step=", client.get("/apply/education-funding").headers["Location"], "continue the same one")
         self.assertIn("Continue Application", client.get("/dashboard").get_data(as_text=True))
         complete(client, "funding")
         submit(client)
-        for href in ("/apply", "/apply/start/both"):
-            self.assertTrue(client.get(href).headers["Location"].endswith("/dashboard"), href)
+        for r in (client.get("/apply/education-funding"), client.post("/apply", {"pathway": "funding"})):
+            self.assertTrue(tpw.where(r).endswith("/dashboard"))
+        self.assertEqual((count(), application(email)["id"]), (1, first), "never the same opportunity twice")
+        self.assertEqual(client.get("/apply").status_code, 200, "the other opportunities stay open")
+        self.assertTrue(client.get("/apply/start/both").headers["Location"].endswith("/universities?select=both"))
         select(client, "both")
-        self.assertEqual(application(email)["pathway"], "funding", "a submitted application is never changed")
-        self.assertEqual(_one("SELECT COUNT(*) FROM student_applications WHERE id>=? AND student_id=?",
-                              (first, application(email)["student_id"]))[0], 1)
+        client.post("/application/start")
+        self.assertEqual(count(), 2)
+        self.assertEqual(tuple(_one("SELECT pathway, status FROM student_applications WHERE id=?", (first,))), ("funding", "Submitted"), "a submitted application is never changed")
 
     def test_apply_for_both_with_an_existing_draft_picks_the_university_first(self):
         for earlier in ("funding", "admission"):
             client, email, _ = register_student()
             tpw.start(client, earlier)
             client.post("/application/form?step=personal", PERSONAL)
-            if earlier == "admission":
-                conn = _db(); conn.execute("UPDATE student_applications SET university_id=NULL WHERE id=?", (application(email)["id"],))
-                conn.commit(); conn.close()
+            before = application(email)
             r = client.get("/apply/start/both")
             self.assertTrue(r.headers["Location"].endswith("/universities?select=both"), f"{earlier}: choose the university first")
             self.assertIn("Select This University", client.get("/universities?select=both").get_data(as_text=True))
             select(client, "both", "McGill University")
             r = client.post("/application/start")
             self.assertIn("step=", r.headers["Location"])
-            row = application(email)
-            self.assertEqual((row["pathway"], row["university_id"]), ("both", university_id("McGill University")), earlier)
-            self.assertEqual(_one("SELECT COUNT(*) FROM student_applications WHERE student_id=?", (row["student_id"],))[0], 1)
-            self.assertIn('value="2004-05-01"', client.get("/application/form?step=personal").get_data(as_text=True), "answers kept")
-            html = client.get("/application/form?step=personal").get_data(as_text=True)
+            row = _one("SELECT * FROM student_applications WHERE student_id=? AND pathway='both'", (before["student_id"],))
+            self.assertEqual(row["university_id"], university_id("McGill University"), earlier)
+            kept = _one("SELECT * FROM student_applications WHERE id=?", (before["id"],))
+            self.assertEqual(tuple(kept), tuple(_one("SELECT * FROM student_applications WHERE reference=?", (before["reference"],))))
+            self.assertEqual((kept["pathway"], kept["university_id"], kept["data_json"]), (before["pathway"], before["university_id"], before["data_json"]), "the earlier draft is untouched")
+            html = client.get(r.headers["Location"]).get_data(as_text=True)
+            self.assertIn('value="2004-05-01"', html, "personal details are entered once")
             self.assertIn("Step 1 of 6", html, "the combined admission + funding application")
 
     def test_both_draft_with_university_just_continues(self):
         client, email, _ = register_student()
         tpw.start(client, "both")
         self.assertIn("/application/form?step=", client.get("/apply/start/both").headers["Location"])
-        self.assertIn("/application/form?step=", client.get("/apply/education-funding").headers["Location"], "never downgraded")
-        self.assertEqual(application(email)["pathway"], "both")
+        self.assertIn("/application/start", client.get("/apply/education-funding").headers["Location"], "a separate funding application")
+        self.assertEqual(application(email)["pathway"], "both", "the first draft is never changed")
 
     def test_new_account_sees_the_welcome_dashboard(self):
         client = Client()

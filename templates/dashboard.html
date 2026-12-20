@@ -3,7 +3,7 @@
 {% block content %}
 <section class="container py-4" style="max-width: 980px">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 fw-bold mb-0">Welcome, {{ student.full_name.split(' ')[0] }}</h1>
+    <h1 class="h3 fw-bold mb-0">{{ pathway_info.short if application else 'Welcome, ' ~ student.full_name.split(' ')[0] }}</h1>
     {% if application and application.status in ['Draft', 'Additional Information Required', 'Documents Required'] %}
       <a class="btn btn-primary" href="{{ resume_url }}" data-main-action>Continue Application</a>
     {% endif %}
@@ -19,25 +19,19 @@
       <button class="btn btn-primary" data-main-action>Start Application</button></form>
   </div></section>
   {% endif %}
-  <section id="start" class="mb-4">
+  <section class="mb-2">
     <p class="mb-2">Application status: <span class="badge text-bg-secondary" data-simple-status>{{ simple_status }}</span></p>
-    <h2 class="h5 fw-bold">What would you like to apply for?</h2>
-    <div class="row g-3">
-      {% for title, text, href in [
-        ('Apply for University Admission', 'Browse universities, select one, then apply.', url_for('apply_start_direct', slug='admission')),
-        ('Apply for Education Funding', 'Go straight to the funding application.', url_for('apply_education_funding')),
-        ('Apply for Both', 'Select a university, then one combined application.', url_for('apply_start_direct', slug='both'))] %}
-      <div class="col-md-4"><a class="card asb-card asb-choice h-100 text-decoration-none" href="{{ href }}" data-dashboard-apply><div class="card-body">
-        <div class="fw-bold text-dark">{{ title }}</div><div class="small text-muted">{{ text }}</div></div></a></div>
-      {% endfor %}
-    </div>
   </section>
+  {% include '_opportunities.html' %}
   {% else %}
   {% if just_submitted %}
   <section class="card asb-card mb-4 border-success" data-submitted><div class="card-body">
     <h2 class="h5 fw-bold">Application received</h2>
     <p class="mb-1">Your reference number is <strong>{{ application.reference }}</strong>. Keep it for any questions.</p>
     <p class="mb-0">{% if pathway_info.admission %}Your application is now with Africa ScholarBridge. It has not been sent to the university yet. We review it first and tell you when it is sent.{% else %}Our team now reviews your funding application. You will see each step here.{% endif %}</p>
+    {% set rest = opportunities|rejectattr('application')|list %}
+    {% if rest %}<p class="mt-3 mb-2 fw-semibold">You can also apply for:</p><div class="d-flex flex-wrap gap-2" data-apply-next>{% for o in rest %}<a class="btn btn-primary" href="{{ o.url }}">{{ o.name }}</a>{% endfor %}</div>{% endif %}
+    <p class="mt-3 mb-0"><a class="btn btn-outline-primary" href="{{ url_for('my_dashboard') }}">Return to My Dashboard</a></p>
   </div></section>
   {% endif %}
   {% if offer %}{% include '_offer_panel.html' %}{% endif %}
@@ -105,6 +99,7 @@
   </div>
   {% endif %}
 
+  {% if application %}<div class="mt-4">{% include '_opportunities.html' %}</div>{% endif %}
   {% if not application or application.status == 'Draft' %}<div class="mt-4">{% include '_cycle_notice.html' %}</div>{% endif %}
 </section>
 {% endblock %}

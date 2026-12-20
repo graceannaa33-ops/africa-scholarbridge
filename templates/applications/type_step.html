@@ -3,21 +3,20 @@
 {% block content %}
 <div class="container py-4 py-lg-5" style="max-width: 820px">
   <h1 class="h2 fw-bold mb-1">What would you like to apply for?</h1>
-  <p class="text-muted mb-3">Choose one. Your details are entered once, and applying is free.{% if university %} Selected university: <strong>{{ university.name }}</strong>.{% endif %}</p>
+  <p class="text-muted mb-3">You can apply for one, two or all three. Each application is separate, and applying is free.{% if university %} Selected university: <strong>{{ university.name }}</strong>.{% endif %}</p>
   <form method="post" action="{{ url_for('apply_pathway') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="d-grid gap-2">
       {% for code in ['funding', 'international', 'both'] %}
       {% set label, next, icon = {'international': ('Apply for University Admission', 'Choose a university anywhere in the world, then complete your application (5 stages). You need a passport to submit. A visa is not needed to apply.', 'bi-building'),
                      'funding': ('Apply for Education Funding', 'Tuition, accommodation, learning materials and other education costs. Also for students already enrolled (5 stages). You need a passport to submit.', 'bi-cash-coin'),
-                     'both': ('Apply for Both', 'Choose a university, then complete one connected application (6 stages). You need a passport to submit. A visa is not needed to apply.', 'bi-link-45deg')}[code] %}
-      <button type="submit" name="pathway" value="{{ code_to_slug[code] }}" data-type-option="{{ code_to_slug[code] }}" class="asb-type-option {{ 'is-current' if code == current }}">
-        <i class="bi {{ icon }}" aria-hidden="true"></i><span><strong>{{ label }}</strong><span class="small">{{ next }}</span>{% if code == current %}<span class="badge text-bg-primary mt-1">Your current draft</span>{% endif %}</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                     'both': ('Apply for Both', 'Choose a university, then complete one application for a place and funding together (6 stages). You need a passport to submit. A visa is not needed to apply.', 'bi-link-45deg')}[code] %}
+      <button type="submit" name="pathway" value="{{ code_to_slug[code] }}" data-type-option="{{ code_to_slug[code] }}" class="asb-type-option {{ 'is-current' if code_to_slug[code] in mine }}">
+        <i class="bi {{ icon }}" aria-hidden="true"></i><span><strong>{{ label }}</strong><span class="small">{{ next }}</span>{% set own = mine.get(code_to_slug[code]) %}{% if own %}<span class="badge text-bg-primary mt-1">{{ own.status }} · {{ own.application.reference }}</span>{% endif %}</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
       </button>
       {% endfor %}
     </div>
   </form>
   <p class="mt-3 mb-0"><a class="btn btn-outline-primary" href="{{ url_for('compare_applications') }}">See what each application needs</a></p>
-  {% if application %}<p class="small text-muted mt-3 mb-0">Your draft {{ application.reference }} keeps everything you have entered.</p>{% endif %}
 </div>
 {% endblock %}

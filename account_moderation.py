@@ -68,32 +68,38 @@ def list_students(db, q="", page=1, per_page=PER_PAGE, pathway="", country=""):
     q = (q or "").strip()[:100]
     if q:
         where.append("(s.full_name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR s.phone LIKE ? ESCAPE '\\' "
-                     "OR s.country LIKE ? ESCAPE '\\' OR s.registration_country LIKE ? ESCAPE '\\' OR sa.reference LIKE ? ESCAPE '\\')")
+                     "OR s.country LIKE ? ESCAPE '\\' OR s.registration_country LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM student_applications sa WHERE sa.student_id = s.id AND sa.reference LIKE ? ESCAPE '\\'))")
         params += [_like(q)] * 6
     if pathway == "none":
-        where.append("sa.id IS NULL")
+        where.append("NOT EXISTS (SELECT 1 FROM student_applications sa WHERE sa.student_id = s.id)")
     elif pathway:
-        where.append("sa.pathway = ?")
+        where.append("EXISTS (SELECT 1 FROM student_applications sa WHERE sa.student_id = s.id AND sa.pathway = ?)")
         params.append(pathway)
     if country:
         where.append("COALESCE(s.registration_country, s.country) = ?")
         params.append(country)
     where_sql = " AND ".join(where)
-    total = db.execute(f"SELECT COUNT(*) FROM users u JOIN students s ON s.user_id = u.id LEFT JOIN student_applications sa ON sa.student_id = s.id WHERE {where_sql}",
+    total = db.execute(f"SELECT COUNT(*) FROM users u JOIN students s ON s.user_id = u.id WHERE {where_sql}",
                        params).fetchone()[0]
     pages = max(1, (total + per_page - 1) // per_page)
     page = min(max(1, page), pages)
     rows = db.execute(
         f"""SELECT u.id AS user_id, s.id AS student_id, s.full_name, u.email, s.phone, u.created_at,
-                   COALESCE(s.registration_country, s.country) AS country, sa.id AS application_id, sa.reference,
-                   sa.pathway, sa.status AS application_status,
+                   COALESCE(s.registration_country, s.country) AS country,
                    (SELECT COUNT(*) FROM funding_applications a WHERE a.student_id = s.id) AS applications,
                    (SELECT MAX(last_seen) FROM capacity_active_users c WHERE c.user_key = 'student:' || u.id) AS last_seen
-            FROM users u JOIN students s ON s.user_id = u.id LEFT JOIN student_applications sa ON sa.student_id = s.id
+            FROM users u JOIN students s ON s.user_id = u.id
             WHERE {where_sql}
             ORDER BY u.id DESC LIMIT ? OFFSET ?""",
         params + [per_page, (page - 1) * per_page]).fetchall()
-    return [_with_activity(dict(r)) for r in rows], total, page, pages
+    accounts = [_with_activity(dict(r)) for r in rows]
+    for account in accounts:  # one line for each student, with every application
+        account["student_applications"] = _applications(db, account["student_id"])
+    return accounts, total, page, pages
+
+
+def _applications(db, student_id):
+    return [dict(r) for r in db.execute("SELECT id, reference, pathway, status FROM student_applications WHERE student_id = ? ORDER BY id", (student_id,))]
 
 
 def _with_activity(row):
@@ -120,8 +126,7 @@ def get_student_account(db, user_id):
         """SELECT a.reference_number, a.status, c.name AS cycle_name, a.created_at
            FROM funding_applications a LEFT JOIN funding_cycles c ON c.id = a.cycle_id
            WHERE a.student_id = ? ORDER BY a.id DESC""", (sid,)).fetchall()]
-    row = db.execute("SELECT id, reference, pathway, status FROM student_applications WHERE student_id = ?", (sid,)).fetchone()
-    account["application"] = dict(row) if row else None
+    account["student_applications"] = _applications(db, sid)
     account["impact"] = deletion_impact(db, sid, account["email"])
     account["identifiers"] = _personal_identifiers(db, account)
     return account

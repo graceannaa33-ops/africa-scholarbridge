@@ -2,11 +2,12 @@
 {% block title %}My Applications — Africa ScholarBridge{% endblock %}
 {% block content %}
 <div class="container py-4" style="max-width:1040px">
-  <h1 class="h2 fw-bold mb-3">My Applications</h1>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1 class="h2 fw-bold mb-0">{{ pathway_info.short if application else 'My Applications' }}</h1>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('my_dashboard') }}">My Dashboard and other applications</a></div>
   {% if not application %}
   <div class="card asb-card p-4 text-center">
     <h2 class="h5">Your application starts here</h2>
-    <p class="text-muted">Apply for university admission, education funding, or both — through one connected application.</p>
+    <p class="text-muted">Apply for university admission, education funding, or both together. You can apply for all three.</p>
     <div class="d-flex justify-content-center gap-2 flex-wrap"><a class="btn btn-primary" href="{{ url_for('apply_pathway') }}">Start New Application</a><a class="btn btn-outline-primary" href="{{ url_for('universities') }}">Explore Universities</a><a class="btn btn-outline-primary" href="{{ url_for('opportunities') }}">Explore Funding</a></div>
   </div>
   {% else %}
@@ -27,7 +28,6 @@
     <div class="d-flex flex-wrap gap-2 mt-3">
       {% if editable %}<a class="btn btn-primary" href="{{ url_for('application_form', step=steps[0][0] if steps else 'choices') }}">{{ 'Continue Application' if application.status == 'Draft' else 'Make Corrections' }}</a>
         <a class="btn btn-outline-primary" href="{{ url_for('application_review') }}">Review and {{ 'Submit' if application.status == 'Draft' else 'Resubmit' }}</a>{% endif %}
-      {% if application.status == 'Draft' %}<a class="btn btn-outline-secondary" href="{{ url_for('apply_pathway', change=1) }}">Change application type</a>{% endif %}
       {% if overview.bank and overview.bank.review_status == 'Verification Required' %}<a class="btn btn-warning" href="{{ url_for('application_bank') }}">Correct disbursement details</a>{% endif %}
       {% if application.status == 'Withdrawn' %}<form method="post" action="{{ url_for('application_restart') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-primary">Reopen as draft</button></form>{% endif %}
     </div>
@@ -70,7 +70,7 @@
   {% if withdrawable %}
   <details class="card asb-card"><summary class="card-body text-danger">Withdraw this application</summary>
     <form method="post" action="{{ url_for('application_withdraw') }}" class="card-body pt-0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="wconfirm" name="confirm" value="yes" required><label class="form-check-label" for="wconfirm">I want to withdraw my application. I understand it will not be reviewed.</label></div>
+      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="wconfirm" name="confirm" value="yes" required><label class="form-check-label" for="wconfirm">I want to withdraw this application. I understand it will not be reviewed. My other applications stay as they are.</label></div>
       <button class="btn btn-outline-danger btn-sm">Withdraw application</button></form></details>
   {% endif %}
   {% endif %}

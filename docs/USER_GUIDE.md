@@ -17,7 +17,7 @@ Forgot the password? Login → **Forgot your password?** The link works for one 
 | Passport | Before you submit | Before you submit | Before you submit |
 | Student visa | **No** | After an offer | After an offer |
 
-Compare them first under **What you need**. Looking starts nothing, and you can change the type of a draft without losing your answers.
+Compare them first under **What you need**. Looking starts nothing. You can apply for one, two or all three: each one is a separate application with its own reference, documents and status, and you can have one application for each. **My Dashboard** shows all three. Your personal and academic details are filled in for you; documents are uploaded to each application.
 
 You can request up to KES 100,000, or the same value in your own currency.
 

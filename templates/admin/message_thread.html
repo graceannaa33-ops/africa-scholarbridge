@@ -4,7 +4,7 @@
 <div class="container py-4" style="max-width:850px">
   <a href="{{ url_for('admin_messages') }}">← All messages</a>
   <h1 class="h3 fw-bold mt-2 mb-0">{{ student.full_name }}</h1>
-  <p class="small text-muted">{{ student.email }}{% if record %} · <a href="{{ url_for('admin_application_detail', application_id=record.id) }}">{{ record.reference }}</a>{% endif %}</p>
+  <p class="small text-muted">{{ student.email }}{% for record in records %} · <a href="{{ url_for('admin_application_detail', application_id=record.id) }}">{{ pathway_label(record.pathway) }} {{ record.reference }}</a>{% endfor %}</p>
   <div class="card asb-card mb-3"><div class="card-body">
     {% for m in messages %}<div class="asb-message {{ 'is-mine' if m.sender == 'staff' }}"><div class="asb-message-body">{{ m.body }}</div><div class="small text-muted">{{ student.full_name if m.sender == 'student' else (m.staff_name or 'Staff') }} · {{ (m.created_at or '')[:16] }} UTC{% if m.sender == 'staff' %} · {{ 'read' if m.read_at else 'not read yet' }}{% endif %}</div></div>
     {% else %}<p class="text-muted mb-0">No messages yet.</p>{% endfor %}

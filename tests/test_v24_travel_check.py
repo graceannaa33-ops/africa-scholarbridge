@@ -133,7 +133,7 @@ class UploadTests(unittest.TestCase):
         self.assertIn("temporary GTDC record only", page(f"/admin/admissions/{app_id}", admin))
         other, _e, other_id = self.draft("both")
         other.upload("passport", gtdc(code="AAAA1111"))
-        self.assertIn("already used on another application", page("/application/documents-step", other))
+        self.assertIn("already used by another applicant", page("/application/documents-step", other))
         client.upload("passport", document())
         self.assertEqual(_one("SELECT document_kind FROM application_documents WHERE application_id=? AND document_key='passport'", (app_id,))[0], "Passport")
         self.assertIn("Upload your real student visa when ready", page("/my-dashboard", client))

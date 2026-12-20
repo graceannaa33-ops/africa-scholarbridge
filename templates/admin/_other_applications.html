@@ -1,0 +1,2 @@
+{# The same student's other applications. Nothing done on this page changes them. #}
+{% if other_applications %}<p class="small mb-0 mt-1" data-other-applications><strong>Other applications by this student:</strong> {% for o in other_applications %}<a href="{{ url_for('admin_application_detail', application_id=o.id) }}">{{ pathway_label(o.pathway) }} {{ o.reference }}</a> ({{ o.status }}){{ ', ' if not loop.last }}{% endfor %}. Each one is reviewed separately.</p>{% endif %}

@@ -8,6 +8,7 @@
     <div>
       <h1 class="h3 fw-bold mb-1">{{ application.full_name }}</h1>
       <p class="mb-0 small text-muted">{{ application.reference }} · {{ application.email }} · revision {{ application.revision or 1 }}</p>
+      {% include 'admin/_other_applications.html' %}
       {% if can('message_students') %}<a class="btn btn-sm btn-outline-primary mt-1" href="{{ url_for('admin_message_thread', student_id=application.student_id) }}">Message student</a>{% endif %}{% if pathway_info.admission %} <a class="btn btn-sm btn-outline-primary mt-1" href="{{ url_for('admin_admission_detail', application_id=application.id) }}">University admission</a>{% endif %}
       <span class="badge text-bg-primary mt-1">{{ pathway_info.short }}</span>
     </div>

@@ -547,7 +547,7 @@ class HostAndUploadSafetyTests(unittest.TestCase):
         client, _e, _a = ready("funding")
         r = client.c.post("/application/documents", data={"csrf_token": "test-token", "document_key": "other_supporting", "document": (io.BytesIO(_pdf_bytes()), "a.pdf")},
                           content_type="multipart/form-data", headers={"X-Upload": "1"})
-        self.assertEqual((r.status_code, r.get_json()["next"]), (200, "/application/documents-step"))
+        self.assertEqual((r.status_code, re.sub(r"\?application=\d+", "", r.get_json()["next"])), (200, "/application/documents-step"))
         self.assertIn("a.pdf uploaded.", page("/application/documents-step", client))
         self.assertEqual(client.c.post("/application/documents", data={"document_key": "passport"}, headers={"X-Upload": "1"}).status_code, 400, "the security token is still needed")
 
@@ -583,7 +583,7 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT status, check_notes FROM application_documents").fetchone(), ("Verified", None))
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM email_deliveries").fetchone()[0], 0)
             conn.close()
-            self.assertTrue(os.path.isfile(os.path.join(tmp, "before-upgrade", "scholarbridge-before-v27.0.db")), "a copy is made before the upgrade")
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "before-upgrade", f"scholarbridge-before-{tpw.database.SCHEMA_RELEASE}.db")), "a copy is made before the upgrade")
 
 
 if __name__ == "__main__":

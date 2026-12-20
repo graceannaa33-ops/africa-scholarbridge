@@ -1,0 +1,21 @@
+{# The three opportunities, each with the student's own application. Applying for one never closes another. #}
+<section class="mb-4" id="start" aria-labelledby="opportunities-title">
+  <h2 class="h5 fw-bold" id="opportunities-title">{{ 'Your applications' if application else 'What would you like to apply for?' }}</h2>
+  <p class="small text-muted">{{ '' if application else 'Start your application here. ' }}You can apply for one, two or all three. Each application is separate and applying is free. <a href="{{ url_for('compare_applications') }}">See what each application needs</a></p>
+  <div class="row g-3">
+    {% for o in opportunities %}
+    <div class="col-md-4"><div class="card asb-card h-100{{ ' border-primary' if application and o.application and o.application.id == application.id }}" data-opportunity="{{ o.slug }}"><div class="card-body d-flex flex-column">
+      <h3 class="h6 fw-bold mb-2">{{ o.name if o.application else o.title }}</h3>
+      <div class="mb-2"><span class="badge text-bg-{{ o.tone }}" style="white-space:normal;text-align:left" data-opportunity-status>{{ o.status }}</span></div>
+      {% if o.application %}<dl class="small mb-3">
+        <dt class="text-muted fw-normal">Reference</dt><dd class="fw-semibold mb-1" data-opportunity-reference>{{ o.application.reference }}</dd>
+        <dt class="text-muted fw-normal">Submitted</dt><dd class="fw-semibold mb-0" data-opportunity-submitted>{{ o.application.submitted_at[:10] if o.application.submitted_at else 'Not yet' }}</dd></dl>
+      {% else %}<p class="small text-muted mb-3">{{ o.text }}</p>{% endif %}
+      <div class="mt-auto d-flex flex-wrap gap-2">
+        <a class="btn btn-sm {{ 'btn-primary' if not o.application or o.open else 'btn-outline-primary' }}" href="{{ o.url }}" data-dashboard-apply aria-label="{{ o.button }}: {{ o.name }}">{{ o.button }}</a>
+        {% if o.application and o.open %}<a class="btn btn-sm btn-outline-secondary" href="{{ o.view_url }}" aria-label="View: {{ o.name }}">View</a>{% endif %}
+      </div>
+    </div></div></div>
+    {% endfor %}
+  </div>
+</section>

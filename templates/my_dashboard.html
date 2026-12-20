@@ -20,7 +20,7 @@
     <p class="mb-2">This dashboard is your home on Africa ScholarBridge. From here you start your application, follow its progress and see anything you need to do.</p>
     <ol class="small mb-0">
       <li><strong>University Admission</strong> or <strong>Both</strong>: choose your university first, then complete the application.</li>
-      <li><strong>Education Funding</strong>: go straight to the funding application. You need a passport to submit any application. A visa is not needed to apply.</li>
+      <li><strong>Education Funding</strong>: go straight to the funding application. You can apply for one, two or all three. You need a passport to submit any application. A visa is not needed to apply.</li>
       <li>After you submit, your statuses, documents and funding amounts appear here.</li>
     </ol>
     <a class="btn btn-primary mt-3" href="{{ url_for('compare_applications') }}">See what each application needs</a>
@@ -37,6 +37,8 @@
   </div></section>
   {% endif %}
 
+  {% include '_opportunities.html' %}
+  {% if application and opportunities|selectattr('application')|list|length > 1 %}<h2 class="h4 fw-bold mb-3" data-shown-application>{{ pathway_info.short }} <span class="fs-6 fw-normal text-muted">{{ application.reference }}</span></h2>{% endif %}
   {% if offer %}{% include '_offer_panel.html' %}{% endif %}
   <div class="asb-tiles mb-4">
     <div class="asb-tile" data-tile="status"><div class="asb-tile-label">Application status</div>
@@ -69,25 +71,11 @@
 
   <div class="row g-4">
     <div class="col-lg-7">
-      {% if not application %}
-      <section class="card asb-card mb-4" id="start"><div class="card-body">
-        <h2 class="h5 fw-bold">Start your application</h2>
-        <p class="small text-muted">Applying is free. Not sure which one? <a href="{{ url_for('compare_applications') }}">See what each application needs</a>, then choose one option:</p>
-        <div class="list-group">
-          <a class="list-group-item list-group-item-action" href="{{ url_for('apply_start_direct', slug='admission') }}" data-dashboard-apply>
-            <div class="fw-semibold">Apply for University Admission</div><div class="small text-muted">Browse universities, select one, then apply.</div></a>
-          <a class="list-group-item list-group-item-action" href="{{ url_for('apply_education_funding') }}" data-dashboard-apply>
-            <div class="fw-semibold">Apply for Education Funding</div><div class="small text-muted">Go straight to the funding application.</div></a>
-          <a class="list-group-item list-group-item-action" href="{{ url_for('apply_start_direct', slug='both') }}" data-dashboard-apply>
-            <div class="fw-semibold">Apply for Both</div><div class="small text-muted">Select a university, then one combined application.</div></a>
-        </div>
-      </div></section>
-      {% else %}
-
+      {% if application %}
 
       <section class="card asb-card mb-4" id="at-a-glance"><div class="card-body">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h2 class="h5 fw-bold mb-0">My application at a glance</h2>
+          <h2 class="h5 fw-bold mb-0">This application at a glance</h2>
           <a class="small" href="{{ url_for('dashboard') }}">Full details</a></div>
         <dl class="row small mb-0">
           <dt class="col-5">Application type</dt><dd class="col-7" data-glance-type>{{ pathway_title }}</dd>

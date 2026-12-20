@@ -4,7 +4,7 @@
 <div class="container py-4">
   <div class="d-flex flex-wrap justify-content-between gap-2">
     <div><h1 class="h3 fw-bold mb-0">{{ record.full_name }}</h1>
-      <p class="small text-muted mb-0">{{ record.reference }} · {{ record.university_name or 'No university selected' }}{% if record.cycle_name %} · {{ record.cycle_name }}{% endif %}</p></div>
+      <p class="small text-muted mb-0">{{ record.reference }} · {{ record.university_name or 'No university selected' }}{% if record.cycle_name %} · {{ record.cycle_name }}{% endif %}</p>{% include 'admin/_other_applications.html' %}</div>
     <div><span class="badge fs-6 text-bg-light border">{{ 'Admission Letter Received' if offer and letters|selectattr('status', 'equalto', 'Active')|list else record.admission_status or '—' }}</span>
       <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ url_for('admin_admissions') }}">Back to list</a> <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_application_detail', application_id=record.id) }}">Full application</a>{% if can('message_students') %} <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_message_thread', student_id=record.student_id) }}">Message student</a>{% endif %}</div>
   </div>

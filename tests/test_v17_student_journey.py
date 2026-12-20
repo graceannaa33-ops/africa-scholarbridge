@@ -67,7 +67,7 @@ class TravelQuestionTests(unittest.TestCase):
     def check(self, answer, help_):
         client, email, app_id = student(send=False)
         r = client.post("/travel-documents", {"answer": answer, "next": "documents"})
-        self.assertTrue(r.headers["Location"].endswith("/application/documents-step#travel"))
+        self.assertTrue(tpw.where(r).endswith("/application/documents-step#travel"))
         for url in ("/travel-documents", "/application/documents-step"):
             html = text(client, url)
             if url == "/travel-documents":  # v26.1: the question is asked there only

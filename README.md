@@ -2,7 +2,7 @@
 
 A Flask website where African students apply for education funding, university placement, or both, and read about universities and scholarships worldwide.
 
-Current version: **v27.4** — what changed: [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md), test run: [TEST_RESULTS.txt](TEST_RESULTS.txt).
+Current version: **v27.4.1** — what changed: [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md), test run: [TEST_RESULTS.txt](TEST_RESULTS.txt).
 
 ## Start it on Windows
 

@@ -10,6 +10,10 @@ Log in at `/admin/login`. You see only what your role allows. Change the first p
 | Admin | Also payments, students' accounts, settings, admission documents |
 | Super Admin | Also staff accounts |
 
+## A student with several applications
+
+A student can apply once for each opportunity. Use **Opportunity** and **Status** above the application list. Each application has its own page, documents, decisions and history; nothing done on one changes another. The page names the student's other applications, so you can see when somebody asks for funding in two of them.
+
 ## Every day
 
 The **Dashboard** lists what is waiting. Open the items under **To do** from top to bottom.

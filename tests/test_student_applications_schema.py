@@ -26,9 +26,8 @@ class StudentApplicationSchemaTests(unittest.TestCase):
         self.tmp.cleanup()
         os.environ.pop("DATABASE_PATH", None)
 
-    def test_three_supported_pathways_and_unique_student_application(self):
+    def test_one_application_for_each_of_the_three_pathways(self):
         for pathway in ("funding", "international", "both"):
-            self.db.execute("DELETE FROM student_applications WHERE student_id=?", (self.student,))
             self.db.execute(
                 "INSERT INTO student_applications(student_id,reference,pathway) VALUES(?,?,?)",
                 (self.student, "REF-" + pathway, pathway))
