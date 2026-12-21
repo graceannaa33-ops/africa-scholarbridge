@@ -416,7 +416,7 @@ class SearchEngineTests(unittest.TestCase):
 
     def test_homepage(self):
         html = page("/")
-        self.assertIn("<title>Africa ScholarBridge | Scholarships, Education Funding &amp; Global University Opportunities</title>", html)
+        self.assertIn("<title>Africa ScholarBridge | Study Abroad &amp; Scholarships for Africans</title>", html)
         self.assertIn('<meta name="description" content="Explore international universities, scholarships and education funding opportunities for African students', html)
         self.assertEqual(len(re.findall(r"<h1\b", html)), 1)
 

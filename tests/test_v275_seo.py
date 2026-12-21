@@ -16,7 +16,7 @@ import directory  # noqa: E402
 
 SITE = "https://africascholarbridge.co.ke"
 BRAND = " | Africa ScholarBridge"
-HOME_TITLE = "Africa ScholarBridge | Scholarships, Education Funding &amp; Global University Opportunities"
+HOME_TITLE = "Africa ScholarBridge | Study Abroad &amp; Scholarships for Africans"  # Option B, approved 21 Dec 2026
 
 
 def get(url):
@@ -152,7 +152,7 @@ class PageNumberTests(unittest.TestCase):
 
 
 class TitleTests(unittest.TestCase):
-    def test_homepage_title_is_unchanged(self):
+    def test_homepage_title_is_the_approved_one(self):
         self.assertEqual(title(page("/")), HOME_TITLE)
 
     def test_branded_titles_fit(self):

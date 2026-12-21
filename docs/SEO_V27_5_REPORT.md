@@ -57,13 +57,13 @@ without the brand. Applied to university, scholarship, provider, comparison and 
 
 | Sitemap pages | Before | After |
 |---|---|---|
-| Titles over 65 characters | 1,279 | 20 (the homepage, and 19 names that are long on their own) |
+| Titles over 65 characters | 1,279 | 19 (names that are long on their own) |
 | Of those, ending in " \| Africa ScholarBridge" | 1,278 | 0 |
 | Duplicate titles | 0 | 0 |
 | Descriptions cut mid-sentence ("…") | 1,118 | 59 (scholarship and provider pages; no university page) |
 
 Two fixed titles were shortened: Universities ("Universities Abroad for African Students") and the three
-"What You Need" comparison pages. **The homepage title was not changed** (see section 5).
+"What You Need" comparison pages. The homepage title became Option B after your approval (see section 5).
 
 ### 2.5 University pages
 * New **"[University] at a glance"** box at the top of the main column, built only from the record: location, country,
@@ -139,7 +139,7 @@ Screenshots (desktop 1280 px and phone 390 px): Heidelberg University before and
 Study destinations, homepage destinations. Automated accessibility check (axe, WCAG 2.1 AA): no problems; no page
 wider than the screen; no browser errors.
 
-## 5. Homepage title: for your decision (not changed)
+## 5. Homepage title: Option B approved on 21 December 2026 and applied
 
 | | Title | Length |
 |---|---|---|

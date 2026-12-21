@@ -22,7 +22,7 @@ def site_host():
 
 # endpoint: (title, description). Titles are kept near 60 characters and descriptions near 155.
 PAGES = {
-    "index": ("Africa ScholarBridge | Scholarships, Education Funding & Global University Opportunities",
+    "index": ("Africa ScholarBridge | Study Abroad & Scholarships for Africans",  # owner's choice, 21 Dec 2026 (v27.5)
               "Explore international universities, scholarships and education funding opportunities for African students with Africa ScholarBridge. Discover study opportunities and manage your applications."),
     "universities": ("Universities Abroad for African Students | Africa ScholarBridge",
                      "Search universities in 190+ countries and territories by name, country, degree level and subject, then apply for a place through one Africa ScholarBridge account."),
