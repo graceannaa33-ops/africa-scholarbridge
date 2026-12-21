@@ -15,11 +15,11 @@
     </div>
     <div class="col-lg-7">
       <section class="card asb-card mb-4"><div class="card-body">
-        <h2 class="h5 fw-bold">Welcome emails and admission letter notices</h2>
+        <h2 class="h5 fw-bold">Welcome emails, application confirmations and admission letter notices</h2>
         <dl class="row small mb-2">{% for s in ['Sent', 'Waiting', 'Sending', 'Failed', 'Not certain'] %}<dt class="col-6 col-sm-4">{{ s }}</dt><dd class="col-6 col-sm-2" data-count="{{ s }}">{{ counts.get(s, 0) }}</dd>{% endfor %}</dl>
         {% if unsent %}<form method="post" class="mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-primary btn-sm" name="action" value="resend">Try {{ unsent }} unsent again</button></form>{% endif %}
         <div class="table-responsive" tabindex="0" role="region" aria-label="Emails"><table class="table table-sm small align-middle"><thead><tr><th scope="col">Student</th><th scope="col">Email</th><th scope="col">Result</th></tr></thead><tbody>
-          {% for r in rows %}{% set unsure = r.status == 'Failed' and r.error in uncertain %}<tr><td><a href="{{ url_for('admin_account_detail', user_id=r.user_id) }}">{{ r.full_name }}</a></td><td>{{ 'Welcome' if r.kind == 'welcome' else 'Admission letter' }}<div class="text-muted text-nowrap">{{ r.created_at[:16] }}</div></td>
+          {% for r in rows %}{% set unsure = r.status == 'Failed' and r.error in uncertain %}<tr><td><a href="{{ url_for('admin_account_detail', user_id=r.user_id) }}">{{ r.full_name }}</a></td><td>{{ 'Welcome' if r.kind == 'welcome' else 'Application confirmation' if r.kind.startswith('application_confirmation:') else 'Admission letter' }}<div class="text-muted text-nowrap">{{ r.created_at[:16] }}</div></td>
             <td><span class="badge text-bg-{{ 'warning' if unsure else {'Sent': 'success', 'Failed': 'danger'}.get(r.status, 'secondary') }}" data-email-status>{{ 'Not certain' if unsure else r.status }}</span>{% if r.error %}<div class="text-muted">{{ errors.get(r.error, r.error) }}</div>{% endif %}
               {% if tries.get(r.id) %}<details><summary>{{ tries[r.id]|length }} tr{{ 'y' if tries[r.id]|length == 1 else 'ies' }}</summary>{% for t in tries[r.id] %}<div>{{ t.number }}. {{ t.started_at[:16] }}: {{ errors.get(t.result, t.result) }}</div>{% endfor %}</details>{% endif %}
               {% if unsure %}<form method="post" class="mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="delivery_id" value="{{ r.id }}"><button class="btn btn-sm btn-outline-primary" name="action" value="repeat" data-confirm="This message may have arrived already. Send it again anyway?">Send again</button></form>{% endif %}</td></tr>

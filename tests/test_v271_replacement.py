@@ -98,7 +98,7 @@ class ReplacementTests(unittest.TestCase):
             for name in names:
                 if not name.endswith((".py", ".html", ".js", ".yaml", ".txt")) or name in ("earlier_records.py", "TEST_RESULTS.txt"):
                     continue  # earlier_records.py only reads the old tables
-                with open(os.path.join(folder, name), encoding="utf-8") as fh:
+                with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as fh:
                     text = fh.read()
                 self.assertIsNone(re.search(r"api\.paystack|PAYSTACK_|MPESA_PHONE|VISA_APPLICATION_FEE|/visa-admin|student-visa/payment", text), name)
         for name in ("paystack_lib.py", "mpesa_parser.py", "visa.py", "visa_verification.py", "matching.py"):

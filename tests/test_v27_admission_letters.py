@@ -66,8 +66,20 @@ def stored(upload_id):
         return fh.read()
 
 
+def query_rows(sql, params=()):
+    conn = _db()
+    try:
+        return [tuple(r) for r in conn.execute(sql, params)]
+    finally:
+        conn.close()
+
+
 def history(app_id):
-    return [r[0] for r in _db().execute("SELECT action FROM admission_letter_history WHERE application_id=? ORDER BY id", (app_id,))]
+    conn = _db()
+    try:
+        return [r[0] for r in conn.execute("SELECT action FROM admission_letter_history WHERE application_id=? ORDER BY id", (app_id,))]
+    finally:
+        conn.close()
 
 
 class LetterCase(unittest.TestCase):
@@ -307,7 +319,7 @@ class IssueTests(LetterCase):
         issue(self.admin, uid)
         self.assertEqual(row(uid)["uploaded_by_user_id"], row(uid)["issued_by_user_id"])
         self.assertIsNotNone(row(uid)["issued_by_user_id"])
-        actions = {r[0] for r in _db().execute("SELECT action FROM admin_audit_log WHERE target_label=?", (f"Application {self.ref}",))}
+        actions = {r[0] for r in query_rows("SELECT action FROM admin_audit_log WHERE target_label=?", (f"Application {self.ref}",))}
         self.assertLessEqual({"university_letter_uploaded", "university_decision_recorded", "university_letter_issued"}, actions)
         self.assertEqual(history(self.app_id)[:2], ["Letter uploaded", "Letter issued to the student"])
 
@@ -385,7 +397,7 @@ class VisaTests(LetterCase):
         act(visa_progress=al.VISA_APPROVED, note="Saw the visa in the student's passport")
         self.assertEqual(self.status(), (al.VISA_APPROVED, "Staff"))
         self.assertIn("Visa approved", page("/notifications", self.client))
-        rows = [tuple(r) for r in _db().execute("SELECT status, reported_by FROM student_visa_progress_history WHERE application_id=? ORDER BY id", (self.app_id,))]
+        rows = query_rows("SELECT status, reported_by FROM student_visa_progress_history WHERE application_id=? ORDER BY id", (self.app_id,))
         self.assertEqual(rows, [(al.VISA_RECEIVED, "Staff"), (al.VISA_LETTER_ISSUED, "Staff"), (al.VISA_IN_PROGRESS, "Student"), (al.VISA_APPROVED, "Staff")])
 
     def test_every_stage_shows_and_nobody_claims_to_issue_visas(self):
@@ -398,9 +410,9 @@ class VisaTests(LetterCase):
         self.assertEqual(sum(1 for s in al.VISA_STAGES), 8)
 
     def test_progress_does_not_touch_the_passport_and_visa_rules(self):
-        before = [tuple(r) for r in _db().execute("SELECT document_key, status FROM application_documents WHERE application_id=?", (self.app_id,))]
+        before = query_rows("SELECT document_key, status FROM application_documents WHERE application_id=?", (self.app_id,))
         self.client.post("/my-admission/visa-progress", {"visa_progress": al.VISA_APPROVED})
-        self.assertEqual([tuple(r) for r in _db().execute("SELECT document_key, status FROM application_documents WHERE application_id=?", (self.app_id,))], before)
+        self.assertEqual(query_rows("SELECT document_key, status FROM application_documents WHERE application_id=?", (self.app_id,)), before)
 
     def test_a_student_without_a_letter_has_no_visa_section(self):
         other, _e, _a = student()

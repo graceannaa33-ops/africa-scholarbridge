@@ -324,7 +324,7 @@ class SecurityTests(unittest.TestCase):
 class EmailTests(unittest.TestCase):
     def test_staff_are_told_without_student_details(self):
         sent = []
-        with mock.patch.object(app_module.email_lib, "send_email", side_effect=lambda *a, html=None: (sent.append(a), (True, None))[1]), \
+        with mock.patch.object(app_module.email_lib, "send_email", side_effect=lambda *a, **kwargs: (sent.append(a), (True, None))[1]), \
                 mock.patch.object(app_module.email_lib, "is_configured", return_value=True), \
                 mock.patch.dict(os.environ, {"STAFF_NOTIFICATION_EMAIL": "team@example.org"}):
             _c, email, _a = without_travel("funding")

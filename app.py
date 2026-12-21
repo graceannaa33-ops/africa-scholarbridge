@@ -3764,7 +3764,7 @@ PROFILE_KEYS = APP_FIELDS["step_personal"] + APP_FIELDS["step_academic"] + ["Ins
 
 
 def _application_email(student_id, subject, message):
-    """Send a minimal notification; never include application, bank or document contents."""
+    """Send a minimal non-submission notification; never include private application contents."""
     row=g.db.execute("SELECT u.email FROM users u JOIN students s ON s.user_id=u.id WHERE s.id=?",
                      (student_id,)).fetchone()
     if row and row["email"]:
@@ -3774,12 +3774,30 @@ def _application_email(student_id, subject, message):
             app.logger.warning("Application notification email could not be sent.")
 
 
+def _compose_application_confirmation_email(db, kind, student_id):
+    """Compose a minimal confirmation for one saved application submission revision."""
+    parts = kind.split(":")
+    if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+        raise ValueError("Invalid application confirmation identity")
+    row = db.execute("""SELECT u.email FROM student_applications a
+                        JOIN students s ON s.id=a.student_id JOIN users u ON u.id=s.user_id
+                        WHERE a.id=? AND a.student_id=?""", (int(parts[1]), student_id)).fetchone()
+    if row is None or not row["email"]:
+        raise ValueError("Application confirmation recipient is unavailable")
+    subject = "Africa ScholarBridge application received"
+    message = "Your application has been received. Sign in to your Africa ScholarBridge dashboard to review its status."
+    return row["email"], subject, message, None
+
+
 def _deliver_email(kind, student_id, again=False):
     """Send one message that is recorded in the outbox. Runs in the email queue, outside a request."""
     if kind == welcome_email.KIND:
         return welcome_email.deliver(get_db, app.jinja_env, seo.site_url(), student_id, again=again)
     if kind.startswith("admission_letter:"):
         return outbox.deliver(get_db, kind, student_id, lambda db: _compose_letter_email(db, kind, student_id), again=again)
+    if kind.startswith("application_confirmation:"):
+        return outbox.deliver(get_db, kind, student_id,
+                              lambda db: _compose_application_confirmation_email(db, kind, student_id), again=again)
     return False
 
 
@@ -5481,10 +5499,14 @@ def application_submit():
     add_admin_notification(g.db, ("Student corrections submitted: " if resubmission else "New application submission: ")
                            + record["reference"] + " (" + pathways.pathway_label(pathway) + ")",
                            url_for("admin_application_detail", application_id=record["id"]))
+    # Prepare the confirmation in the same transaction as the submission. It is queued only after commit,
+    # so the email worker can never announce an application that was not saved.
+    confirmation_kind = f"application_confirmation:{record['id']}:{revision}"
+    if outbox.prepare(g.db, confirmation_kind, student["id"]):
+        g.setdefault("emails_after_commit", []).append((confirmation_kind, student["id"], False))
     g.db.commit()
+    _send_after_commit()
     _staff_email("new application", "An application was submitted and is waiting for review in the administrator area.")
-    _application_email(student["id"],"Africa ScholarBridge application received",
-                       "Your application has been received. Sign in to your Africa ScholarBridge dashboard to review its status.")
     flash("Your application has been submitted successfully. Reference: " + record["reference"], "success")
     session["just_submitted"] = record["id"]
     return redirect(url_for("dashboard"))  # v15: track the application on the dashboard

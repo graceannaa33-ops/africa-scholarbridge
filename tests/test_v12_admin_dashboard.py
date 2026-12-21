@@ -218,12 +218,12 @@ class SimplerPagesTests(unittest.TestCase):
             self.assertRegex(form, rf'class="form-label small asb-req"[^>]*>{label}</label>')
 
     def test_confirmations_and_double_submit_guard(self):
-        js = open(os.path.join(ROOT, "static/js/app.js")).read()
+        js = open(os.path.join(ROOT, "static/js/app.js"), encoding="utf-8").read()
         self.assertIn("form.dataset.submitting", js)
         templates = {"templates/admin/allocate_funding.html": "Allocate Funds", "templates/admin/admission_detail.html": "Issue Admission Letter",
                      "templates/applications/admin_detail.html": "Record Payment", "templates/admin/contributions.html": ">Approve</button>"}
         for path, label in templates.items():
-            text = open(os.path.join(ROOT, path)).read()
+            text = open(os.path.join(ROOT, path), encoding="utf-8").read()
             self.assertRegex(text, r'data-confirm="[^"]+"[^>]*>' + re.escape(label.strip(">").replace("</button>", "")), path)
 
 
