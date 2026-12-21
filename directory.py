@@ -79,6 +79,23 @@ def normalise_name(text):
     return " ".join(text.split())
 
 
+# v27.5: a university "has study details" when at least one of these is recorded. The sitemap lists only these, and a
+# country gets its own page when it has at least COUNTRY_PAGE_MIN of them.
+DETAILED_SQL = "(COALESCE(programmes,'')<>'' OR COALESCE(subject_areas,'')<>'' OR COALESCE(education_levels,'')<>'')"
+COUNTRY_PAGE_MIN = 10
+
+
+def country_slug(name):
+    """Address part of a country page: "Côte d'Ivoire" -> "cote-d-ivoire". Stable for a given country name."""
+    plain = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")
+
+
+def split_levels(value):
+    """Recorded degree levels as a list. The field is free text, usually "Undergraduate, Master's, PhD / Doctorate"."""
+    return [x.strip() for x in re.split(r"[;,]", value or "") if x.strip()]
+
+
 def split_areas(value):
     return [a for a in (value or "").split("|") if a]
 

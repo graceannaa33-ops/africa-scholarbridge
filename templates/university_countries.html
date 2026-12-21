@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Study Destinations — Africa ScholarBridge{% endblock %}
+{#- v27.5: countries with a page of their own (enough universities with published study details). -#}
+{% block content %}
+<section class="asb-network-hero py-5">
+  <div class="container">
+    <h1 class="fw-bold mb-2">Study destinations</h1>
+    <p class="lead mb-0">Countries where Africa ScholarBridge lists at least {{ min_details }} universities with published study details. Each page shows the degree levels, subject areas and cities recorded there, and the open scholarships for that country.</p>
+  </div>
+</section>
+<section class="container py-4">
+  {% for continent, countries in by_continent %}
+  <h2 class="h5 fw-bold mt-3">{{ continent }}</h2>
+  <ul class="row list-unstyled g-2 mb-4" data-destinations>{% for c in countries %}
+    <li class="col-sm-6 col-lg-4"><a class="d-flex justify-content-between border rounded px-3 py-2 text-decoration-none" href="{{ url_for('university_country', slug=c.slug) }}"><span>Universities in {{ c.country }}</span><span class="text-muted small">{{ '{:,}'.format(c.total) }}</span></a></li>{% endfor %}
+  </ul>
+  {% endfor %}
+  <p>Universities in {{ others }} other countries and territories, including every African country, are in the <a href="{{ url_for('universities') }}">university directory</a>. Search them by name, city, country, degree level or subject:</p>
+  <div class="d-flex flex-wrap gap-2">{% for c in continents %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('universities', continent=c) }}">{{ c }}</a>{% endfor %}</div>
+</section>
+{% endblock %}

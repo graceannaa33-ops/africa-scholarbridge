@@ -57,6 +57,9 @@
   <form action="{{ url_for('universities') }}" method="get" class="d-flex gap-2 mb-4" role="search" style="max-width:560px"><label class="visually-hidden" for="hq">University, city or country</label><input id="hq" class="form-control" type="search" name="q" placeholder="University, city or country"><button class="btn btn-primary">Search</button></form>
   <ul class="asb-uni-list">{% for u in featured %}<li><a href="{{ url_for('university_detail', university_id=u.id) }}">{% if u.logo_path %}<img src="{{ media_url(u.logo_path) }}" alt="" class="asb-uni-logo" loading="lazy">{% else %}<span class="asb-uni-logo asb-uni-initial" aria-hidden="true">{{ u.name|replace('University of ', '')|replace('The ', '')|first }}</span>{% endif %}<span>{{ u.name }}<small>{{ u.location }}, {{ u.country }}</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>{% endfor %}</ul>
   <div class="d-flex flex-wrap gap-2 mt-4">{% for c in continents %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('universities', continent=c) }}">{{ c }}</a>{% endfor %}</div>
+  {% if destinations %}<h3 class="h6 fw-bold mt-4" id="dest-title">Popular study destinations</h3>
+  <ul class="d-flex flex-wrap gap-2 list-unstyled mb-0" aria-labelledby="dest-title" data-destinations>{% for c in destinations %}<li><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('university_country', slug=c.slug) }}">Universities in {{ c.country }}</a></li>{% endfor %}
+    <li><a class="btn btn-sm btn-link" href="{{ url_for('university_countries') }}">All study destinations</a></li></ul>{% endif %}
 </div></section>
 
 {% if scholarships %}

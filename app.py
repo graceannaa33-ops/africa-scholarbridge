@@ -70,7 +70,7 @@ _application_upload_validation = reading_queue.one_by_one(_application_upload_va
 # BUILD / VERSION INDICATOR (non-sensitive).
 # ---------------------------------------------------------------------
 APP_NAME = "Africa ScholarBridge"
-APP_VERSION = "v27.4.1 (2026-12)"
+APP_VERSION = "v27.5 (2026-12)"
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def _load_secret_key():
@@ -492,7 +492,7 @@ def inject_globals():
         unread = g.db.execute("SELECT COUNT(*) FROM notifications WHERE student_id=? AND is_read=0",
                               (student["id"],)).fetchone()[0]
     return {
-        "seo_meta": lambda page=None: seo.metadata(request, url_for, page),
+        "seo_meta": lambda page=None: {"public": False} if g.get("missing_page") else seo.metadata(request, url_for, page),
         "structured_data": seo.structured_data,
         "site_verification": [(name, (os.environ.get(key) or "").strip()) for name, key in (
             ("google-site-verification", "GOOGLE_SITE_VERIFICATION"), ("msvalidate.01", "BING_SITE_VERIFICATION")) if (os.environ.get(key) or "").strip()],
@@ -788,7 +788,8 @@ def index():
     featured = g.db.execute("""SELECT * FROM universities WHERE is_active=1 AND display_rank IS NOT NULL
                                ORDER BY display_rank LIMIT 8""").fetchall()
     provider_count = len(_provider_rows())
-    return render_template("index.html", numbers=_home_numbers(), scholarships=current[:3], continents=directory.CONTINENTS,
+    destinations = sorted(_country_pages().values(), key=lambda c: (-c["detailed"], c["country"]))[:12]
+    return render_template("index.html", numbers=_home_numbers(), scholarships=current[:3], continents=directory.CONTINENTS, destinations=destinations,
                            featured=featured, open_count=len(current), provider_count=provider_count,
                            max_kes=MAX_AMOUNT_REQUESTED, split_areas=lambda t: [x for x in (t or "").split(";") if x.strip()])
 
@@ -890,6 +891,38 @@ _UNIVERSITY_COMPLETENESS = """COALESCE(display_rank, 999), (CASE WHEN source_num
      + (subject_areas IS NOT NULL)) DESC, name COLLATE NOCASE, id"""
 
 
+def _page_number(pages):
+    """The ?page= number asked for, 1 when none (or no number) is given, None when that page does not exist."""
+    asked = request.args.get("page", 1, type=int)
+    return asked if 1 <= asked <= pages else None
+
+
+def _missing_page():
+    """404 for an address of a public list that does not exist (a page number too high, an unknown country). Never indexed."""
+    g.missing_page = True
+    return render_template("errors/404.html"), 404, {"X-Robots-Tag": "noindex"}
+
+
+def _country_pages():
+    """v27.5: countries with a page of their own: enough universities with published study details. Cached per request."""
+    if "country_pages" not in g:
+        rows = g.db.execute(f"""SELECT country, MAX(continent) AS continent, COUNT(*) AS total, SUM({directory.DETAILED_SQL}) AS detailed,
+                                       MAX(updated_at) AS changed FROM universities WHERE is_active=1 GROUP BY country
+                                HAVING SUM({directory.DETAILED_SQL}) >= ? ORDER BY country COLLATE NOCASE""",
+                            (directory.COUNTRY_PAGE_MIN,)).fetchall()
+        g.country_pages = {r["country"]: dict(r, slug=directory.country_slug(r["country"])) for r in rows}
+    return g.country_pages
+
+
+def country_link(country):
+    """Where a country name links to: its own page when it has one, otherwise the directory filtered on it."""
+    page = _country_pages().get(country)
+    return url_for("university_country", slug=page["slug"]) if page else url_for("universities", country=country)
+
+
+app.jinja_env.globals["country_link"] = country_link
+
+
 def _page_window(page, pages):
     """Page numbers to show: first, last and the pages around the current one (None = a gap)."""
     wanted = sorted({1, pages, *range(max(1, page - 2), min(pages, page + 2) + 1)})
@@ -951,7 +984,9 @@ def universities():
     clause = " WHERE " + " AND ".join(where)
     total = db.execute("SELECT COUNT(*) FROM universities" + clause, params).fetchone()[0]
     pages = max(1, (total + UNIVERSITY_PAGE_SIZE - 1) // UNIVERSITY_PAGE_SIZE)
-    page = min(max(1, request.args.get("page", 1, type=int)), pages)
+    page = _page_number(pages)
+    if page is None:  # v27.5: a page number beyond the list is not a page
+        return _missing_page()
     order = {"name": "name COLLATE NOCASE, id", "country": "country COLLATE NOCASE, name COLLATE NOCASE, id"}.get(
         f["sort"], _UNIVERSITY_COMPLETENESS)
     rows = db.execute(
@@ -991,7 +1026,101 @@ def universities():
         "universities.html", universities=rows, f=f, link_args=link_args, select_slug=select_slug,
         country_counts=country_counts, continents=sorted(continents.items()), degree_levels=directory.DEGREE_LEVELS,
         subject_areas=directory.SUBJECT_AREAS, sorts=UNIVERSITY_SORTS, unconfirmed=unconfirmed, total=total,
-        page=page, total_pages=pages, page_window=_page_window(page, pages), split_areas=directory.split_areas)
+        page=page, total_pages=pages, page_window=_page_window(page, pages), split_areas=directory.split_areas,
+        destinations=sorted(_country_pages().values(), key=lambda c: (-c["detailed"], c["country"])),
+        country_page=_country_pages().get(f["country"]), min_details=directory.COUNTRY_PAGE_MIN)
+
+
+COUNTRY_PAGE_SIZE = 48
+
+
+def _pages_of(total, size):
+    return max(1, (total + size - 1) // size)
+
+
+def _counted(values, limit=None):
+    """[(value, how many)], most frequent first, then alphabetically."""
+    counts = {}
+    for v in values:
+        counts[v] = counts.get(v, 0) + 1
+    ranked = sorted(counts.items(), key=lambda x: (-x[1], x[0].lower()))
+    return ranked[:limit] if limit else ranked
+
+
+def _open_scholarships_for(country):
+    return [s for s in _open_scholarships() if (s["study_destination"] or "") == country
+            or (country == "United States of America" and s["study_destination"] == "United States")]
+
+
+def _fitting_sentences(*sentences, limit=160):
+    """Whole sentences, in order, as long as they fit: a description is never cut in the middle of a word."""
+    text = ""
+    for sentence in filter(None, sentences):
+        if not text or len(text) + 1 + len(sentence) <= limit:
+            text = f"{text} {sentence}".strip()
+    return text
+
+
+def _university_facts(u, programmes, areas):
+    """v27.5 "At a glance": only what is recorded for this university, each line from its own record."""
+    facts = [("Location", u["location"]), ("Country", u["country"])]
+    if u["institution_type"]:
+        facts.append(("Type", u["institution_type"]))
+    if u["founded_year"]:
+        facts.append(("Founded", str(u["founded_year"])))
+    if u["education_levels"]:
+        facts.append(("Degree levels", ", ".join(directory.split_levels(u["education_levels"]))))
+    if programmes:
+        facts.append(("Programmes listed", f"{len(programmes):,}"))
+    if areas:
+        facts.append(("Subject areas", ", ".join(areas)))
+    return facts
+
+
+@app.route("/universities/countries")
+def university_countries():
+    """v27.5: the study destinations with a page of their own, by continent."""
+    by_continent = {}
+    for c in _country_pages().values():
+        by_continent.setdefault(c["continent"] or "Other", []).append(c)
+    others = g.db.execute("SELECT COUNT(DISTINCT country) FROM universities WHERE is_active=1").fetchone()[0] - len(_country_pages())
+    return render_template("university_countries.html", by_continent=sorted(by_continent.items()), others=others,
+                           continents=directory.CONTINENTS, min_details=directory.COUNTRY_PAGE_MIN)
+
+
+@app.route("/universities/country/<slug>")
+def university_country(slug):
+    """v27.5: one country's universities, with a summary built only from the recorded data."""
+    country = next((c for c in _country_pages().values() if c["slug"] == slug), None)
+    if not country:
+        return _missing_page()
+    name = country["country"]
+    pages = _pages_of(country["total"], COUNTRY_PAGE_SIZE)
+    page = _page_number(pages)
+    if page is None:
+        return _missing_page()
+    rows = g.db.execute("SELECT * FROM universities WHERE is_active=1 AND country=? ORDER BY " + _UNIVERSITY_COMPLETENESS + " LIMIT ? OFFSET ?",
+                        (name, COUNTRY_PAGE_SIZE, (page - 1) * COUNTRY_PAGE_SIZE)).fetchall()
+    every = g.db.execute("""SELECT location, education_levels, subject_areas, institution_type, programmes IS NOT NULL AND programmes<>'' AS listed
+                            FROM universities WHERE is_active=1 AND country=?""", (name,)).fetchall()
+    levels = _counted(lv for r in every for lv in {_level_name(x) for x in directory.split_levels(r["education_levels"])} if lv)
+    summary = {"cities": _counted((r["location"] or "").split(",")[0].strip() for r in every if r["location"]),
+               "levels": levels, "areas": _counted(a for r in every for a in directory.split_areas(r["subject_areas"])),
+               "types": _counted(r["institution_type"] for r in every if r["institution_type"]),
+               "with_programmes": sum(r["listed"] for r in every)}
+    short = f"Universities in {name}"
+    page_meta = {"name": short + " for African Students", "short": short, "crumb": name, "title": seo.fit_title(short + " for African Students", short),
+                 "description": seo.shorten(f"{country['total']:,} universities in {name}, {country['detailed']:,} with published degree levels, subjects or programmes. "
+                                            "Compare them and apply through Africa ScholarBridge.", 160)}
+    return render_template("university_country.html", page_meta=page_meta, country=country, universities=rows, summary=summary,
+                           scholarships=_open_scholarships_for(name)[:6], page=page, total_pages=pages,
+                           page_window=list(range(1, pages + 1)), split_areas=directory.split_areas, select_slug="")
+
+
+def _level_name(text):
+    """One of the three standard levels for a recorded level, or None when it is something else."""
+    low = text.lower()
+    return next((level for level, patterns in directory.DEGREE_PATTERNS.items() if any(p.strip("%") in low for p in patterns)), None)
 
 
 @app.route("/universities/<int:university_id>")
@@ -1008,15 +1137,21 @@ def university_detail(university_id):
     same_place = g.db.execute("""SELECT id, name, location FROM universities WHERE is_active=1 AND country=? AND id<>?
                                  ORDER BY (location=?) DESC, (source_number IS NULL), name COLLATE NOCASE LIMIT 5""",
                               (university["country"], university_id, university["location"])).fetchall()
-    scholarships = [s for s in _open_scholarships() if (s["study_destination"] or "") == university["country"]
-                    or (university["country"] == "United States of America" and s["study_destination"] == "United States")][:4]
+    scholarships = _open_scholarships_for(university["country"])[:4]
     levels = university["education_levels"] or ""
-    page_meta = {"name": university["name"], "title": f"{university['name']}, {university['country']} | Africa ScholarBridge",
-                 "description": f"{university['name']} in {university['location']}, {university['country']}. "
-                                + (f"{len(programmes)} programmes listed. " if programmes else "") + (f"Levels: {levels.replace(';', ', ')}. " if levels else "")
-                                + "Study information for African students, and how to apply through Africa ScholarBridge."}
+    areas = directory.split_areas(university["subject_areas"])
+    kind = university["institution_type"] or ""
+    page_meta = {"name": university["name"], "title": seo.fit_title(f"{university['name']}, {university['country']}", university["name"]),
+                 "description": _fitting_sentences(
+                     f"{university['name']}: {(kind.lower() + ' university') if kind else 'university'} in {(university['location'] or '').split(',')[0]}, {university['country']}.",
+                     f"Subjects include {', '.join(areas[:2])}." if areas else "", f"{len(programmes):,} programme{'s' if len(programmes) != 1 else ''} listed." if programmes else "",
+                     f"Levels: {levels.replace(';', ', ')}." if levels else "", "How African students can apply.")}
+    country_page = _country_pages().get(university["country"])
+    if country_page:
+        page_meta["parents"] = [(university["country"], url_for("university_country", slug=country_page["slug"]))]
+    facts = _university_facts(university, programmes, areas)
     return render_template("university_detail.html", page_meta=page_meta, university=university, programmes=programmes, select_slug=select_slug,
-                           areas=directory.split_areas(university["subject_areas"]), same_place=same_place,
+                           areas=areas, same_place=same_place, facts=facts, country_page=country_page,
                            scholarships=scholarships, alternative=_alternative_option(university_id),
                            sources=[directory.SOURCE_NAMES[c] for c in (university["data_sources"] or "")
                                     if c in directory.SOURCE_NAMES])
@@ -1469,7 +1604,7 @@ def scholarship_detail(opp_id):
     student = current_student() if session.get("role") == "student" else None
     country = _eligibility_country(student) if student else ""
     s = rows[0]
-    page_meta = {"name": s["title"], "title": f"{s['title']} | Africa ScholarBridge",
+    page_meta = {"name": s["title"], "title": seo.fit_title(s["title"]),
                  "description": f"{s['title']} from {s['org_name']}" + (f", for study in {s['study_destination']}" if s["study_destination"] else "")
                                 + (f" ({s['education_levels']})" if s["education_levels"] else "") + ". See who can apply, what it covers and the documents African students need."}
     return render_template("scholarship_detail.html", page_meta=page_meta, s=rows[0], saved=opp_id in _saved_ids(), country=country,
@@ -1528,7 +1663,7 @@ def scholarship_provider(org_id):
     row = next((r for r in _provider_rows() if r["id"] == org_id), None)
     if row is None:
         return render_template("errors/404.html"), 404
-    page_meta = {"name": row["name"], "title": f"{row['name']}: Scholarships | Africa ScholarBridge",
+    page_meta = {"name": row["name"], "title": seo.fit_title(f"{row['name']}: Scholarships", row["name"]),
                  "description": f"Scholarships and funding from {row['name']}" + (f" ({row['country']})" if row["country"] else "") +
                                 " for African students: what is open, study levels, usual documents and how to apply."}
     return render_template("scholarship_provider.html", page_meta=page_meta, provider=row, funds_us=row["funds_us"],
@@ -3535,9 +3670,11 @@ def sitemap_xml():
     entries += [(url_for("compare_applications", slug=pathways.PATHWAYS[c]["slug"]), None) for c in pathways.PATHWAY_ORDER]
     entries += [(url_for("scholarship_detail", opp_id=s["id"]), None) for s in _open_scholarships()]
     entries += [(url_for("scholarship_provider", org_id=r["id"]), None) for r in _provider_rows() if r["scholarships"] or r["levels"]]
+    for c in _country_pages().values():  # every page of each country list, so each listed university is a few links away
+        address = url_for("university_country", slug=c["slug"])
+        entries += [(address + (f"?page={n}" if n > 1 else ""), c["changed"]) for n in range(1, _pages_of(c["total"], COUNTRY_PAGE_SIZE) + 1)]
     entries += [(url_for("university_detail", university_id=r["id"]), r["updated_at"]) for r in g.db.execute(
-        """SELECT id, updated_at FROM universities WHERE is_active=1 AND (COALESCE(programmes,'')<>'' OR COALESCE(subject_areas,'')<>''
-           OR COALESCE(education_levels,'')<>'') ORDER BY id LIMIT 45000""")]
+        f"""SELECT id, updated_at FROM universities WHERE is_active=1 AND {directory.DETAILED_SQL} ORDER BY id LIMIT 45000""")]
     return seo.sitemap(entries), 200, {"Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600"}
 
 

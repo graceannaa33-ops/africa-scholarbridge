@@ -55,3 +55,12 @@ Checked on a copy of the site on a test computer, not on the live domain.
 | Left as it is | The homepage title and description are the texts you supplied. They are longer than Google usually shows |
 | Left as it is | Some long university names make titles over 70 characters |
 | Only on the live site | Core Web Vitals, HTTPS, Search Console and Bing |
+
+## Country pages (v27.5)
+
+- `/universities/countries` lists the study destinations; `/universities/country/<country>` shows one country.
+- A country gets a page by itself once at least 10 of its universities have degree levels, subject areas or programmes recorded (`directory.COUNTRY_PAGE_MIN`). Today that is 30 countries; no African country yet.
+- Every number on a country page is counted from the directory. Country pages and their further pages are in the sitemap.
+- A page number outside a list, and a country without a page, answer "not found" (404) and are never indexed.
+- Titles keep " | Africa ScholarBridge" only when the whole title fits in 65 characters (`seo.fit_title`).
+- Details and measurements: `docs/SEO_V27_5_REPORT.md`.

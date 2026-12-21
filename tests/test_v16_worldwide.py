@@ -120,12 +120,16 @@ class DirectoryPageTests(unittest.TestCase):
             if n < pages:
                 self.assertRegex(html, rf'rel="next" href="/universities\?page={n + 1}&amp;country=Ghana"')
         self.assertEqual((len(names), len(set(names))), (total, total))
-        self.assertIn('aria-current="page"', page("/universities?page=99999"), "a page that is too high shows the last page")
+        # v27.5 (owner's decision of 21 Dec 2026): a page number beyond the list is "not found", not the last page.
+        self.assertEqual(Client().get(f"/universities?page={-(-found(page('/universities')) // 24) + 1}").status_code, 404)
+        self.assertIn('aria-current="page"', page(f"/universities?page={-(-found(page('/universities')) // 24)}"), "the real last page opens")
 
     def test_hostile_and_unknown_values_are_harmless(self):
         for url in ("/universities?q=%25", "/universities?q=_", "/universities?q=%27%22%3Cscript%3Ealert(1)%3C/script%3E",
                     "/universities?continent=Atlantis&degree=x&area=y&sort=z&page=-4", "/universities?page=abc"):
-            self.assertNotIn("<script>alert(1)", page(url))
+            r = Client().get(url)  # v27.5: page=-4 is "not found"; the others open
+            self.assertEqual(r.status_code, 404 if "page=-4" in url else 200, url)
+            self.assertNotIn("<script>alert(1)", r.get_data(as_text=True))
         self.assertEqual(found(page("/universities?q=%25")), 0, "a percent sign is searched literally")
 
     def test_profile_is_internal_and_never_invents_missing_details(self):

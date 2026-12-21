@@ -14,6 +14,7 @@
     <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('universities', select='cancel') }}">Cancel</a>
   </div>
   {% endif %}
+  {% if country_page %}<p class="mb-3" data-country-page-link><a class="fw-semibold" href="{{ url_for('university_country', slug=country_page.slug) }}">Universities in {{ country_page.country }}: summary and full list</a></p>{% endif %}
   <form method="GET" class="card asb-card mb-4" role="search" data-auto-filter>
     <div class="card-body row g-3">
       <div class="col-lg-6"><label class="form-label fw-semibold" for="uq">University, city or country</label>
@@ -52,6 +53,12 @@
     {% else %}<div class="col-12"><div class="card asb-card"><div class="card-body text-center py-5"><h3 class="h5">No universities match yet</h3><p class="text-muted mb-3">Try fewer filters or a shorter search word.</p><a class="btn btn-outline-primary" href="{{ url_for('universities') }}">Clear filters</a></div></div></div>{% endfor %}
   </div>
   {% with page_endpoint = 'universities', page_args = link_args, page_label = 'University pages' %}{% include '_pagination.html' %}{% endwith %}
+  {% if destinations and not link_args %}<section class="mt-5" aria-labelledby="dest-title" data-destinations>
+    <h2 class="h5 fw-bold" id="dest-title">Study destinations</h2>
+    <p class="small text-muted mb-2">Countries with at least {{ min_details }} universities with published study details.</p>
+    <div class="d-flex flex-wrap gap-2">{% for c in destinations %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('university_country', slug=c.slug) }}">{{ c.country }}</a>{% endfor %}
+      <a class="btn btn-sm btn-link" href="{{ url_for('university_countries') }}">All study destinations</a></div>
+  </section>{% endif %}
   <div class="mt-5">{% include '_admission_dates_note.html' %}</div>
   <p class="small text-muted">Records come from official and curated registers. A listing is not an accreditation or a partnership: check the university's recognition with the education authority in its country before you pay or enrol.</p>
 </section>

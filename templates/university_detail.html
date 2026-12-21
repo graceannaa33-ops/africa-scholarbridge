@@ -2,7 +2,7 @@
 {% block title %}{{ university.name }} — Africa ScholarBridge{% endblock %}
 {% block content %}
 <section class="container py-4">
-  <nav class="small mb-3" aria-label="Breadcrumb"><a href="{{ url_for('universities') }}">Universities</a> / {% if university.continent %}<a href="{{ url_for('universities', continent=university.continent) }}">{{ university.continent }}</a> / {% endif %}<a href="{{ url_for('universities', country=university.country) }}">{{ university.country }}</a></nav>
+  <nav class="small mb-3" aria-label="Breadcrumb"><a href="{{ url_for('universities') }}">Universities</a> / {% if university.continent %}<a href="{{ url_for('universities', continent=university.continent) }}">{{ university.continent }}</a> / {% endif %}<a href="{{ country_link(university.country) }}">{{ university.country }}</a></nav>
   {% if university.image_path %}<img class="asb-uni-cover mb-3" src="{{ media_url(university.image_path) }}" alt="{{ university.name }}">{% endif %}
   <div class="d-flex gap-3 align-items-center mb-4">
     {% if university.logo_path %}<img src="{{ media_url(university.logo_path) }}" alt="{{ university.name }} logo" class="asb-uni-logo asb-uni-logo-lg">{% else %}<div class="asb-uni-logo asb-uni-logo-lg asb-uni-initial" aria-hidden="true">{{ university.name|replace('University of ', '')|replace('The ', '')|first }}</div>{% endif %}
@@ -11,14 +11,14 @@
   </div>
   <div class="row g-4">
     <div class="col-lg-8 order-2 order-lg-1">
+      <section class="card asb-card mb-3"><div class="card-body p-4" data-at-a-glance>
+        <h2 class="h5 fw-bold">{{ university.name }} at a glance</h2>
+        <dl class="row mb-0">{% for label, value in facts %}<dt class="col-sm-4">{{ label }}</dt><dd class="col-sm-8">{{ value }}</dd>{% endfor %}</dl>
+      </div></section>
       <section class="card asb-card mb-3"><div class="card-body p-4">
         <h2 class="h5 fw-bold">About</h2>
         <p>{{ university.description or (university.name ~ ' is located in ' ~ university.location ~ ', ' ~ university.country ~ '.') }}</p>
-        <dl class="row mb-0">
-          {% if university.institution_type %}<dt class="col-sm-4">Type</dt><dd class="col-sm-8">{{ university.institution_type }}</dd>{% endif %}
-          {% if university.founded_year %}<dt class="col-sm-4">Founded</dt><dd class="col-sm-8">{{ university.founded_year }}</dd>{% endif %}
-          <dt class="col-sm-4">Degree levels</dt><dd class="col-sm-8">{{ university.education_levels or 'Not confirmed yet. Our team checks this when you apply.' }}</dd>
-        </dl>
+        {% if not university.education_levels %}<p class="mb-0"><strong>Degree levels:</strong> Not confirmed yet. Our team checks this when you apply.</p>{% endif %}
       </div></section>
       <section class="card asb-card mb-3"><div class="card-body p-4">
         <h2 class="h5 fw-bold">International students</h2>
@@ -64,8 +64,9 @@
       </div></div>
       {% if scholarships %}<div class="card asb-card mb-3"><div class="card-body"><h2 class="h6 fw-bold">Open scholarships for {{ university.country }}</h2>
         <ul class="list-unstyled small mb-0">{% for s in scholarships %}<li class="mb-2"><a href="{{ url_for('scholarship_detail', opp_id=s.id) }}">{{ s.title }}</a></li>{% endfor %}</ul></div></div>{% endif %}
-      {% if same_place %}<div class="card asb-card d-none d-lg-block"><div class="card-body"><h2 class="h6 fw-bold">More in {{ university.country }}</h2>
-        <ul class="list-unstyled small mb-0">{% for o in same_place %}<li class="mb-1"><a href="{{ url_for('university_detail', university_id=o.id) }}">{{ o.name }}</a></li>{% endfor %}</ul></div></div>{% endif %}
+      {% if same_place %}<div class="card asb-card"><div class="card-body" data-more-in-country><h2 class="h6 fw-bold">More in {{ university.country }}</h2>
+        <ul class="list-unstyled small mb-2">{% for o in same_place %}<li class="mb-1"><a href="{{ url_for('university_detail', university_id=o.id) }}">{{ o.name }}</a></li>{% endfor %}</ul>
+        <a class="small fw-semibold" href="{{ country_link(university.country) }}">All universities in {{ university.country }}</a></div></div>{% endif %}
     </aside>
   </div>
   <div class="mt-4">{% include '_admission_dates_note.html' %}</div>

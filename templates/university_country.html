@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Universities in {{ country.country }} — Africa ScholarBridge{% endblock %}
+{#- v27.5: one country's universities. Every number on this page is counted from the directory records. -#}
+{% block content %}
+<section class="asb-network-hero py-5">
+  <div class="container">
+    <nav class="small mb-2" aria-label="Breadcrumb"><a class="link-light" href="{{ url_for('universities') }}">Universities</a> / <a class="link-light" href="{{ url_for('university_countries') }}">Study destinations</a> / {{ country.country }}</nav>
+    <h1 class="fw-bold mb-2">Universities in {{ country.country }}</h1>
+    <p class="lead mb-0">Africa ScholarBridge lists {{ '{:,}'.format(country.total) }} universit{{ 'y' if country.total == 1 else 'ies' }} in {{ country.country }}{% if summary.cities %} across {{ summary.cities|length }} cit{{ 'y' if summary.cities|length == 1 else 'ies' }}{% endif %}. {{ '{:,}'.format(country.detailed) }} have published study details such as degree levels, subject areas or programmes. You can apply to any of them through Africa ScholarBridge.</p>
+  </div>
+</section>
+<section class="container py-4">
+  {% if page == 1 %}
+  <div class="row g-3 mb-4" data-country-summary>
+    {% if summary.levels %}<div class="col-md-6 col-lg-3"><div class="card asb-card h-100"><div class="card-body">
+      <h2 class="h6 fw-bold">Degree levels recorded</h2>
+      <ul class="list-unstyled small mb-0">{% for level, n in summary.levels %}<li><a href="{{ url_for('universities', country=country.country, degree=level) }}">{{ level }}</a>: {{ '{:,}'.format(n) }} universit{{ 'y' if n == 1 else 'ies' }}</li>{% endfor %}</ul>
+    </div></div></div>{% endif %}
+    {% if summary.areas %}<div class="col-md-6 col-lg-3"><div class="card asb-card h-100"><div class="card-body">
+      <h2 class="h6 fw-bold">Subject areas</h2>
+      <ul class="list-unstyled small mb-0">{% for area, n in summary.areas[:6] %}<li><a href="{{ url_for('universities', country=country.country, area=area) }}">{{ area }}</a>: {{ '{:,}'.format(n) }}</li>{% endfor %}</ul>
+    </div></div></div>{% endif %}
+    {% if summary.cities %}<div class="col-md-6 col-lg-3"><div class="card asb-card h-100"><div class="card-body">
+      <h2 class="h6 fw-bold">Cities with the most universities</h2>
+      <ul class="list-unstyled small mb-0">{% for city, n in summary.cities[:6] %}<li>{{ city }}: {{ n }}</li>{% endfor %}</ul>
+    </div></div></div>{% endif %}
+    <div class="col-md-6 col-lg-3"><div class="card asb-card h-100"><div class="card-body">
+      <h2 class="h6 fw-bold">In this list</h2>
+      <ul class="list-unstyled small mb-0">
+        {% if summary.with_programmes %}<li>{{ '{:,}'.format(summary.with_programmes) }} with a published programme list</li>{% endif %}
+        {% for t, n in summary.types[:3] %}<li>{{ t }}: {{ '{:,}'.format(n) }}</li>{% endfor %}
+      </ul>
+    </div></div></div>
+  </div>
+  {% if scholarships %}<div class="card asb-card mb-4"><div class="card-body"><h2 class="h6 fw-bold">Open scholarships for study in {{ country.country }}</h2>
+    <ul class="list-unstyled small mb-0">{% for s in scholarships %}<li class="mb-1"><a href="{{ url_for('scholarship_detail', opp_id=s.id) }}">{{ s.title }}</a></li>{% endfor %}</ul></div></div>{% endif %}
+  {% endif %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 fw-bold mb-0">All universities in {{ country.country }}</h2>
+    <span class="small text-muted">{% if total_pages > 1 %}Page {{ page }} of {{ total_pages }} · {% endif %}<a href="{{ url_for('universities', country=country.country) }}">Search and filter this list</a></span>
+  </div>
+  <div class="row g-3">
+    {% for u in universities %}<div class="col-md-6 col-lg-4">{% include '_university_card.html' %}</div>{% endfor %}
+  </div>
+  {% with page_endpoint = 'university_country', page_args = {'slug': country.slug}, page_label = 'Pages of universities in ' ~ country.country %}{% include '_pagination.html' %}{% endwith %}
+  <div class="mt-5">{% include '_admission_dates_note.html' %}</div>
+  <p class="small text-muted">Records come from official and curated registers. A listing is not an accreditation or a partnership: check the university's recognition with the education authority in its country before you pay or enrol. <a href="{{ url_for('university_countries') }}">Other study destinations</a></p>
+</section>
+{% endblock %}

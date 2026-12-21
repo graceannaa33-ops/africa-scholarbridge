@@ -24,8 +24,10 @@ def site_host():
 PAGES = {
     "index": ("Africa ScholarBridge | Scholarships, Education Funding & Global University Opportunities",
               "Explore international universities, scholarships and education funding opportunities for African students with Africa ScholarBridge. Discover study opportunities and manage your applications."),
-    "universities": ("Universities Worldwide for African Students | Africa ScholarBridge",
+    "universities": ("Universities Abroad for African Students | Africa ScholarBridge",
                      "Search universities in 190+ countries and territories by name, country, degree level and subject, then apply for a place through one Africa ScholarBridge account."),
+    "university_countries": ("Study Destinations by Country | Africa ScholarBridge",
+                             "Countries where Africa ScholarBridge lists universities with published study details: degree levels, subject areas, cities and open scholarships."),
     "scholarships": ("Open Scholarships for African Students | Africa ScholarBridge",
                      "Scholarships open now to African students, for undergraduate, master's and PhD study abroad. See who can apply, what each one covers and the documents to prepare."),
     "scholarship_providers": ("Scholarship Providers for African Students | Africa ScholarBridge",
@@ -51,12 +53,26 @@ PAGES = {
     "terms": ("Terms of Use | Africa ScholarBridge",
               "The terms for using Africa ScholarBridge: applications, funding, documents, passports and visas, and your responsibilities as an applicant."),
 }
-DETAIL_PAGES = ("university_detail", "scholarship_detail", "scholarship_provider")
+DETAIL_PAGES = ("university_detail", "scholarship_detail", "scholarship_provider", "university_country")
 # Same page, several addresses: the one search engines should keep.
 SAME_AS = {"funding": "opportunities"}
-TRAIL = {"university_detail": "universities", "scholarship_detail": "scholarships", "scholarship_provider": "scholarship_providers"}
+TRAIL = {"university_detail": "universities", "university_country": "universities", "scholarship_detail": "scholarships", "scholarship_provider": "scholarship_providers"}
 TRAIL_NAMES = {"universities": "Universities", "scholarships": "Scholarships", "scholarship_providers": "Scholarship Providers", "opportunities": "Education Funding",
-               "how_it_works": "How It Works", "about": "About Us", "guides": "Guides", "contact": "Contact", "compare_applications": "What You Need"}
+               "how_it_works": "How It Works", "about": "About Us", "guides": "Guides", "contact": "Contact", "compare_applications": "What You Need",
+               "university_countries": "Study Destinations"}
+TITLE_LIMIT = 65  # longer titles are usually cut off in search results
+SUFFIX = " | " + NAME
+
+
+def fit_title(*cores):
+    """The first wording that fits with the brand; otherwise the first that fits without it; otherwise the shortest."""
+    for core in cores:
+        if len(core + SUFFIX) <= TITLE_LIMIT:
+            return core + SUFFIX
+    for core in cores:
+        if len(core) <= TITLE_LIMIT:
+            return core
+    return min(cores, key=len)
 
 
 def shorten(text, limit=158):
@@ -77,18 +93,23 @@ def metadata(request, url_for, page=None):
     number = request.args.get("page", "")
     canonical = site_url() + path
     # Pages 2, 3, ... of the plain university list are pages of their own; searches and filters belong to the first page.
-    if endpoint == "universities" and number.isdigit() and int(number) > 1 and set(request.args) == {"page"}:
+    if endpoint in ("universities", "university_country") and number.isdigit() and int(number) > 1 and set(request.args) == {"page"}:
         canonical += f"?page={int(number)}"
-        title = f"{title.split(' | ')[0]}, Page {int(number)} | {NAME}"
-        description = f"Page {int(number)}. " + description
+        if endpoint == "universities":
+            title = fit_title(f"{title.split(' | ')[0]}, Page {int(number)}", f"Universities, Page {int(number)}")
+            description = f"Page {int(number)}. " + description
+        else:  # a country page: the view gives its own title and description
+            page = dict(page, title=fit_title(f"{page['name']}, Page {int(number)}", f"{page['short']}, Page {int(number)}"),
+                        description=f"Page {int(number)}. " + page["description"])
     if endpoint == "compare_applications":  # three addresses that open on a different application type
         kind = {"funding": "Education Funding", "both": "Funding and University Together"}.get((request.view_args or {}).get("slug"), "University Admission")
-        title, description = f"{kind}: What You Need to Apply | {NAME}", f"{kind}: documents and steps. " + description
+        title, description = fit_title(f"{kind}: What You Need to Apply", f"{kind}: What You Need", f"{kind.replace(' Together', '')}: What You Need"), f"{kind}: documents and steps. " + description
         description = shorten(description, 160)
     crumbs = [("Home", site_url() + "/")]
     if endpoint in TRAIL:
         crumbs.append((TRAIL_NAMES[TRAIL[endpoint]], site_url() + url_for(TRAIL[endpoint])))
-        crumbs.append((page.get("name") or page["title"], canonical))
+        crumbs += [(name, site_url() + path) for name, path in page.get("parents", ())]  # e.g. the country of a university
+        crumbs.append((page.get("crumb") or page.get("name") or page["title"], canonical))
     elif endpoint in TRAIL_NAMES:
         crumbs.append((TRAIL_NAMES[endpoint], canonical))
     return {"public": True, "title": page.get("title") or title, "description": shorten(page["description"], 160) if page.get("description") else description, "canonical": canonical,
