@@ -44,6 +44,18 @@ Emails sent: welcome, admission letter notice, password reset, application recei
 2. Google Account → Security → App passwords: create one for "ScholarBridge".
 3. Set `MAIL_SERVER=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USE_TLS=1`, `MAIL_USERNAME` and `MAIL_DEFAULT_SENDER` to the address, and `MAIL_PASSWORD` to the app password, not your normal password.
 
+**With Brevo (v27.6, preferred when set)**: messages go to Brevo first, from `Africa ScholarBridge <welcome@mail.africascholarbridge.co.ke>`, with replies going to `MAIL_DEFAULT_SENDER`. Keep the six `MAIL_*` values: they are the fallback.
+
+| Variable | Value |
+|---|---|
+| `BREVO_SMTP_SERVER` | `smtp-relay.brevo.com` (the default) |
+| `BREVO_SMTP_PORT` | `587` (STARTTLS, the default) |
+| `BREVO_SMTP_LOGIN` | the SMTP login from Brevo → SMTP & API → SMTP |
+| `BREVO_SMTP_KEY` | the SMTP key from the same page (secret: only in the hosting dashboard) |
+| `BREVO_SENDER` | `Africa ScholarBridge <welcome@mail.africascholarbridge.co.ke>` (the default; the domain must be verified in Brevo) |
+
+When Brevo refuses the login, cannot be reached, or clearly refuses the message, the same message is sent through the `MAIL_*` server. When the connection to Brevo broke while the message was being handed over, it is **not** sent through Gmail: it may have arrived, so it is shown as "Not certain" and a person decides. The test button on **Email delivery** says which of the two took the message.
+
 **With an email service and your own domain**: use the server, user name and password it gives you, and add the SPF and DKIM records it shows, so messages do not land in spam.
 
 Port 587 uses STARTTLS, port 465 is encrypted from the start. The certificate of the mail server is checked; a server with an invalid one is refused.

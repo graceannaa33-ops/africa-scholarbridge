@@ -2434,10 +2434,12 @@ def admin_email():
     if request.method == "POST":
         if request.form.get("action") == "test":
             to = db.execute("SELECT email FROM users WHERE id=?", (session["user_id"],)).fetchone()[0]
-            ok, error = email_lib.send_email(to, "Africa ScholarBridge: test email", "This is a test. Outgoing email from Africa ScholarBridge works.")
-            audit_admin_action(db, "email_test", "Email delivery", "Accepted by the mail server" if ok else error)
+            ok, error, provider = email_lib.send_email_detailed(to, "Africa ScholarBridge: test email", "This is a test. Outgoing email from Africa ScholarBridge works.")
+            via = {"brevo": "Brevo", "mail": "the MAIL_* server"}.get(provider, "the mail server")
+            audit_admin_action(db, "email_test", "Email delivery", f"Accepted by {via}" if ok else error)
             db.commit()
-            flash(f"The mail server accepted a test message for {to}. Check that it arrived, also in the spam folder." if ok
+            fallback = " Brevo did not take it, so it went through the MAIL_* server." if ok and provider == "mail" and email_lib.brevo_configured() else ""
+            flash(f"The mail server accepted a test message for {to} (sent through {via}).{fallback} Check that it arrived, also in the spam folder." if ok
                   else "The test email was NOT sent. " + email_lib.ERRORS.get(error, "Unknown problem."), "success" if ok else "danger")
         elif request.form.get("action") == "repeat":  # one uncertain message, after a person looked at it
             number = request.form.get("delivery_id", "")
