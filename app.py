@@ -35,6 +35,7 @@ import bank_security
 import countries_lib
 import currency_limits
 import admin_mfa
+import admin_email_change
 import admission_letters
 import letter_reader
 import outbox
@@ -9155,8 +9156,12 @@ def _add_staff(db):
 @app.route("/admin/my-account", methods=["GET", "POST"])
 @admin_required
 def admin_my_account():
-    """Every staff member can change their own password. Other devices are signed out."""
+    """Every staff member can change their own password. Other devices are signed out.
+    v27.7: and their own sign-in email, after the new mailbox confirms it."""
     user = current_user()
+    if request.method == "POST" and request.form.get("action") in ("change_email", "cancel_email_change"):
+        _staff_email_change(user)
+        return redirect(url_for("admin_my_account"))
     if request.method == "POST":
         new = request.form.get("new_password") or ""
         if not check_password_hash(user["password_hash"], request.form.get("current_password") or ""):
@@ -9173,7 +9178,100 @@ def admin_my_account():
             session["pw"] = _password_fingerprint(hashed)
             flash("Your password has been changed.", "success")
         return redirect(url_for("admin_my_account"))
-    return render_template("admin/my_account.html", account=user, minimum=STAFF_PASSWORD_MIN, two_step=admin_mfa.is_on(g.db, user["id"]))
+    return render_template("admin/my_account.html", account=user, minimum=STAFF_PASSWORD_MIN, two_step=admin_mfa.is_on(g.db, user["id"]),
+                           email_change=admin_email_change.pending(g.db, user["id"]), link_minutes=admin_email_change.LINK_MINUTES)
+
+
+def _verification_link(path):
+    """Links in emails always point to the official address over HTTPS in production, never to the request's host."""
+    if not _production():
+        return request.host_url.rstrip("/") + path
+    base = seo.site_url()
+    return ("https://" + base.split("://", 1)[1] if base.startswith("http://") else base) + path
+
+
+def _staff_email_change(user):
+    """v27.7: request (or cancel) a change of the signed-in staff member's own sign-in email."""
+    db = g.db
+    if request.form.get("action") == "cancel_email_change":
+        admin_email_change.cancel(db, user["id"])
+        audit_admin_action(db, "staff_email_change_cancelled", user["email"], "Cancelled a pending sign-in email change")
+        db.commit()
+        flash("The pending email change was cancelled. The old link no longer works.", "info")
+        return
+    # Wrong passwords here count for this staff account only, never for everyone on the same network address.
+    bucket, now = f"email-change:{user['id']}", time.time()
+    if db.execute("SELECT COUNT(*) FROM login_rate_limit_attempts WHERE bucket_key=? AND attempted_at>=?",
+                  (bucket, now - _LOGIN_WINDOW_SECONDS)).fetchone()[0] >= _LOGIN_ACCOUNT_LIMIT:
+        flash("Too many attempts. Please wait 15 minutes and try again.", "warning")
+        return
+    if not check_password_hash(user["password_hash"], request.form.get("current_password") or ""):
+        db.execute("INSERT INTO login_rate_limit_attempts (bucket_key, attempted_at) VALUES (?, ?)", (bucket, now))
+        db.commit()
+        flash("Your current password is incorrect. Your email address was not changed.", "danger")
+        return
+    new_email = admin_email_change.normalize(request.form.get("new_email"))
+    problem = admin_email_change.email_problem(new_email)
+    if problem:
+        flash(problem + " Your email address was not changed.", "danger")
+        return
+    if new_email == (user["email"] or "").lower():
+        flash("That is already your sign-in email.", "info")
+        return
+    if admin_email_change.recent_requests(db, user["id"]) >= admin_email_change.REQUESTS_PER_HOUR:
+        flash("You asked for several confirmation links in the last hour. Please wait before asking again.", "warning")
+        return
+    if admin_email_change.address_taken(db, new_email, user["id"]):  # deliberately says no more than this
+        flash("That email address cannot be used for this account. Choose another one.", "danger")
+        return
+    token = admin_email_change.create(db, user["id"], new_email)
+    link = _verification_link(url_for("admin_verify_email_change", token=token))
+    sent, error = email_lib.send_email(
+        new_email, "Confirm your new Africa ScholarBridge staff email",
+        "Someone signed in as an Africa ScholarBridge staff member asked to use this address to sign in.\n\n"
+        f"To confirm, open this link within {admin_email_change.LINK_MINUTES} minutes and press Confirm:\n\n{link}\n\n"
+        "Until you confirm, the old sign-in email keeps working. If you did not ask for this, ignore this message "
+        "and tell the site's administrator.")
+    if not sent:
+        admin_email_change.cancel(db, user["id"])
+        db.commit()
+        flash("The confirmation email could not be sent (" + email_lib.ERRORS.get(error, "unknown problem").rstrip(".")
+              + "). Your email address was not changed.", "danger")
+        return
+    audit_admin_action(db, "staff_email_change_requested", user["email"], f"Confirmation link sent to {new_email}")
+    db.commit()
+    flash(f"A confirmation link was sent to {new_email}. It works once, for {admin_email_change.LINK_MINUTES} minutes. "
+          "Your sign-in email changes only after you confirm.", "success")
+
+
+@app.route("/staff-email-change/<token>", methods=["GET", "POST"])  # outside /admin/: it opens without a staff session
+def admin_verify_email_change(token):
+    """v27.7: the link from the confirmation email. Opening it changes nothing (mail scanners open links too);
+    pressing Confirm does."""
+    db = g.db
+    entry = admin_email_change.find(db, token)
+    if request.method == "GET":
+        if entry is None:
+            return render_template("admin/email_change_confirm.html", entry=None), 410
+        return render_template("admin/email_change_confirm.html", entry=entry)
+    done, reason = admin_email_change.use(db, token)
+    if done is None:
+        db.commit()  # a link that reached this point is used up either way
+        if reason == "taken":
+            flash("That email address is now used by another account, so it was not changed. Ask for a new link with another address.", "danger")
+        else:
+            flash("This confirmation link is invalid, has expired or was already used. Ask for a new one on My Account.", "danger")
+        return redirect(url_for("admin_my_account") if current_admin() else url_for("admin_login"))
+    db.execute("""INSERT INTO admin_audit_log (admin_user_id, admin_email, action, target_label, reason, details)
+                  VALUES (?, ?, 'staff_email_changed', ?, ?, ?)""",
+               (done["user_id"], done["new_email"], done["new_email"], f"Sign-in email changed from {done['old_email']} to {done['new_email']}",
+                json.dumps({"confirmed_from_new_mailbox": True})))
+    db.commit()
+    email_lib.send_email(done["old_email"], "Your Africa ScholarBridge staff email was changed",  # best effort: tells the old mailbox
+                         f"The sign-in email of your Africa ScholarBridge staff account is now {done['new_email']}.\n\n"
+                         "If you did not do this, contact the site's administrator at once.")
+    flash(f"Your sign-in email is now {done['new_email']}. Use it the next time you sign in.", "success")
+    return redirect(url_for("admin_my_account") if current_admin() else url_for("admin_login"))
 
 
 # ---- support requests from the Contact and Scam Alerts pages (v25) ------------------------------------

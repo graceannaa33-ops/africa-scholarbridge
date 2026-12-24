@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Confirm New Email — Africa ScholarBridge{% endblock %}
+{#- v27.7: opening the link changes nothing; pressing Confirm does. Mail scanners that open links cannot confirm. -#}
+{% block content %}
+<div class="container py-5" style="max-width:560px">
+  {% if entry %}
+  <h1 class="h3 fw-bold">Confirm your new staff email</h1>
+  <p>Press Confirm to sign in with <strong>{{ entry.new_email }}</strong> from now on. Your password, role and two-step login stay the same.</p>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" data-email-change-confirm>Confirm</button></form>
+  {% else %}
+  <h1 class="h3 fw-bold">This link no longer works</h1>
+  <p>It is invalid, has expired or was already used. Nothing was changed. Sign in and ask for a new link on <strong>My Account</strong>.</p>
+  <a class="btn btn-primary" href="{{ url_for('admin_login') }}">Staff sign-in</a>
+  {% endif %}
+</div>
+{% endblock %}

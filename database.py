@@ -1023,6 +1023,8 @@ def _create_and_upgrade():
     admission_letters.migrate(cur)
     import admin_mfa  # v27: two-step login for staff
     admin_mfa.migrate(cur)
+    import admin_email_change  # v27.7: staff sign-in email changes, confirmed from the new mailbox
+    admin_email_change.migrate(cur)
     _v25_migration(cur)
     conn.commit()
     conn.close()

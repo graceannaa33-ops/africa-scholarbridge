@@ -10,6 +10,14 @@
       <div class="mb-3">{{ password_field('new', 'new_password', 'New password', 'new-password') }}</div>
       <div class="mb-3">{{ password_field('con', 'confirm_password', 'Confirm new password', 'new-password') }}</div>
       <button class="btn btn-primary">Change password</button></form></div></section>
+  <section class="card asb-card mt-4" data-email-change><div class="card-body"><h2 class="h5 fw-bold">Change administrator email</h2>
+    <p class="small text-muted">You sign in with <strong>{{ account.email }}</strong>. We send a link to the new address; your sign-in email changes only after you open it and press Confirm within {{ link_minutes }} minutes. Your password, role and two-step login stay the same.</p>
+    {% if email_change %}<div class="alert alert-info small" data-email-change-pending>Waiting for confirmation from <strong>{{ email_change.new_email }}</strong>. Until then, keep signing in with {{ account.email }}.
+      <form method="post" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary" name="action" value="cancel_email_change">Cancel this change</button></form></div>{% endif %}
+    <form method="post" novalidate><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3"><label class="form-label" for="new_email">New email address</label><input class="form-control" type="email" id="new_email" name="new_email" autocomplete="email" maxlength="254" required></div>
+      <div class="mb-3">{{ password_field('cur_e', 'current_password', 'Current password', 'current-password') }}</div>
+      <button class="btn btn-primary" name="action" value="change_email">Send confirmation link</button></form></div></section>
   <section class="card asb-card mt-4"><div class="card-body"><h2 class="h5 fw-bold">Two-step login</h2>
     <p class="small text-muted">{{ 'On. A code from your phone is needed after your password.' if two_step else 'Off. Switch it on: a password alone does not protect private student records well enough.' }}</p>
     <a class="btn btn-{{ 'outline-primary' if two_step else 'primary' }}" href="{{ url_for('admin_two_step') }}">{{ 'Manage' if two_step else 'Set up' }}</a></div></section>
